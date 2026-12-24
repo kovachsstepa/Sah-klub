@@ -430,7 +430,8 @@
         }
         lines.push('<br><strong>Tabela:</strong>');
         tournament.standings.forEach((s, idx) => {
-          lines.push(`${idx + 1}. ${s.name} — ${s.score} bod. (Buchholz: ${s.buchholz})`);
+              lines.push(`${idx + 1}. ${s.name} - ${s.score} bod. (Buholc -1: ${s.buchholzCut1})`);
+
         });
         $('tournBody').innerHTML = lines.join('<br>');
       }
