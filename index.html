@@ -848,6 +848,91 @@
       socket.on('watch:state', renderWatchBoard);
     }
   })();
+  (function enableDragToMove() {
+    if (window._dragMoveReady) return;
+    window._dragMoveReady = true;
+
+    let startSq = null;
+    let startX = 0;
+    let startY = 0;
+    let ghost = null;
+
+    function isWatchArea(el) {
+      return Boolean(el && el.closest && el.closest('#watchBoardWrap'));
+    }
+
+    function findSquareFromPoint(x, y) {
+      const el = document.elementFromPoint(x, y);
+      if (!el || isWatchArea(el)) return null;
+      if (el.dataset && el.dataset.sq) return el;
+      const withData = el.closest && el.closest('[data-sq]');
+      if (withData && !isWatchArea(withData)) return withData;
+      const grid = el.closest && el.closest('div');
+      if (!grid) return null;
+      let node = el;
+      while (node && node.parentElement && node.parentElement !== document.body) {
+        const parent = node.parentElement;
+        const st = getComputedStyle(parent);
+        if (st.display === 'grid' && parent.children.length === 64 && !isWatchArea(parent)) {
+          return node;
+        }
+        node = parent;
+      }
+      return null;
+    }
+
+    function clearGhost() {
+      if (ghost) {
+        ghost.remove();
+        ghost = null;
+      }
+    }
+
+    document.addEventListener('pointerdown', (e) => {
+      if (e.button !== undefined && e.button !== 0) return;
+      const sq = findSquareFromPoint(e.clientX, e.clientY);
+      if (!sq) return;
+      const img = sq.querySelector('img');
+      if (!img) return;
+      startSq = sq;
+      startX = e.clientX;
+      startY = e.clientY;
+    }, true);
+
+    document.addEventListener('pointermove', (e) => {
+      if (!startSq) return;
+      const dist = Math.hypot(e.clientX - startX, e.clientY - startY);
+      if (!ghost && dist > 8) {
+        const img = startSq.querySelector('img');
+        if (!img) return;
+        ghost = img.cloneNode(true);
+        ghost.style.cssText = 'position:fixed; width:54px; height:54px; pointer-events:none; z-index:9999; transform:translate(-50%, -50%); opacity:0.9;';
+        document.body.appendChild(ghost);
+      }
+      if (ghost) {
+        ghost.style.left = `${e.clientX}px`;
+        ghost.style.top = `${e.clientY}px`;
+      }
+    }, true);
+
+    document.addEventListener('pointerup', (e) => {
+      if (!startSq) return;
+      const fromSq = startSq;
+      const dist = Math.hypot(e.clientX - startX, e.clientY - startY);
+      startSq = null;
+      clearGhost();
+      if (dist <= 8) return;
+      const toSq = findSquareFromPoint(e.clientX, e.clientY);
+      if (!toSq || toSq === fromSq) return;
+      fromSq.click();
+      toSq.click();
+    }, true);
+
+    document.addEventListener('pointercancel', () => {
+      startSq = null;
+      clearGhost();
+    }, true);
+  })();
 
 
     $('startTBtn').onclick = () => {
