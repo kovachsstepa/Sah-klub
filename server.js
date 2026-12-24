@@ -366,6 +366,20 @@ io.on('connection', (socket) => {
     challenges.set(id, { id, from, to, tcId: getTc(tcId).id });
     broadcastLobby();
   });
+    socket.on('chat:send', (data) => {
+    const from = socketToUser.get(socket.id);
+    const text = typeof data === 'string'
+      ? data.trim()
+      : String(data?.text || data?.message || '').trim();
+    if (!text) return;
+
+    io.emit('chat:message', {
+      user: from || data?.user || 'Igrač',
+      text: text.slice(0, 300),
+      time: new Date().toLocaleTimeString('sr-RS', { hour: '2-digit', minute: '2-digit' })
+    });
+  });
+
 
   socket.on('challenge:accept', ({ id }) => {
     const me = socketToUser.get(socket.id);
