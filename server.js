@@ -338,9 +338,10 @@ io.on('connection', (socket) => {
       return socket.emit('auth:error', 'Pogrešna šifra.');
     }
     const existing = users.get(clean);
-    if (existing && existing.socketId && existing.socketId !== socket.id) {
-      return socket.emit('auth:error', 'To ime je trenutno već aktivno na drugom uređaju.');
+        if (existing && existing.socketId && existing.socketId !== socket.id) {
+      socketToUser.delete(existing.socketId);
     }
+
 
     const user = existing || { name: clean, socketId: null, isAdmin: false, gameId: null };
     user.socketId = socket.id;
