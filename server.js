@@ -68,20 +68,42 @@ function pushAlert(text) {
 function computeStandings() {
   const list = Object.values(tournament.players);
   return list
+      return list
     .map((p) => {
-      const buchholz = p.opponents.reduce(
-        (sum, opp) => sum + (tournament.players[opp] ? tournament.players[opp].score : 0),
-        0
-      );
+      const oppScores = p.opponents
+        .map((opp) => tournament.players[opp]?.score ?? 0)
+        .sort((x, y) => x - y);
+
+      const buchholz = oppScores.reduce((sum, s) => sum + s, 0);
+      const buchholzCut1 =
+        oppScores.length > 1 ? buchholz - oppScores[0] : buchholz;
+      const buchholzMedian =
+        oppScores.length > 2
+          ? buchholz - oppScores[0] - oppScores[oppScores.length - 1]
+          : 0;
+      const wins = p.wins ?? 0;
+
       return {
         name: p.name,
         score: p.score,
+        buchholzCut1,
         buchholz,
+        buchholzMedian,
+        wins,
         played: p.opponents.length
       };
     })
-    .sort((a, b) => b.score - a.score || b.buchholz - a.buchholz || a.name.localeCompare(b.name));
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        b.buchholzCut1 - a.buchholzCut1 ||
+        b.buchholz - a.buchholz ||
+        b.buchholzMedian - a.buchholzMedian ||
+        b.wins - a.wins ||
+        a.name.localeCompare(b.name, 'sr')
+    );
 }
+
 
 function broadcastLobby() {
   const online = Array.from(users.values())
