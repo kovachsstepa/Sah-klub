@@ -49,6 +49,9 @@
       <div id="board" class="board"></div>
       <div id="clockBottom" class="clock"></div>
       <div><button id="resignBtn" class="sec">Predaj partiju</button></div>
+            <button id="offerDrawBtn" class="sec">Ponudi remi</button>
+      <button id="acceptDrawBtn" class="sec hidden">Prihvati remi</button>
+
             <button id="closeBoardBtn" class="sec hidden">Zatvori tablu</button>
             <button id="prevPosBtn" class="sec hidden">◀</button>
       <button id="nextPosBtn" class="sec hidden">▶</button>
@@ -225,6 +228,9 @@
           (currentGame.result === '0-1' && currentGame.white === me) ||
           currentGame.result === '1/2-1/2');
       $('resignBtn').classList.toggle('hidden', currentGame.status !== 'active');
+            $('offerDrawBtn').classList.toggle('hidden', currentGame.status !== 'active');
+      if (currentGame.status !== 'active') $('acceptDrawBtn').classList.add('hidden');
+
       $('closeBoardBtn').classList.toggle('hidden', !canCloseFree);
 
       const flip = currentGame.black === me;
@@ -475,9 +481,26 @@
       }
       box.scrollTop = box.scrollHeight;
     });
+    
     socket.on('game:drawOffered', () => {
       playDrawOfferSound();
+      if (currentGame && currentGame.status === 'active') {
+        $('acceptDrawBtn').classList.remove('hidden');
+      }
     });
+
+    $('offerDrawBtn').onclick = () => {
+      if (currentGame && currentGame.status === 'active') {
+        socket.emit('game:offerDraw', { gameId: currentGame.id });
+      }
+    };
+
+    $('acceptDrawBtn').onclick = () => {
+      if (currentGame && currentGame.status === 'active') {
+        socket.emit('game:acceptDraw', { gameId: currentGame.id });
+        $('acceptDrawBtn').classList.add('hidden');
+      }
+    };
 
     socket.on('admin:alerts', (list) => {
       $('alertsList').innerHTML = list
