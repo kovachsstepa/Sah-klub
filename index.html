@@ -676,6 +676,178 @@
     setTimeout(placeCredit, 600);
     setTimeout(placeCredit, 2100);
   })();
+  (function setupSpectatorMode() {
+    if (window._spectatorReady) return;
+    window._spectatorReady = true;
+
+    const SVG_NS = 'http://w3.org';
+    const GLYPHS = {
+      K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘', P: '♙',
+      k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟'
+    };
+
+    function pieceDataUri(ch) {
+      const isWhite = ch === ch.toUpperCase();
+      const fill = isWhite ? '#ffffff' : '#1f2937';
+      const stroke = isWhite ? '#111827' : '#f9fafb';
+      const svg = `<svg xmlns="${SVG_NS}" viewBox="0 0 64 64"><text x="32" y="48" text-anchor="middle" font-size="48" font-family="serif" fill="${fill}" stroke="${stroke}" stroke-width="1.6">${GLYPHS[ch] || ''}</text></svg>`;
+      return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    }
+
+    function parseFenBoard(fen) {
+      const placement = String(fen || '').split(' ')[0] || '8/8/8/8/8/8/8/8';
+      const rows = placement.split('/');
+      const grid = [];
+      for (let r = 0; r < 8; r++) {
+        const row = [];
+        const src = rows[r] || '';
+        for (let i = 0; i < src.length; i++) {
+          const c = src[i];
+          const n = parseInt(c, 10);
+          if (!Number.isNaN(n)) {
+            for (let k = 0; k < n; k++) row.push('');
+          } else {
+            row.push(c);
+          }
+        }
+        while (row.length < 8) row.push('');
+        grid.push(row.slice(0, 8));
+      }
+      return grid;
+    }
+
+    let watchingId = null;
+
+    const wrap = document.createElement('div');
+    wrap.id = 'liveGamesWrap';
+    wrap.style.cssText = 'display:none; margin:12px auto; width:100%; max-width:560px; padding:12px; border:1px solid #cbd5e1; border-radius:10px; background:#f8fafc; color:#111; box-sizing:border-box;';
+
+    const title = document.createElement('div');
+    title.textContent = 'Partije uživo';
+    title.style.cssText = 'font-weight:700; font-size:15px; margin-bottom:8px;';
+
+    const listBox = document.createElement('div');
+    listBox.id = 'liveGamesList';
+    listBox.style.cssText = 'display:flex; flex-direction:column; gap:6px;';
+
+    const viewer = document.createElement('div');
+    viewer.id = 'watchBoardWrap';
+    viewer.className = 'notranslate';
+    viewer.style.cssText = 'display:none; margin-top:12px; padding-top:10px; border-top:1px solid #cbd5e1;';
+
+    const header = document.createElement('div');
+    header.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;';
+
+    const headerText = document.createElement('div');
+    headerText.style.cssText = 'font-size:14px; font-weight:600; word-break:break-word;';
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.textContent = 'Zatvori pregled';
+    closeBtn.style.cssText = 'flex-shrink:0; padding:6px 10px; font-size:13px; border-radius:8px; border:1px solid #64748b; background:#fff; color:#111; cursor:pointer;';
+
+    const board = document.createElement('div');
+    board.className = 'notranslate';
+    board.style.cssText = 'display:grid; grid-template-columns:repeat(8, 1fr); grid-template-rows:repeat(8, 1fr); width:100%; max-width:360px; aspect-ratio:1 / 1; margin:0 auto; border:2px solid #334155; user-select:none; pointer-events:none;';
+
+    const statusLine = document.createElement('div');
+    statusLine.style.cssText = 'text-align:center; font-size:13px; margin-top:6px; color:#334155;';
+
+    closeBtn.onclick = () => {
+      if (watchingId && typeof socket !== 'undefined') {
+        socket.emit('game:unwatch', { gameId: watchingId });
+      }
+      watchingId = null;
+      viewer.style.display = 'none';
+    };
+
+    header.appendChild(headerText);
+    header.appendChild(closeBtn);
+    viewer.appendChild(header);
+    viewer.appendChild(board);
+    viewer.appendChild(statusLine);
+    wrap.appendChild(title);
+    wrap.appendChild(listBox);
+    wrap.appendChild(viewer);
+
+    const anchor = document.getElementById('roundResultsWrap') || document.getElementById('tournBody') || document.body.firstChild;
+    if (anchor && anchor.parentNode) {
+      anchor.parentNode.insertBefore(wrap, anchor.nextSibling);
+    } else {
+      document.body.appendChild(wrap);
+    }
+
+    function renderWatchBoard(state) {
+      if (!state || !state.id) return;
+      watchingId = state.id;
+      viewer.style.display = 'block';
+      headerText.textContent = `${state.white || 'Beli'} – ${state.black || 'Crni'}`;
+      board.textContent = '';
+      const grid = parseFenBoard(state.fen);
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const sq = document.createElement('div');
+          const light = (r + c) % 2 === 0;
+          sq.style.cssText = `display:flex; align-items:center; justify-content:center; background:${light ? '#f0d9b5' : '#b58863'};`;
+          const ch = grid[r][c];
+          if (ch && GLYPHS[ch]) {
+            const img = document.createElement('img');
+            img.src = pieceDataUri(ch);
+            img.alt = '';
+            img.style.cssText = 'width:86%; height:86%; display:block;';
+            sq.appendChild(img);
+          }
+          board.appendChild(sq);
+        }
+      }
+      if (state.status === 'ended' || state.result) {
+        statusLine.textContent = `Partija završena: ${state.result || ''}`;
+      } else {
+        statusLine.textContent = state.turn === 'b' ? 'Na potezu: crni (samo gledanje)' : 'Na potezu: beli (samo gledanje)';
+      }
+    }
+
+    if (typeof socket !== 'undefined') {
+      socket.on('lobby:games', (gamesList) => {
+        const list = Array.isArray(gamesList) ? gamesList : [];
+        listBox.textContent = '';
+        if (!list.length && !watchingId) {
+          wrap.style.display = 'none';
+          return;
+        }
+        wrap.style.display = 'block';
+        if (!list.length) {
+          const empty = document.createElement('div');
+          empty.textContent = 'Trenutno nema drugih aktivnih partija.';
+          empty.style.cssText = 'font-size:13px; color:#475569;';
+          listBox.appendChild(empty);
+          return;
+        }
+        list.forEach((g) => {
+          const row = document.createElement('div');
+          row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; border:1px solid #e2e8f0; border-radius:8px; background:#fff;';
+          const names = document.createElement('span');
+          names.textContent = `${g.white} – ${g.black}`;
+          names.style.cssText = 'font-size:14px; font-weight:500; word-break:break-word;';
+          const watchBtn = document.createElement('button');
+          watchBtn.type = 'button';
+          watchBtn.textContent = 'Gledaj';
+          watchBtn.style.cssText = 'flex-shrink:0; padding:6px 12px; font-size:13px; font-weight:600; border-radius:8px; border:1px solid #1d4ed8; background:#eff6ff; color:#1e3a8a; cursor:pointer;';
+          watchBtn.onclick = () => {
+            if (watchingId && watchingId !== g.id) {
+              socket.emit('game:unwatch', { gameId: watchingId });
+            }
+            socket.emit('game:watch', { gameId: g.id });
+          };
+          row.appendChild(names);
+          row.appendChild(watchBtn);
+          listBox.appendChild(row);
+        });
+      });
+
+      socket.on('watch:state', renderWatchBoard);
+    }
+  })();
 
 
     $('startTBtn').onclick = () => {
