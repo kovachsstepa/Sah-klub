@@ -612,23 +612,34 @@
 
     startBtn.parentNode.insertBefore(btn, startBtn.nextSibling);
   })();
-  (function moveDisconnectToBottom() {
+    (function moveDisconnectToBottom() {
     const placeAtBottom = () => {
       const btn = document.getElementById('autoDisconnectBtn');
       if (!btn || !document.body) return;
-      btn.style.position = 'static';
-      btn.style.display = 'block';
-      btn.style.width = '100%';
-      btn.style.maxWidth = '560px';
-      btn.style.margin = '28px auto 18px';
+      btn.style.setProperty('position', 'static', 'important');
+      btn.style.setProperty('top', 'auto', 'important');
+      btn.style.setProperty('right', 'auto', 'important');
+      btn.style.setProperty('bottom', 'auto', 'important');
+      btn.style.setProperty('left', 'auto', 'important');
+      btn.style.setProperty('transform', 'none', 'important');
+      btn.style.setProperty('display', 'block', 'important');
+      btn.style.setProperty('width', 'auto', 'important');
+      btn.style.setProperty('min-width', '0', 'important');
+      btn.style.setProperty('max-width', '220px', 'important');
+      btn.style.setProperty('padding', '6px 14px', 'important');
+      btn.style.setProperty('font-size', '13px', 'important');
+      btn.style.setProperty('margin', '28px auto 18px', 'important');
       if (document.body.lastElementChild !== btn) {
         document.body.appendChild(btn);
       }
     };
     placeAtBottom();
-    setTimeout(placeAtBottom, 400);
-    setTimeout(placeAtBottom, 1500);
+    const obs = new MutationObserver(placeAtBottom);
+    obs.observe(document.body, { childList: true, subtree: true });
+    setTimeout(placeAtBottom, 500);
+    setTimeout(placeAtBottom, 2000);
   })();
+
 
     $('startTBtn').onclick = () => {
       socket.emit('admin:startTournament', {
