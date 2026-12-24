@@ -129,8 +129,21 @@ function broadcastLobby() {
         roundHistory: Array.isArray(tournament.roundHistory) ? tournament.roundHistory : []
 
   };
+    const activeGames = typeof games !== 'undefined' && games
+    ? Array.from(games.values ? games.values() : Object.values(games))
+                .filter((g) => g && g.status === 'active')
 
-  io.emit('lobby:update', { online, challenges: openChallenges, tournament: tSummary });
+        .map((g) => ({
+          id: g.id,
+          white: g.white,
+          black: g.black
+        }))
+    : [];
+
+
+  io.emit('lobby:update', { online, challenges: openChallenges, tournament: tSummary, activeGames });
+  io.emit('lobby:games', activeGames);
+
 }
 
 function gamePayload(g) {
@@ -203,6 +216,7 @@ function finishGame(g, result, reason) {
   g.status = 'ended';
   g.result = result;
   g.reason = reason;
+  io.to(`watch:${g.id}`).emit('watch:state', gamePayload(g));
 
   if (g.tournament) {
     recordTournamentResult(g.white, g.black, result);
@@ -508,6 +522,18 @@ io.on('connection', (socket) => {
       const u = users.get(name);
       if (u && u.socketId) io.to(u.socketId).emit('game:state', payload);
     }
+        io.to(`watch:${g.id}`).emit('watch:state', payload);
+
+  });
+  socket.on('game:watch', ({ gameId } = {}) => {
+    const g = games.get(gameId);
+    if (!g) return;
+    socket.join(`watch:${g.id}`);
+    socket.emit('watch:state', gamePayload(g));
+  });
+
+  socket.on('game:unwatch', ({ gameId } = {}) => {
+    if (gameId) socket.leave(`watch:${gameId}`);
   });
 
   socket.on('game:resign', ({ gameId }) => {
