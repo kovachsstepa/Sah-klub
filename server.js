@@ -173,13 +173,10 @@ function recordTournamentResult(white, black, result) {
 }
 
 function finishGame(g, result, reason) {
-  https://github.com/kovachsstepa/Sah-klub/edit/main/server.js
-
   if (g.status !== 'active') return;
   g.status = 'ended';
   g.result = result;
   g.reason = reason;
-  g.fen = new Chess().fen();
 
   if (g.tournament) {
     recordTournamentResult(g.white, g.black, result);
@@ -187,14 +184,20 @@ function finishGame(g, result, reason) {
 
   for (const name of [g.white, g.black]) {
     const u = users.get(name);
-    if (u) {
-      u.gameId = null;
-      if (u.socketId) io.to(u.socketId).emit('game:state', gamePayload(g));
-    }
+    if (!u) continue;
+    const isLoser =
+      !g.tournament &&
+      ((result === '1-0' && name === g.black) ||
+        (result === '0-1' && name === g.white) ||
+        result === '1/2-1/2');
+    u.gameId = null;
+    u.mustCloseBoard = isLoser;
+    if (u.socketId) io.to(u.socketId).emit('game:state', gamePayload(g));
   }
   games.delete(g.id);
   broadcastLobby();
 }
+
 
 setInterval(() => {
   const now = Date.now();
@@ -354,7 +357,11 @@ io.on('connection', (socket) => {
   });
   socket.on('challenge:send', ({ to, tcId }) => {
     const from = socketToUser.get(socket.id);
-    if (!from || !to || from === to) return;
+        if (!from || !to || from === to) return;
+    const uFrom = users.get(from);
+    const uTo = users.get(to);
+    if ((uFrom && uFrom.mustCloseBoard) || (uTo && uTo.mustCloseBoard)) return;
+
     const id = 'C' + nextId++;
     challenges.set(id, { id, from, to, tcId: getTc(tcId).id });
     broadcastLobby();
@@ -363,12 +370,24 @@ io.on('connection', (socket) => {
   socket.on('challenge:accept', ({ id }) => {
     const me = socketToUser.get(socket.id);
     const ch = challenges.get(id);
-    if (!me || !ch || ch.to !== me) return;
+        if (!me || !ch || ch.to !== me) return;
+    const uFrom = users.get(ch.from);
+    const uTo = users.get(ch.to);
+    if ((uFrom && uFrom.mustCloseBoard) || (uTo && uTo.mustCloseBoard)) return;
+
     challenges.delete(id);
     const pair = Math.random() < 0.5 ? [ch.from, ch.to] : [ch.to, ch.from];
     createGame(pair[0], pair[1], ch.tcId, false);
     broadcastLobby();
   });
+    socket.on('game:closeBoard', () => {
+    const me = socketToUser.get(socket.id);
+    const u = users.get(me);
+    if (!u) return;
+    u.mustCloseBoard = false;
+    broadcastLobby();
+  });
+
 
   socket.on('game:move', ({ gameId, from, to, promotion }) => {
     const me = socketToUser.get(socket.id);
