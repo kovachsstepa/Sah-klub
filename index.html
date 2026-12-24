@@ -680,6 +680,64 @@
     setTimeout(tryAutoLogin, 250);
   });
   setTimeout(tryAutoLogin, 400);
+  let wasTournamentActive = false;
+
+  function playAnthemEnding() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = paperAudioCtx || new AudioCtx();
+      paperAudioCtx = ctx;
+      if (ctx.state === 'suspended') ctx.resume();
+
+      const notes = [
+        [293.66, 0.8],
+        [349.23, 0.4],
+        [329.63, 0.4],
+        [293.66, 0.4],
+        [440.00, 0.4],
+        [440.00, 1.2],
+        [466.16, 0.4],
+        [440.00, 0.4],
+        [392.00, 0.4],
+        [349.23, 0.4],
+        [329.63, 0.8],
+        [293.66, 0.4],
+        [261.63, 0.4],
+        [349.23, 0.8],
+        [392.00, 0.4],
+        [440.00, 0.4],
+        [466.16, 0.8],
+        [440.00, 0.4]
+      ];
+
+      let t = ctx.currentTime + 0.05;
+      for (const [freq, dur] of notes) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, t);
+
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(0.08, t + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + dur - 0.03);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + dur);
+        t += dur;
+      }
+    } catch {}
+  }
+
+  socket.on('lobby:update', (payload) => {
+    const active = Boolean(payload?.tournament?.active);
+    if (wasTournamentActive && !active) {
+      playAnthemEnding();
+    }
+    wasTournamentActive = active;
+  });
 
   </script>
 </body>
