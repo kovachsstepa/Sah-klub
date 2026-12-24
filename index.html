@@ -933,6 +933,135 @@
       clearGhost();
     }, true);
   })();
+  (function setupFinalStandingsView() {
+    if (window._finalStandingsReady) return;
+    window._finalStandingsReady = true;
+
+    function enrichTiebreaks(list, roundHistory) {
+      const items = (Array.isArray(list) ? list : []).map((s) => ({ ...s }));
+      const hasServerBuch = items.some(
+        (s) => (Number(s.buchholzCut1) || 0) > 0 || (Number(s.buchholz) || 0) > 0
+      );
+      if (hasServerBuch || !Array.isArray(roundHistory) || !roundHistory.length) {
+        return items;
+      }
+
+      const scoreByName = {};
+      const winsByName = {};
+      const opponents = {};
+      items.forEach((s) => {
+        scoreByName[s.name] = Number(s.score) || 0;
+        winsByName[s.name] = Number(s.wins) || 0;
+        opponents[s.name] = [];
+      });
+
+      let countedFromGames = false;
+      roundHistory.forEach((r) => {
+        (r.games || []).forEach((g) => {
+          const res = String(g.result || '').trim();
+          if (res !== '1-0' && res !== '0-1' && res !== '1/2-1/2') return;
+          countedFromGames = true;
+          if (g.white && g.black) {
+            if (!opponents[g.white]) opponents[g.white] = [];
+            if (!opponents[g.black]) opponents[g.black] = [];
+            opponents[g.white].push(g.black);
+            opponents[g.black].push(g.white);
+          }
+          if (res === '1-0' && !(Number(winsByName[g.white]) > 0)) {
+            winsByName[g.white] = (winsByName[g.white] || 0) + 1;
+          } else if (res === '0-1' && !(Number(winsByName[g.black]) > 0)) {
+            winsByName[g.black] = (winsByName[g.black] || 0) + 1;
+          }
+        });
+      });
+
+      if (!countedFromGames) return items;
+
+      return items.map((s) => {
+        const oppScores = (opponents[s.name] || [])
+          .map((oppName) => Number(scoreByName[oppName]) || 0)
+          .sort((a, b) => a - b);
+        const full = oppScores.reduce((sum, v) => sum + v, 0);
+        const cut1 = oppScores.length > 1
+          ? oppScores.slice(1).reduce((sum, v) => sum + v, 0)
+          : full;
+        const median = oppScores.length > 2
+          ? oppScores.slice(1, -1).reduce((sum, v) => sum + v, 0)
+          : cut1;
+        return {
+          ...s,
+          wins: Number(s.wins) > 0 ? Number(s.wins) : (winsByName[s.name] || 0),
+          buchholz: full,
+          buchholzCut1: cut1,
+          buchholzMedian: median
+        };
+      });
+    }
+
+    function sortStandings(list, roundHistory) {
+      return enrichTiebreaks(list, roundHistory).sort((a, b) => {
+        const diffScore = (Number(b.score) || 0) - (Number(a.score) || 0);
+        if (diffScore !== 0) return diffScore;
+        const diffCut1 = (Number(b.buchholzCut1) || 0) - (Number(a.buchholzCut1) || 0);
+        if (diffCut1 !== 0) return diffCut1;
+        const diffBuch = (Number(b.buchholz) || 0) - (Number(a.buchholz) || 0);
+        if (diffBuch !== 0) return diffBuch;
+        const diffMed = (Number(b.buchholzMedian) || 0) - (Number(a.buchholzMedian) || 0);
+        if (diffMed !== 0) return diffMed;
+        const diffWins = (Number(b.wins) || 0) - (Number(a.wins) || 0);
+        if (diffWins !== 0) return diffWins;
+        return String(a.name || '').localeCompare(String(b.name || ''), 'sr');
+      });
+    }
+
+    if (typeof socket !== 'undefined') {
+      socket.on('lobby:update', (payload) => {
+        const t = payload && payload.tournament;
+        const box = document.getElementById('tournBody');
+        if (!t || !box) return;
+
+        const sorted = sortStandings(t.standings, t.roundHistory);
+        if (!sorted.length) {
+          box.style.background = '';
+          box.style.border = '';
+          box.style.borderRadius = '';
+          box.style.padding = '';
+          box.style.color = '';
+          return;
+        }
+
+        const ended = !t.active;
+        box.textContent = '';
+
+        if (ended) {
+          box.style.cssText = 'margin-top:8px; padding:12px; border-radius:10px; border:2px solid #1d4ed8; background:#eff6ff; color:#1e3a8a;';
+          const heading = document.createElement('div');
+          heading.textContent = 'Konačna tabela turnira';
+          heading.style.cssText = 'font-weight:700; font-size:16px; margin-bottom:8px; color:#1e40af;';
+          box.appendChild(heading);
+        } else {
+          box.style.background = '';
+          box.style.border = '';
+          box.style.borderRadius = '';
+          box.style.padding = '';
+          box.style.color = '';
+        }
+
+        sorted.forEach((s, idx) => {
+          const row = document.createElement('div');
+          row.style.cssText = ended
+            ? 'padding:6px 8px; margin-bottom:4px; border-radius:6px; background:#dbeafe; color:#1e3a8a; font-size:15px; font-weight:600;'
+            : 'padding:3px 0; font-size:14px;';
+          const pts = Number(s.score) || 0;
+          const wins = Number(s.wins) || 0;
+          const cut1 = Number(s.buchholzCut1) || 0;
+          const full = Number(s.buchholz) || 0;
+          row.textContent = `${idx + 1}. ${s.name} — ${pts} bod. (Buholc -1: ${cut1}, puni: ${full}, pobede: ${wins})`;
+          box.appendChild(row);
+        });
+      });
+    }
+  })();
 
 
     $('startTBtn').onclick = () => {
