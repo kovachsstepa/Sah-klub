@@ -40,7 +40,9 @@ let tournament = {
   totalRounds: 5,
   players: {},
   pairings: [],
-  rrSchedule: []
+  rrSchedule: [],
+    roundHistory: []
+
 };
 
 app.get('/', (req, res) => {
@@ -123,7 +125,9 @@ function broadcastLobby() {
     round: tournament.round,
     totalRounds: tournament.totalRounds,
     standings: computeStandings(),
-    pairings: tournament.pairings
+    pairings: tournament.pairings,
+        roundHistory: Array.isArray(tournament.roundHistory) ? tournament.roundHistory : []
+
   };
 
   io.emit('lobby:update', { online, challenges: openChallenges, tournament: tSummary });
@@ -202,6 +206,18 @@ function finishGame(g, result, reason) {
 
   if (g.tournament) {
     recordTournamentResult(g.white, g.black, result);
+    if (!Array.isArray(tournament.roundHistory)) tournament.roundHistory = [];
+    const rNum = Number(tournament.round) || 1;
+    let bucket = tournament.roundHistory.find((r) => r.round === rNum);
+    if (!bucket) {
+      bucket = { round: rNum, games: [] };
+      tournament.roundHistory.push(bucket);
+      tournament.roundHistory.sort((a, b) => a.round - b.round);
+    }
+    const idx = bucket.games.findIndex((x) => x.white === g.white && x.black === g.black);
+    const entry = { white: g.white, black: g.black, result: String(result) };
+    if (idx >= 0) bucket.games[idx] = entry;
+    else bucket.games.push(entry);
   }
 
   for (const name of [g.white, g.black]) {
@@ -349,6 +365,22 @@ io.emit('tournament:finished', { endedAt: tournament.endedAt });
     tournament.round += 1;
     tournament.pairings = generateSwissPairs();
   }
+    if (!Array.isArray(tournament.roundHistory)) tournament.roundHistory = [];
+  const rNum = Number(tournament.round) || 1;
+  if (rNum === 1) tournament.roundHistory = [];
+  const initialGames = (tournament.pairings || []).map((p) => ({
+    white: p.white || 'Beli',
+    black: p.black || 'Crni',
+    result: p.result ? String(p.result) : 'U toku'
+  }));
+  const existingIdx = tournament.roundHistory.findIndex((r) => r.round === rNum);
+  if (existingIdx >= 0) {
+    tournament.roundHistory[existingIdx].games = initialGames;
+  } else {
+    tournament.roundHistory.push({ round: rNum, games: initialGames });
+    tournament.roundHistory.sort((a, b) => a.round - b.round);
+  }
+
   broadcastLobby();
   return null;
 }
