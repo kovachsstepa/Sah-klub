@@ -64,6 +64,12 @@
       <div id="tournInfo" class="small">Nema aktivnog turnira.</div>
       <div id="tournBody"></div>
     </div>
+    <div class="card">
+      <h3>Grupni čet</h3>
+      <div id="chatBox" style="max-height:180px;overflow-y:auto;border:1px solid #e5e7eb;border-radius:6px;padding:8px;margin-bottom:6px;font-size:14px;"></div>
+      <input id="chatIn" placeholder="Napiši poruku..." style="width:68%;" />
+      <button id="chatSendBtn">Pošalji</button>
+    </div>
 
     <div id="adminCard" class="card hidden">
       <h3>Admin panel</h3>
@@ -310,6 +316,31 @@
 
     socket.on('admin:msg', (msg) => {
       $('adminMsg').textContent = msg;
+    });
+    $('chatSendBtn').onclick = () => {
+      const val = $('chatIn').value.trim();
+      if (!val) return;
+      socket.emit('chat:send', { text: val });
+      $('chatIn').value = '';
+    };
+
+    $('chatIn').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') $('chatSendBtn').click();
+    });
+
+    socket.on('chat:update', (list) => {
+      const box = $('chatBox');
+      box.innerHTML = '';
+      for (const m of list) {
+        const row = document.createElement('div');
+        row.style.marginBottom = '4px';
+        const head = document.createElement('strong');
+        head.textContent = `${m.from} (${m.time}): `;
+        row.appendChild(head);
+        row.appendChild(document.createTextNode(m.text));
+        box.appendChild(row);
+      }
+      box.scrollTop = box.scrollHeight;
     });
 
     socket.on('admin:alerts', (list) => {
