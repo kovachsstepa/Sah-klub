@@ -435,6 +435,108 @@
         });
         $('tournBody').innerHTML = lines.join('<br>');
       }
+        (function (serverHistory) {
+    const KEY = 'sahKlubRoundHistory';
+    let history = [];
+    if (Array.isArray(serverHistory) && serverHistory.length > 0) {
+      history = serverHistory;
+      try { localStorage.setItem(KEY, JSON.stringify(history)); } catch (_) {}
+    } else {
+      try { history = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (_) {}
+    }
+    const anchor = $('tournBody');
+    if (!anchor || !anchor.parentNode) return;
+    let wrap = document.getElementById('roundResultsWrap');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.id = 'roundResultsWrap';
+      wrap.style.cssText = 'margin:12px auto 0; width:100%; max-width:560px; box-sizing:border-box;';
+      const btn = document.createElement('button');
+      btn.id = 'toggleRoundsBtn';
+      btn.type = 'button';
+      btn.setAttribute('aria-expanded', 'false');
+      btn.textContent = 'Rezultati po kolima ▾';
+      btn.style.cssText = 'width:100%; padding:11px 14px; font-size:16px; font-weight:600; border-radius:10px; border:1px solid #888; background:#f5f5f5; color:#111; cursor:pointer;';
+      const panel = document.createElement('div');
+      panel.id = 'roundResultsPanel';
+      panel.style.cssText = 'display:none; margin-top:8px; padding:12px; border:1px solid #d4d4d4; border-radius:10px; background:#fff; color:#111;';
+      const lbl = document.createElement('label');
+      lbl.htmlFor = 'roundSelect';
+      lbl.textContent = 'Izaberi kolo:';
+      lbl.style.cssText = 'display:block; font-size:14px; font-weight:600; margin-bottom:6px;';
+      const sel = document.createElement('select');
+      sel.id = 'roundSelect';
+      sel.style.cssText = 'width:100%; padding:10px 12px; font-size:16px; border-radius:8px; border:1px solid #999; background:#fff; color:#111;';
+      const list = document.createElement('div');
+      list.id = 'roundGamesList';
+      list.style.cssText = 'margin-top:10px; display:flex; flex-direction:column; gap:8px;';
+      btn.onclick = () => {
+        const isOpen = panel.style.display !== 'none';
+        panel.style.display = isOpen ? 'none' : 'block';
+        btn.setAttribute('aria-expanded', String(!isOpen));
+        btn.textContent = isOpen ? 'Rezultati po kolima ▾' : 'Rezultati po kolima ▴';
+      };
+      panel.appendChild(lbl);
+      panel.appendChild(sel);
+      panel.appendChild(list);
+      wrap.appendChild(btn);
+      wrap.appendChild(panel);
+      anchor.parentNode.insertBefore(wrap, anchor.nextSibling);
+    }
+    const sel = document.getElementById('roundSelect');
+    const list = document.getElementById('roundGamesList');
+    if (!sel || !list) return;
+    const renderGames = (roundVal) => {
+      list.textContent = '';
+      const bucket = history.find((r) => String(r.round) === String(roundVal));
+      if (!bucket || !Array.isArray(bucket.games) || bucket.games.length === 0) {
+        const empty = document.createElement('div');
+        empty.textContent = 'Nema upisanih partija za ovo kolo.';
+        empty.style.cssText = 'font-size:14px; opacity:0.75;';
+        list.appendChild(empty);
+        return;
+      }
+      bucket.games.forEach((g, i) => {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:10px; padding:9px 11px; border:1px solid #e0e0e0; border-radius:8px; background:#fafafa;';
+        const names = document.createElement('span');
+        names.textContent = `${i + 1}. ${g.white} – ${g.black}`;
+        names.style.cssText = 'font-size:15px; word-break:break-word;';
+        const badge = document.createElement('span');
+        const status = g.result || 'U toku';
+        const inProgress = status === 'U toku';
+        badge.textContent = status;
+        badge.style.cssText = `flex-shrink:0; padding:3px 8px; border-radius:999px; font-size:13px; font-weight:600; background:${inProgress ? '#fff3cd' : '#e8f5e9'}; color:${inProgress ? '#7a5800' : '#1b5e20'};`;
+        row.appendChild(names);
+        row.appendChild(badge);
+        list.appendChild(row);
+      });
+    };
+    const prevCount = Number(sel.dataset.count || 0);
+    const prevVal = sel.value;
+    sel.dataset.count = String(history.length);
+    sel.textContent = '';
+    if (!history.length) {
+      const opt = document.createElement('option');
+      opt.value = '';
+      opt.textContent = 'Još nema odigranih kola';
+      sel.appendChild(opt);
+      renderGames('');
+      return;
+    }
+    history.forEach((r) => {
+      const opt = document.createElement('option');
+      opt.value = String(r.round);
+      opt.textContent = `${r.round}. kolo (${(r.games || []).length} part.)`;
+      sel.appendChild(opt);
+    });
+    const latest = String(history[history.length - 1].round);
+    const hasPrev = history.some((r) => String(r.round) === prevVal);
+    sel.value = history.length > prevCount || !hasPrev ? latest : prevVal;
+    sel.onchange = () => renderGames(sel.value);
+    renderGames(sel.value);
+  })(tournament.roundHistory);
+
     });
 
     $('startTBtn').onclick = () => {
