@@ -507,6 +507,43 @@
         .map((a) => `<div class="alert"><strong>${a.time}</strong> — ${a.text}</div>`)
         .join('');
     });
+      const chatBoxEl = document.getElementById('chatBox');
+  const chatInEl = document.getElementById('chatIn');
+  const chatSendEl = document.getElementById('chatSendBtn');
+
+  function sendGroupChat() {
+    if (!chatInEl) return;
+    const text = chatInEl.value.trim();
+    if (!text) return;
+    socket.emit('chat:send', { text });
+    chatInEl.value = '';
+  }
+
+  if (chatSendEl) {
+    chatSendEl.onclick = sendGroupChat;
+  }
+
+  if (chatInEl) {
+    chatInEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        sendGroupChat();
+      }
+    });
+  }
+
+  socket.off('chat:message');
+  socket.on('chat:message', (msg) => {
+    if (!chatBoxEl) return;
+    const row = document.createElement('div');
+    const time = msg?.time ? `[${msg.time}] ` : '';
+    const user = msg?.user || 'Igrač';
+    const text = msg?.text || '';
+    row.textContent = `${time}${user}: ${text}`;
+    chatBoxEl.appendChild(row);
+    chatBoxEl.scrollTop = chatBoxEl.scrollHeight;
+  });
+
   </script>
 </body>
 </html>
