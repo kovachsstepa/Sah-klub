@@ -28,6 +28,8 @@ const socketToUser = new Map();
 const games = new Map();
 const challenges = new Map();
 const alerts = [];
+const chatMessages = [];
+
 let nextId = 1;
 
 let tournament = {
