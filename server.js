@@ -173,6 +173,8 @@ function recordTournamentResult(white, black, result) {
 }
 
 function finishGame(g, result, reason) {
+  https://github.com/kovachsstepa/Sah-klub/edit/main/server.js
+
   if (g.status !== 'active') return;
   g.status = 'ended';
   g.result = result;
