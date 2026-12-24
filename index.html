@@ -49,6 +49,8 @@
       <div id="board" class="board"></div>
       <div id="clockBottom" class="clock"></div>
       <div><button id="resignBtn" class="sec">Predaj partiju</button></div>
+            <button id="closeBoardBtn" class="sec hidden">Zatvori tablu</button>
+
       <div id="gameResult" style="font-weight:700;margin-top:6px;"></div>
     </div>
 
@@ -209,6 +211,15 @@
       $('gameCard').classList.remove('hidden');
       $('gameHeader').textContent = `Beli: ${currentGame.white} | Crni: ${currentGame.black} (${currentGame.tc.label})`;
       $('gameResult').textContent = currentGame.result ? `Rezultat: ${currentGame.result} (${currentGame.reason})` : '';
+            const canCloseFree =
+        currentGame.status !== 'active' &&
+        !currentGame.tournament &&
+        ((currentGame.result === '1-0' && currentGame.black === me) ||
+          (currentGame.result === '0-1' && currentGame.white === me) ||
+          currentGame.result === '1/2-1/2');
+      $('resignBtn').classList.toggle('hidden', currentGame.status !== 'active');
+      $('closeBoardBtn').classList.toggle('hidden', !canCloseFree);
+
       const flip = currentGame.black === me;
       const grid = parseFenBoard(currentGame.fen);
       const board = $('board');
@@ -281,6 +292,13 @@
         socket.emit('game:resign', { gameId: currentGame.id });
       }
     };
+        $('closeBoardBtn').onclick = () => {
+      currentGame = null;
+      selectedSq = null;
+      $('gameCard').classList.add('hidden');
+      socket.emit('game:closeBoard');
+    };
+
 
     socket.on('game:state', (g) => {
             if (g.status === 'ended' && g.id !== lastEndedGameId) {
