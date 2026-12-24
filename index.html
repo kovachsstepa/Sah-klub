@@ -85,7 +85,8 @@
   <script src="/socket.io/socket.io.js"></script>
   <script>
     const socket = io();
-    const PIECE_BASE = 'https://jsdelivr.net';
+      const PIECE_BASE = 'https://' + 'cdn.jsdelivr.net' + '/gh/lichess-org/lila@master/public/piece/cburnett/';
+
     const PIECE_MAP = {
       P: 'wP.svg', N: 'wN.svg', B: 'wB.svg', R: 'wR.svg', Q: 'wQ.svg', K: 'wK.svg',
       p: 'bP.svg', n: 'bN.svg', b: 'bB.svg', r: 'bR.svg', q: 'bQ.svg', k: 'bK.svg'
