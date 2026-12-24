@@ -6,16 +6,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Šah klub</title>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 0; padding: 14px; background: #f3f4f6; color: #111827; }
-    .card { background: #fff; border-radius: 10px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.08); max-width: 760px; }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 14px; background: #eef0f3; color: #111827; }
+    .card { background: #fff; border-radius: 10px; padding: 14px; margin: 0 auto 12px; box-shadow: 0 1px 4px rgba(0,0,0,.08); max-width: 560px; }
     input, select, button { font-size: 15px; padding: 8px 10px; margin: 4px 4px 4px 0; border-radius: 6px; border: 1px solid #d1d5db; }
     button { background: #1f2937; color: #fff; border: none; cursor: pointer; }
     button.sec { background: #4b5563; }
-    .board { display: grid; grid-template-columns: repeat(8, 1fr); width: min(92vw, 400px); aspect-ratio: 1; border: 2px solid #1f2937; user-select: none; margin: 8px 0; }
-    .sq { display: flex; align-items: center; justify-content: center; font-size: clamp(22px, 7.5vw, 36px); cursor: pointer; }
+    .clock { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 17px; padding: 6px 10px; background: #f3f4f6; border-radius: 6px; display: inline-block; margin: 6px 0; }
+    .board { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); width: min(92vw, 440px); height: min(92vw, 440px); border: 3px solid #3b2f2f; border-radius: 4px; overflow: hidden; user-select: none; margin: 6px 0; touch-action: manipulation; }
+    .sq { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; cursor: pointer; }
+    .sq img { width: 86%; height: 86%; pointer-events: none; display: block; }
     .light { background: #f0d9b5; }
     .dark { background: #b58863; }
-    .sel { outline: 3px solid #2563eb; outline-offset: -3px; }
+    .sel { background: #f6f669 !important; }
+    .coord-r { position: absolute; top: 2px; left: 3px; font-size: 10px; font-weight: 700; opacity: .7; line-height: 1; }
+    .coord-f { position: absolute; bottom: 2px; right: 3px; font-size: 10px; font-weight: 700; opacity: .7; line-height: 1; }
+    .light .coord-r, .light .coord-f { color: #7c583a; }
+    .dark .coord-r, .dark .coord-f { color: #f0d9b5; }
     .hidden { display: none; }
     .small { font-size: 13px; color: #4b5563; }
     .alert { font-size: 13px; border-bottom: 1px solid #eee; padding: 4px 0; }
@@ -37,11 +44,11 @@
     </div>
 
     <div id="gameCard" class="card hidden">
-      <div id="gameHeader"></div>
-      <div id="clockTop"></div>
+      <div id="gameHeader" style="font-weight:600;margin-bottom:4px;"></div>
+      <div id="clockTop" class="clock"></div>
       <div id="board" class="board"></div>
-      <div id="clockBottom"></div>
-      <button id="resignBtn" class="sec">Predaj partiju</button>
+      <div id="clockBottom" class="clock"></div>
+      <div><button id="resignBtn" class="sec">Predaj partiju</button></div>
       <div id="gameResult" style="font-weight:700;margin-top:6px;"></div>
     </div>
 
@@ -78,9 +85,10 @@
   <script src="/socket.io/socket.io.js"></script>
   <script>
     const socket = io();
-    const PIECES = {
-      P: '♙', N: '♘', B: '♗', R: '♖', Q: '♕', K: '♔',
-      p: '♟', n: '♞', b: '♝', r: '♜', q: '♛', k: '♚'
+    const PIECE_BASE = 'https://jsdelivr.net';
+    const PIECE_MAP = {
+      P: 'wP.svg', N: 'wN.svg', B: 'wB.svg', R: 'wR.svg', Q: 'wQ.svg', K: 'wK.svg',
+      p: 'bP.svg', n: 'bN.svg', b: 'bB.svg', r: 'bR.svg', q: 'bQ.svg', k: 'bK.svg'
     };
     const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 
@@ -164,10 +172,30 @@
         for (let vj = 0; vj < 8; vj++) {
           const r = flip ? 7 - vi : vi;
           const c = flip ? 7 - vj : vj;
-          const sq = FILES[c] + (8 - r);
+          const rank = 8 - r;
+          const file = FILES[c];
+          const sq = file + rank;
           const div = document.createElement('div');
           div.className = `sq ${(r + c) % 2 === 0 ? 'light' : 'dark'}${selectedSq === sq ? ' sel' : ''}`;
-          div.textContent = PIECES[grid[r][c]] || '';
+          if (vj === 0) {
+            const cr = document.createElement('span');
+            cr.className = 'coord-r';
+            cr.textContent = rank;
+            div.appendChild(cr);
+          }
+          if (vi === 7) {
+            const cf = document.createElement('span');
+            cf.className = 'coord-f';
+            cf.textContent = file;
+            div.appendChild(cf);
+          }
+          const piece = grid[r][c];
+          if (PIECE_MAP[piece]) {
+            const img = document.createElement('img');
+            img.src = PIECE_BASE + PIECE_MAP[piece];
+            img.alt = piece;
+            div.appendChild(img);
+          }
           div.onclick = () => {
             if (currentGame.status !== 'active') return;
             if (!selectedSq) {
