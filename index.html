@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="sr" class="notranslate" translate="no">
+<head>
+  <meta charset="utf-8" />
+  <meta name="google" content="notranslate" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Šah klub</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 14px; background: #f3f4f6; color: #111827; }
+    .card { background: #fff; border-radius: 10px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.08); max-width: 760px; }
+    input, select, button { font-size: 15px; padding: 8px 10px; margin: 4px 4px 4px 0; border-radius: 6px; border: 1px solid #d1d5db; }
+    button { background: #1f2937; color: #fff; border: none; cursor: pointer; }
+    button.sec { background: #4b5563; }
+    .board { display: grid; grid-template-columns: repeat(8, 1fr); width: min(92vw, 400px); aspect-ratio: 1; border: 2px solid #1f2937; user-select: none; margin: 8px 0; }
+    .sq { display: flex; align-items: center; justify-content: center; font-size: clamp(22px, 7.5vw, 36px); cursor: pointer; }
+    .light { background: #f0d9b5; }
+    .dark { background: #b58863; }
+    .sel { outline: 3px solid #2563eb; outline-offset: -3px; }
+    .hidden { display: none; }
+    .small { font-size: 13px; color: #4b5563; }
+    .alert { font-size: 13px; border-bottom: 1px solid #eee; padding: 4px 0; }
+  </style>
+</head>
+<body>
+  <div id="loginBox" class="card">
+    <h2>Šah klub — prijava</h2>
+    <input id="nameIn" placeholder="Ime i prezime" />
+    <input id="passIn" type="password" placeholder="Šifra kluba" />
+    <button id="loginBtn">Uđi</button>
+    <div id="loginErr" style="color:#b91c1c;margin-top:6px;"></div>
+  </div>
+
+  <div id="appBox" class="hidden">
+    <div class="card">
+      <strong id="meLabel"></strong>
+      <div class="small">Potezi se ne čuvaju; pamti se samo trenutna pozicija i rezultat.</div>
+    </div>
+
+    <div id="gameCard" class="card hidden">
+      <div id="gameHeader"></div>
+      <div id="clockTop"></div>
+      <div id="board" class="board"></div>
+      <div id="clockBottom"></div>
+      <button id="resignBtn" class="sec">Predaj partiju</button>
+      <div id="gameResult" style="font-weight:700;margin-top:6px;"></div>
+    </div>
+
+    <div class="card">
+      <h3>Slobodna igra (izaberi tempo)</h3>
+      <select id="freeTc"></select>
+      <div id="playersList"></div>
+      <div id="challengesList" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="card">
+      <h3>Turnir</h3>
+      <div id="tournInfo" class="small">Nema aktivnog turnira.</div>
+      <div id="tournBody"></div>
+    </div>
+
+    <div id="adminCard" class="card hidden">
+      <h3>Admin panel</h3>
+      <div>
+        <select id="tFormat">
+          <option value="swiss">Švajcarac</option>
+          <option value="rr">Svako sa svakim</option>
+        </select>
+        <select id="tTc"></select>
+        <input id="tRounds" type="number" min="1" max="15" value="5" style="width:72px" title="Broj kola (Švajcarac)" />
+        <button id="startTBtn">Pokreni turnir</button>
+        <button id="nextRBtn" class="sec">Sledeće kolo</button>
+      </div>
+      <div id="adminMsg" class="small"></div>
+      <h4>Dojave (izlazak sa ekrana / diskonekcija)</h4>
+      <div id="alertsList"></div>
+    </div>
+  </div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    const PIECES = {
+      P: '♙', N: '♘', B: '♗', R: '♖', Q: '♕', K: '♔',
+      p: '♟', n: '♞', b: '♝', r: '♜', q: '♛', k: '♚'
+    };
+    const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+
+    let me = null;
+    let isAdmin = false;
+    let currentGame = null;
+    let selectedSq = null;
+
+    const $ = (id) => document.getElementById(id);
+
+    socket.on('init:meta', ({ timeControls }) => {
+      for (const selId of ['freeTc', 'tTc']) {
+        const sel = $(selId);
+        sel.innerHTML = '';
+        for (const tc of timeControls) {
+          const opt = document.createElement('option');
+          opt.value = tc.id;
+          opt.textContent = tc.label;
+          if (tc.id === '5+3') opt.selected = true;
+          sel.appendChild(opt);
+        }
+      }
+    });
+
+    $('loginBtn').onclick = () => {
+      socket.emit('auth:login', { name: $('nameIn').value, password: $('passIn').value });
+    };
+
+    socket.on('auth:error', (msg) => {
+      $('loginErr').textContent = msg;
+    });
+
+    socket.on('auth:ok', (data) => {
+      me = data.name;
+      isAdmin = data.isAdmin;
+      $('loginBox').classList.add('hidden');
+      $('appBox').classList.remove('hidden');
+      $('meLabel').textContent = `Prijavljen: ${me}${isAdmin ? ' (admin)' : ''}`;
+      if (isAdmin) $('adminCard').classList.remove('hidden');
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (!me) return;
+      socket.emit('player:visibility', { state: document.visibilityState });
+    });
+
+    function fmtMs(ms) {
+      const s = Math.max(0, Math.ceil(ms / 1000));
+      const m = Math.floor(s / 60);
+      return `${m}:${String(s % 60).padStart(2, '0')}`;
+    }
+
+    function parseFenBoard(fen) {
+      const rows = fen.split(' ')[0].split('/');
+      const grid = [];
+      for (const r of rows) {
+        const row = [];
+        for (const ch of r) {
+          if (/\d/.test(ch)) {
+            for (let i = 0; i < Number(ch); i++) row.push('');
+          } else {
+            row.push(ch);
+          }
+        }
+        grid.push(row);
+      }
+      return grid;
+    }
+
+    function renderBoard() {
+      if (!currentGame) return;
+      $('gameCard').classList.remove('hidden');
+      $('gameHeader').textContent = `Beli: ${currentGame.white} | Crni: ${currentGame.black} (${currentGame.tc.label})`;
+      $('gameResult').textContent = currentGame.result ? `Rezultat: ${currentGame.result} (${currentGame.reason})` : '';
+      const flip = currentGame.black === me;
+      const grid = parseFenBoard(currentGame.fen);
+      const board = $('board');
+      board.innerHTML = '';
+
+      for (let vi = 0; vi < 8; vi++) {
+        for (let vj = 0; vj < 8; vj++) {
+          const r = flip ? 7 - vi : vi;
+          const c = flip ? 7 - vj : vj;
+          const sq = FILES[c] + (8 - r);
+          const div = document.createElement('div');
+          div.className = `sq ${(r + c) % 2 === 0 ? 'light' : 'dark'}${selectedSq === sq ? ' sel' : ''}`;
+          div.textContent = PIECES[grid[r][c]] || '';
+          div.onclick = () => {
+            if (currentGame.status !== 'active') return;
+            if (!selectedSq) {
+              selectedSq = sq;
+              renderBoard();
+            } else if (selectedSq === sq) {
+              selectedSq = null;
+              renderBoard();
+            } else {
+              socket.emit('game:move', { gameId: currentGame.id, from: selectedSq, to: sq, promotion: 'q' });
+              selectedSq = null;
+              renderBoard();
+            }
+          };
+          board.appendChild(div);
+        }
+      }
+    }
+
+    setInterval(() => {
+      if (!currentGame) return;
+      if (currentGame.tc.min === 0) {
+        $('clockTop').textContent = 'Bez sata';
+        $('clockBottom').textContent = 'Bez sata';
+        return;
+      }
+      const elapsed = currentGame.status === 'active' ? Date.now() - currentGame.lastTick : 0;
+      const wMs = currentGame.turn === 'w' ? currentGame.whiteMs - elapsed : currentGame.whiteMs;
+      const bMs = currentGame.turn === 'b' ? currentGame.blackMs - elapsed : currentGame.blackMs;
+      const flip = currentGame.black === me;
+      $('clockTop').textContent = flip ? `Beli: ${fmtMs(wMs)}` : `Crni: ${fmtMs(bMs)}`;
+      $('clockBottom').textContent = flip ? `Crni: ${fmtMs(bMs)}` : `Beli: ${fmtMs(wMs)}`;
+    }, 250);
+
+    $('resignBtn').onclick = () => {
+      if (currentGame && currentGame.status === 'active') {
+        socket.emit('game:resign', { gameId: currentGame.id });
+      }
+    };
+
+    socket.on('game:state', (g) => {
+      currentGame = g;
+      selectedSq = null;
+      renderBoard();
+    });
+
+    socket.on('lobby:update', ({ online, challenges, tournament }) => {
+      const pList = $('playersList');
+      pList.innerHTML = '';
+      for (const p of online) {
+        const row = document.createElement('div');
+        row.textContent = p.name + (p.inGame ? ' (igra)' : '');
+        if (p.name !== me && !p.inGame) {
+          const btn = document.createElement('button');
+          btn.textContent = 'Izazovi';
+          btn.onclick = () => socket.emit('challenge:send', { to: p.name, tcId: $('freeTc').value });
+          row.appendChild(document.createTextNode(' '));
+          row.appendChild(btn);
+        }
+        if (isAdmin && p.name !== me) {
+          const kick = document.createElement('button');
+          kick.textContent = 'Odjavi';
+          kick.className = 'sec';
+          kick.onclick = () => socket.emit('admin:kickUser', { target: p.name });
+          row.appendChild(document.createTextNode(' '));
+          row.appendChild(kick);
+        }
+        pList.appendChild(row);
+      }
+
+      const cList = $('challengesList');
+      cList.innerHTML = '';
+      for (const c of challenges) {
+        if (c.to === me) {
+          const d = document.createElement('div');
+          d.textContent = `Izazov od ${c.from} (${c.tcId === 'none' ? 'Bez sata' : c.tcId}) `;
+          const ok = document.createElement('button');
+          ok.textContent = 'Prihvati';
+          ok.onclick = () => socket.emit('challenge:accept', { id: c.id });
+          d.appendChild(ok);
+          cList.appendChild(d);
+        }
+      }
+
+      if (tournament.active) {
+        $('tournInfo').textContent = `Format: ${tournament.format === 'rr' ? 'Svako sa svakim' : 'Švajcarac'} | Tempo: ${tournament.tcId} | Kolo: ${tournament.round}`;
+        const lines = [];
+        lines.push('<strong>Parovi trenutnog kola:</strong>');
+        for (const p of tournament.pairings) {
+          lines.push(`${p.white} — ${p.black}${p.result ? ` (${p.result})` : ''}`);
+        }
+        lines.push('<br><strong>Tabela:</strong>');
+        tournament.standings.forEach((s, idx) => {
+          lines.push(`${idx + 1}. ${s.name} — ${s.score} bod. (Buchholz: ${s.buchholz})`);
+        });
+        $('tournBody').innerHTML = lines.join('<br>');
+      }
+    });
+
+    $('startTBtn').onclick = () => {
+      socket.emit('admin:startTournament', {
+        format: $('tFormat').value,
+        tcId: $('tTc').value,
+        totalRounds: $('tRounds').value
+      });
+    };
+
+    $('nextRBtn').onclick = () => {
+      socket.emit('admin:nextRound');
+    };
+
+    socket.on('admin:msg', (msg) => {
+      $('adminMsg').textContent = msg;
+    });
+
+    socket.on('admin:alerts', (list) => {
+      $('alertsList').innerHTML = list
+        .map((a) => `<div class="alert"><strong>${a.time}</strong> — ${a.text}</div>`)
+        .join('');
+    });
+  </script>
+</body>
+</html>
