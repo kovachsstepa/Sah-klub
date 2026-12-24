@@ -444,6 +444,24 @@ io.on('connection', (socket) => {
     if (g.white === me) finishGame(g, '0-1', 'Predaja belog');
     else if (g.black === me) finishGame(g, '1-0', 'Predaja crnog');
   });
+  socket.on('game:offerDraw', ({ gameId }) => {
+    const me = socketToUser.get(socket.id);
+    const g = games.get(gameId);
+    if (!me || !g || g.status !== 'active') return;
+    const oppName = g.white === me ? g.black : g.white;
+    const opp = users.get(oppName);
+    if (opp && opp.socketId) {
+      io.to(opp.socketId).emit('game:drawOffered', { gameId, from: me });
+    }
+  });
+
+  socket.on('game:acceptDraw', ({ gameId }) => {
+    const me = socketToUser.get(socket.id);
+    const g = games.get(gameId);
+    if (!me || !g || g.status !== 'active') return;
+    if (g.white !== me && g.black !== me) return;
+    finishGame(g, '1/2-1/2', 'Remi dogovorom');
+  });
 
   socket.on('player:visibility', ({ state }) => {
     const me = socketToUser.get(socket.id);
