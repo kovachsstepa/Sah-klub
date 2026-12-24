@@ -543,6 +543,90 @@
     chatBoxEl.appendChild(row);
     chatBoxEl.scrollTop = chatBoxEl.scrollHeight;
   });
+  const SAVED_LOGIN_KEY = 'sahKlubAutoLogin';
+
+  function findLoginControls() {
+    const passInput = document.querySelector('input[type="password"]');
+    const formOrBox = passInput ? (passInput.closest('form, .card') || document) : document;
+    const textInputs = Array.from(
+      formOrBox.querySelectorAll('input[type="text"], input:not([type])')
+    ).filter((el) => el.id !== 'chatIn');
+    const nameInput = textInputs[0] || null;
+    const enterBtn = passInput
+      ? Array.from(formOrBox.querySelectorAll('button')).find((b) => b.id !== 'chatSendBtn')
+      : null;
+    return { nameInput, passInput, enterBtn };
+  }
+
+  function saveCurrentLogin() {
+    const { nameInput, passInput } = findLoginControls();
+    if (!nameInput || !passInput) return;
+    const name = nameInput.value.trim();
+    const pass = passInput.value;
+    if (!name || !pass) return;
+    localStorage.setItem(SAVED_LOGIN_KEY, JSON.stringify({ name, pass }));
+  }
+
+  function tryAutoLogin() {
+    const raw = localStorage.getItem(SAVED_LOGIN_KEY);
+    if (!raw) return;
+    let saved;
+    try {
+      saved = JSON.parse(raw);
+    } catch {
+      return;
+    }
+    if (!saved?.name || !saved?.pass) return;
+
+    const { nameInput, passInput, enterBtn } = findLoginControls();
+    if (!nameInput || !passInput || !enterBtn) return;
+    if (passInput.offsetParent === null) return;
+
+    nameInput.value = saved.name;
+    passInput.value = saved.pass;
+    nameInput.dispatchEvent(new Event('input', { bubbles: true }));
+    passInput.dispatchEvent(new Event('input', { bubbles: true }));
+    enterBtn.click();
+  }
+
+  function setupDisconnectButton() {
+    if (document.getElementById('autoDisconnectBtn')) return;
+    const existingLogout = Array.from(document.querySelectorAll('button')).find((b) =>
+      /odjav|izlaz|logout|diskonekt|disconnect/i.test(b.textContent || '')
+    );
+    if (existingLogout) {
+      existingLogout.addEventListener('click', () => {
+        localStorage.removeItem(SAVED_LOGIN_KEY);
+      });
+      return;
+    }
+    const btn = document.createElement('button');
+    btn.id = 'autoDisconnectBtn';
+    btn.type = 'button';
+    btn.textContent = 'Diskonekt';
+    btn.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:9999;padding:6px 12px;';
+    btn.addEventListener('click', () => {
+      localStorage.removeItem(SAVED_LOGIN_KEY);
+      location.reload();
+    });
+    document.body.appendChild(btn);
+  }
+
+  const loginControls = findLoginControls();
+  if (loginControls.enterBtn) {
+    loginControls.enterBtn.addEventListener('click', saveCurrentLogin);
+  }
+  if (loginControls.passInput) {
+    loginControls.passInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') saveCurrentLogin();
+    });
+  }
+
+  setupDisconnectButton();
+  socket.on('connect', () => {
+    setTimeout(tryAutoLogin, 250);
+  });
+  setTimeout(tryAutoLogin, 400);
 
   </script>
 </body>
