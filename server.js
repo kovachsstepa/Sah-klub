@@ -340,6 +340,10 @@ function startNextRound() {
     }
   } else {
     if (tournament.round >= tournament.totalRounds) {
+    tournament.active = false;
+tournament.endedAt = Date.now();
+io.emit('tournament:finished', { endedAt: tournament.endedAt });
+
       return 'Dostignut je planirani broj kola.';
     }
     tournament.round += 1;
