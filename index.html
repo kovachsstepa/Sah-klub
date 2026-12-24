@@ -103,6 +103,45 @@
     let isAdmin = false;
     let currentGame = null;
     let selectedSq = null;
+        let audioCtx = null;
+    let knownPlayers = null;
+    let knownChallenges = new Set();
+    let lastTournamentRound = 0;
+    let lastEndedGameId = null;
+    let lastChatCount = null;
+
+    function unlockAudio() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    document.addEventListener('pointerdown', unlockAudio, { passive: true });
+
+    function beep(freq, delay, duration) {
+      if (!audioCtx || audioCtx.state !== 'running') return;
+      const now = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    }
+
+    function playJoinSound() { beep(520, 0, 0.14); }
+    function playChallengeSound() { beep(760, 0, 0.12); beep(980, 0.16, 0.18); }
+    function playTournamentSound() { beep(523, 0, 0.12); beep(659, 0.14, 0.12); beep(784, 0.28, 0.24); }
+    function playGameEndSound() { beep(440, 0, 0.16); beep(311, 0.18, 0.28); }
+    function playMateSound() { beep(523, 0, 0.12); beep(659, 0.12, 0.12); beep(784, 0.24, 0.14); beep(1046, 0.4, 0.34); }
+    function playChatSound() { beep(880, 0, 0.06); }
+    function playDrawOfferSound() { beep(620, 0, 0.14); beep(620, 0.2, 0.14); }
+
 
     const $ = (id) => document.getElementById(id);
 
@@ -244,12 +283,45 @@
     };
 
     socket.on('game:state', (g) => {
+            if (g.status === 'ended' && g.id !== lastEndedGameId) {
+        lastEndedGameId = g.id;
+        if (g.reason === 'Mat') playMateSound();
+        else playGameEndSound();
+      }
+
       currentGame = g;
       selectedSq = null;
       renderBoard();
     });
 
     socket.on('lobby:update', ({ online, challenges, tournament }) => {
+            const currentNames = new Set(online.map((p) => p.name));
+      if (knownPlayers !== null && me) {
+        for (const n of currentNames) {
+          if (n !== me && !knownPlayers.has(n)) {
+            playJoinSound();
+            break;
+          }
+        }
+      }
+      knownPlayers = currentNames;
+
+      const myChallengeIds = new Set(challenges.filter((c) => c.to === me).map((c) => c.id));
+      if (me) {
+        for (const id of myChallengeIds) {
+          if (!knownChallenges.has(id)) {
+            playChallengeSound();
+            break;
+          }
+        }
+      }
+      knownChallenges = myChallengeIds;
+
+      if (me && tournament.active && tournament.round > lastTournamentRound) {
+        playTournamentSound();
+      }
+      lastTournamentRound = tournament.active ? tournament.round : 0;
+
       const pList = $('playersList');
       pList.innerHTML = '';
       for (const p of online) {
@@ -329,6 +401,11 @@
     });
 
     socket.on('chat:update', (list) => {
+            if (lastChatCount !== null && list.length > lastChatCount && list[list.length - 1].from !== me) {
+        playChatSound();
+      }
+      lastChatCount = list.length;
+
       const box = $('chatBox');
       box.innerHTML = '';
       for (const m of list) {
@@ -341,6 +418,9 @@
         box.appendChild(row);
       }
       box.scrollTop = box.scrollHeight;
+    });
+    socket.on('game:drawOffered', () => {
+      playDrawOfferSound();
     });
 
     socket.on('admin:alerts', (list) => {
