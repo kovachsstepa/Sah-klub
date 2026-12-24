@@ -1064,6 +1064,192 @@
     }
   })();
 
+  (function setupHeadToHeadAndColors() {
+    if (window._h2hReady) return;
+    window._h2hReady = true;
+
+    const H2H_KEY = 'sahKlubHeadToHead';
+    const SEEN_KEY = 'sahKlubH2HSeen';
+
+    function loadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (_) {
+        return fallback;
+      }
+    }
+
+    function saveJson(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch (_) {}
+    }
+
+    function getMyName() {
+      const saved = loadJson('sahKlubAutoLogin', null);
+      if (saved && saved.name) return String(saved.name).trim();
+      const nameInput = document.getElementById('nameIn') || document.getElementById('userName');
+      return nameInput && nameInput.value ? nameInput.value.trim() : '';
+    }
+
+    function recordMatch(white, black, result, matchKey) {
+      const w = String(white || '').trim();
+      const b = String(black || '').trim();
+      const res = String(result || '').trim();
+      const me = getMyName();
+      if (!me || (me !== w && me !== b)) return;
+      if (res !== '1-0' && res !== '0-1' && res !== '1/2-1/2') return;
+
+      const seen = loadJson(SEEN_KEY, {});
+      if (matchKey && seen[matchKey]) return;
+      if (matchKey) {
+        seen[matchKey] = 1;
+        const keys = Object.keys(seen);
+        if (keys.length > 400) delete seen[keys[0]];
+        saveJson(SEEN_KEY, seen);
+      }
+
+      const db = loadJson(H2H_KEY, {});
+      const opp = me === w ? b : w;
+      if (!db[me]) db[me] = {};
+      if (!db[me][opp]) db[me][opp] = { w: 0, d: 0, l: 0 };
+
+      if ((me === w && res === '1-0') || (me === b && res === '0-1')) {
+        db[me][opp].w += 1;
+      } else if (res === '1/2-1/2') {
+        db[me][opp].d += 1;
+      } else {
+        db[me][opp].l += 1;
+      }
+      saveJson(H2H_KEY, db);
+    }
+
+    function makePill(num, bg) {
+      const s = document.createElement('span');
+      s.textContent = String(num);
+      s.style.cssText = `display:inline-block; min-width:18px; text-align:center; padding:1px 5px; border-radius:5px; background:${bg}; color:#ffffff; font-size:12px; font-weight:700; line-height:1.35;`;
+      return s;
+    }
+
+    function createScoreBadges(oppName) {
+      const me = getMyName();
+      if (!me || !oppName || me === oppName) return null;
+      const db = loadJson(H2H_KEY, {});
+      const rec = db[me] && db[me][oppName];
+      if (!rec) return null;
+      const wrap = document.createElement('span');
+      wrap.className = 'h2h-badges';
+      wrap.style.cssText = 'display:inline-flex; align-items:center; gap:3px; margin-left:6px; vertical-align:middle;';
+      wrap.appendChild(makePill(rec.w || 0, '#1d4ed8'));
+      wrap.appendChild(makePill(rec.d || 0, '#64748b'));
+      wrap.appendChild(makePill(rec.l || 0, '#dc2626'));
+      return wrap;
+    }
+
+    function renderResultBanner(white, black, result) {
+      const me = getMyName();
+      if (!me || (me !== white && me !== black)) return;
+      const res = String(result || '').trim();
+      if (res !== '1-0' && res !== '0-1' && res !== '1/2-1/2') return;
+      let banner = document.getElementById('lastGameOutcomeBar');
+      if (!banner) {
+        banner = document.createElement('div');
+        banner.id = 'lastGameOutcomeBar';
+        banner.style.cssText = 'display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:8px; margin:10px auto; max-width:560px; padding:8px 10px; border-radius:10px; background:#f8fafc; border:1px solid #cbd5e1;';
+        const anchor = document.getElementById('watchBoardWrap') || document.getElementById('roundResultsWrap') || document.getElementById('tournBody');
+        if (anchor && anchor.parentNode) {
+          anchor.parentNode.insertBefore(banner, anchor);
+        } else {
+          document.body.insertBefore(banner, document.body.firstChild);
+        }
+      }
+      banner.textContent = '';
+
+      const wColor = res === '1-0' ? '#1d4ed8' : (res === '0-1' ? '#dc2626' : '#64748b');
+      const bColor = res === '0-1' ? '#1d4ed8' : (res === '1-0' ? '#dc2626' : '#64748b');
+
+      const wTag = document.createElement('span');
+      wTag.textContent = white;
+      wTag.style.cssText = `padding:4px 10px; border-radius:7px; background:${wColor}; color:#fff; font-weight:700; font-size:14px;`;
+
+      const mid = document.createElement('span');
+      mid.textContent = res;
+      mid.style.cssText = 'font-weight:700; font-size:14px; color:#1e293b;';
+
+      const bTag = document.createElement('span');
+      bTag.textContent = black;
+      bTag.style.cssText = `padding:4px 10px; border-radius:7px; background:${bColor}; color:#fff; font-weight:700; font-size:14px;`;
+
+      banner.appendChild(wTag);
+      banner.appendChild(mid);
+      banner.appendChild(bTag);
+    }
+
+    function decorateOpponents(onlineList) {
+      const me = getMyName();
+      if (!me) return;
+      const names = (Array.isArray(onlineList) ? onlineList : [])
+        .map((u) => (typeof u === 'string' ? u : (u && u.name)))
+        .filter((n) => n && n !== me);
+      if (!names.length) return;
+
+      document.querySelectorAll('.h2h-badges').forEach((el) => el.remove());
+
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      const targets = [];
+      let node;
+      while ((node = walker.nextNode())) {
+        const parent = node.parentElement;
+        if (
+          !parent ||
+          parent.closest('#lastGameOutcomeBar') ||
+          parent.closest('#liveGamesWrap') ||
+          parent.closest('#watchBoardWrap') ||
+          parent.closest('script') ||
+          parent.closest('style')
+        ) continue;
+        const txt = node.nodeValue.trim();
+        const match = names.find((opp) => txt === opp);
+        if (match) targets.push({ parent, opp: match });
+      }
+      targets.forEach(({ parent, opp }) => {
+        if (parent.querySelector('.h2h-badges')) return;
+        const badges = createScoreBadges(opp);
+        if (badges) parent.appendChild(badges);
+      });
+    }
+
+    if (typeof socket !== 'undefined') {
+      socket.on('lobby:update', (payload) => {
+        const t = payload && payload.tournament;
+        if (t && Array.isArray(t.roundHistory)) {
+          t.roundHistory.forEach((r) => {
+            (r.games || []).forEach((g) => {
+              const res = String(g.result || '').trim();
+              if (res === '1-0' || res === '0-1' || res === '1/2-1/2') {
+                recordMatch(g.white, g.black, res, `T_${r.round}_${g.white}_${g.black}_${res}`);
+              }
+            });
+          });
+        }
+        decorateOpponents(payload && payload.online);
+      });
+
+      const handleGameEnd = (g) => {
+        if (!g) return;
+        const res = String(g.result || '').trim();
+        if (g.status === 'ended' || res === '1-0' || res === '0-1' || res === '1/2-1/2') {
+          recordMatch(g.white, g.black, res, `G_${g.id || ''}_${g.white}_${g.black}_${res}`);
+          renderResultBanner(g.white, g.black, res);
+        }
+      };
+
+      socket.on('game:state', handleGameEnd);
+      socket.on('game:ended', handleGameEnd);
+      socket.on('game:over', handleGameEnd);
+    }
+  })();
 
 
 
