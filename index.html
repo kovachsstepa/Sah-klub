@@ -4,7 +4,10 @@
   <meta charset="utf-8" />
   <meta name="google" content="notranslate" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Šah klub</title>
+    <title>Šah klub Živojin Brajić Vojvoda Stepa</title>
+  <meta property="og:title" content="Šah klub Živojin Brajić Vojvoda Stepa" />
+  <meta property="og:description" content="Online šahovska soba i turniri kluba." />
+
   <style>
     * { box-sizing: border-box; }
     body { font-family: system-ui, sans-serif; margin: 0; padding: 14px; background: #eef0f3; color: #111827; }
@@ -638,6 +641,21 @@
     obs.observe(document.body, { childList: true, subtree: true });
     setTimeout(placeAtBottom, 500);
     setTimeout(placeAtBottom, 2000);
+  })();
+  (function setClubTitle() {
+    const FULL_NAME = 'Šah klub Živojin Brajić Vojvoda Stepa';
+    document.title = FULL_NAME;
+    const apply = () => {
+      document.querySelectorAll('h1, h2, h3').forEach((el) => {
+        const t = (el.textContent || '').trim();
+        if (/^(š|s)ah\s*klub(\s*[-–—:].*)?$/i.test(t) || t.toLowerCase() === 'šah klub') {
+          el.textContent = FULL_NAME;
+        }
+      });
+    };
+    apply();
+    setTimeout(apply, 300);
+    setTimeout(apply, 1200);
   })();
 
 
