@@ -612,6 +612,23 @@
 
     startBtn.parentNode.insertBefore(btn, startBtn.nextSibling);
   })();
+  (function moveDisconnectToBottom() {
+    const placeAtBottom = () => {
+      const btn = document.getElementById('autoDisconnectBtn');
+      if (!btn || !document.body) return;
+      btn.style.position = 'static';
+      btn.style.display = 'block';
+      btn.style.width = '100%';
+      btn.style.maxWidth = '560px';
+      btn.style.margin = '28px auto 18px';
+      if (document.body.lastElementChild !== btn) {
+        document.body.appendChild(btn);
+      }
+    };
+    placeAtBottom();
+    setTimeout(placeAtBottom, 400);
+    setTimeout(placeAtBottom, 1500);
+  })();
 
     $('startTBtn').onclick = () => {
       socket.emit('admin:startTournament', {
