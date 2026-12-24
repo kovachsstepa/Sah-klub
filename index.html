@@ -532,6 +532,56 @@
     });
   }
 
+    let paperAudioCtx = null;
+
+  function playPaperSound() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!paperAudioCtx) paperAudioCtx = new AudioCtx();
+      if (paperAudioCtx.state === 'suspended') {
+        paperAudioCtx.resume();
+      }
+
+      const duration = 0.085;
+      const sampleRate = paperAudioCtx.sampleRate;
+      const bufferSize = Math.floor(sampleRate * duration);
+      const buffer = paperAudioCtx.createBuffer(1, bufferSize, sampleRate);
+      const data = buffer.getChannelData(0);
+
+      for (let i = 0; i < bufferSize; i++) {
+        const progress = i / bufferSize;
+        const envelope = Math.sin(progress * Math.PI) * (1 - progress * 0.5);
+        data[i] = (Math.random() * 2 - 1) * envelope;
+      }
+
+      const noise = paperAudioCtx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = paperAudioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(2400, paperAudioCtx.currentTime);
+      filter.Q.setValueAtTime(1.8, paperAudioCtx.currentTime);
+
+      const gain = paperAudioCtx.createGain();
+      gain.gain.setValueAtTime(0.06, paperAudioCtx.currentTime);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(paperAudioCtx.destination);
+      noise.start();
+    } catch {}
+  }
+
+  document.addEventListener('pointerdown', () => {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!paperAudioCtx) paperAudioCtx = new AudioCtx();
+      if (paperAudioCtx.state === 'suspended') paperAudioCtx.resume();
+    } catch {}
+  }, { once: true });
+
   socket.off('chat:message');
   socket.on('chat:message', (msg) => {
     if (!chatBoxEl) return;
@@ -542,7 +592,9 @@
     row.textContent = `${time}${user}: ${text}`;
     chatBoxEl.appendChild(row);
     chatBoxEl.scrollTop = chatBoxEl.scrollHeight;
+    playPaperSound();
   });
+
   const SAVED_LOGIN_KEY = 'sahKlubAutoLogin';
 
   function findLoginControls() {
