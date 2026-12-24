@@ -933,15 +933,13 @@
       clearGhost();
     }, true);
   })();
-  (function setupFinalStandingsView() {
+    (function setupFinalStandingsView() {
     if (window._finalStandingsReady) return;
     window._finalStandingsReady = true;
 
     function enrichTiebreaks(list, roundHistory) {
       const items = (Array.isArray(list) ? list : []).map((s) => ({ ...s }));
-      const hasServerBuch = items.some(
-        (s) => (Number(s.buchholzCut1) || 0) > 0 || (Number(s.buchholz) || 0) > 0
-      );
+      const hasServerBuch = items.some((s) => (Number(s.buchholz) || 0) > 0);
       if (hasServerBuch || !Array.isArray(roundHistory) || !roundHistory.length) {
         return items;
       }
@@ -978,22 +976,12 @@
       if (!countedFromGames) return items;
 
       return items.map((s) => {
-        const oppScores = (opponents[s.name] || [])
-          .map((oppName) => Number(scoreByName[oppName]) || 0)
-          .sort((a, b) => a - b);
-        const full = oppScores.reduce((sum, v) => sum + v, 0);
-        const cut1 = oppScores.length > 1
-          ? oppScores.slice(1).reduce((sum, v) => sum + v, 0)
-          : full;
-        const median = oppScores.length > 2
-          ? oppScores.slice(1, -1).reduce((sum, v) => sum + v, 0)
-          : cut1;
+        const full = (opponents[s.name] || [])
+          .reduce((sum, oppName) => sum + (Number(scoreByName[oppName]) || 0), 0);
         return {
           ...s,
           wins: Number(s.wins) > 0 ? Number(s.wins) : (winsByName[s.name] || 0),
-          buchholz: full,
-          buchholzCut1: cut1,
-          buchholzMedian: median
+          buchholz: full
         };
       });
     }
@@ -1002,12 +990,8 @@
       return enrichTiebreaks(list, roundHistory).sort((a, b) => {
         const diffScore = (Number(b.score) || 0) - (Number(a.score) || 0);
         if (diffScore !== 0) return diffScore;
-        const diffCut1 = (Number(b.buchholzCut1) || 0) - (Number(a.buchholzCut1) || 0);
-        if (diffCut1 !== 0) return diffCut1;
         const diffBuch = (Number(b.buchholz) || 0) - (Number(a.buchholz) || 0);
         if (diffBuch !== 0) return diffBuch;
-        const diffMed = (Number(b.buchholzMedian) || 0) - (Number(a.buchholzMedian) || 0);
-        if (diffMed !== 0) return diffMed;
         const diffWins = (Number(b.wins) || 0) - (Number(a.wins) || 0);
         if (diffWins !== 0) return diffWins;
         return String(a.name || '').localeCompare(String(b.name || ''), 'sr');
@@ -1050,18 +1034,37 @@
         sorted.forEach((s, idx) => {
           const row = document.createElement('div');
           row.style.cssText = ended
-            ? 'padding:6px 8px; margin-bottom:4px; border-radius:6px; background:#dbeafe; color:#1e3a8a; font-size:15px; font-weight:600;'
-            : 'padding:3px 0; font-size:14px;';
-          const pts = Number(s.score) || 0;
-          const wins = Number(s.wins) || 0;
-          const cut1 = Number(s.buchholzCut1) || 0;
-          const full = Number(s.buchholz) || 0;
-          row.textContent = `${idx + 1}. ${s.name} — ${pts} bod. (Buholc -1: ${cut1}, puni: ${full}, pobede: ${wins})`;
+            ? 'display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 9px; margin-bottom:4px; border-radius:6px; background:#dbeafe; color:#1e3a8a; font-size:15px;'
+            : 'display:flex; justify-content:space-between; align-items:center; gap:8px; padding:4px 0; font-size:14px;';
+
+          const nameSpan = document.createElement('span');
+          nameSpan.textContent = `${idx + 1}. ${s.name}`;
+          nameSpan.style.cssText = 'font-weight:600; word-break:break-word;';
+
+          const nums = document.createElement('span');
+          nums.style.cssText = 'display:inline-flex; align-items:center; gap:10px; flex-shrink:0;';
+
+          const ptsSpan = document.createElement('span');
+          ptsSpan.textContent = String(Number(s.score) || 0);
+          ptsSpan.style.cssText = 'padding:2px 8px; border-radius:6px; background:#15803d; color:#ffffff; font-weight:700;';
+
+          const buchSpan = document.createElement('span');
+          buchSpan.textContent = String(Number(s.buchholz) || 0);
+          buchSpan.style.cssText = ended
+            ? 'min-width:34px; text-align:right; font-weight:600; color:#1e40af;'
+            : 'min-width:34px; text-align:right; font-weight:600; opacity:0.8;';
+
+          nums.appendChild(ptsSpan);
+          nums.appendChild(buchSpan);
+          row.appendChild(nameSpan);
+          row.appendChild(nums);
           box.appendChild(row);
         });
       });
     }
   })();
+
+
 
 
     $('startTBtn').onclick = () => {
