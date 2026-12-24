@@ -50,6 +50,9 @@
       <div id="clockBottom" class="clock"></div>
       <div><button id="resignBtn" class="sec">Predaj partiju</button></div>
             <button id="closeBoardBtn" class="sec hidden">Zatvori tablu</button>
+            <button id="prevPosBtn" class="sec hidden">◀</button>
+      <button id="nextPosBtn" class="sec hidden">▶</button>
+
 
       <div id="gameResult" style="font-weight:700;margin-top:6px;"></div>
     </div>
@@ -105,6 +108,10 @@
     let isAdmin = false;
     let currentGame = null;
     let selectedSq = null;
+        let posHistory = [];
+    let posIndex = 0;
+    let trackedGameId = null;
+
         let audioCtx = null;
     let knownPlayers = null;
     let knownChallenges = new Set();
@@ -221,7 +228,15 @@
       $('closeBoardBtn').classList.toggle('hidden', !canCloseFree);
 
       const flip = currentGame.black === me;
-      const grid = parseFenBoard(currentGame.fen);
+            const shownFen =
+        currentGame.status !== 'active' && posHistory.length
+          ? posHistory[posIndex]
+          : currentGame.fen;
+      const grid = parseFenBoard(shownFen);
+      const showArrows = currentGame.status !== 'active' && posHistory.length > 1;
+      $('prevPosBtn').classList.toggle('hidden', !showArrows);
+      $('nextPosBtn').classList.toggle('hidden', !showArrows);
+
       const board = $('board');
       board.innerHTML = '';
 
@@ -298,9 +313,32 @@
       $('gameCard').classList.add('hidden');
       socket.emit('game:closeBoard');
     };
+        $('prevPosBtn').onclick = () => {
+      if (posIndex > 0) {
+        posIndex -= 1;
+        renderBoard();
+      }
+    };
+
+    $('nextPosBtn').onclick = () => {
+      if (posIndex < posHistory.length - 1) {
+        posIndex += 1;
+        renderBoard();
+      }
+    };
+
 
 
     socket.on('game:state', (g) => {
+            if (g.id !== trackedGameId) {
+        trackedGameId = g.id;
+        posHistory = [];
+      }
+      if (posHistory[posHistory.length - 1] !== g.fen) {
+        posHistory.push(g.fen);
+      }
+      posIndex = posHistory.length - 1;
+
             if (g.status === 'ended' && g.id !== lastEndedGameId) {
         lastEndedGameId = g.id;
         if (g.reason === 'Mat') playMateSound();
