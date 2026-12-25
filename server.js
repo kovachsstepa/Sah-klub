@@ -11,7 +11,7 @@ const io = new Server(server);
 const CLUB_PASSWORD = process.env.CLUB_PASSWORD || 'skakac2026';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin2026';
 
-const TIME_CONTROLS = [
+const TIME_CONTROLS = new Array(
   { id: '1+0', label: '1+0', min: 1, inc: 0 },
   { id: '3+0', label: '3+0', min: 3, inc: 0 },
   { id: '3+2', label: '3+2', min: 3, inc: 2 },
@@ -21,13 +21,13 @@ const TIME_CONTROLS = [
   { id: '10+5', label: '10+5', min: 10, inc: 5 },
   { id: '15+10', label: '15+10', min: 15, inc: 10 },
   { id: 'none', label: 'Bez sata', min: 0, inc: 0 }
-];
+);
 
 const users = new Map();
 const socketToUser = new Map();
 const games = new Map();
 const challenges = new Map();
-const alerts = [];
+const alerts = new Array();
 const clubH2HStore = new Map();
 
 let nextId = 1;
@@ -39,9 +39,9 @@ let tournament = {
   round: 0,
   totalRounds: 5,
   players: {},
-  pairings: [],
-  rrSchedule: [],
-  roundHistory: []
+  pairings: new Array(),
+  rrSchedule: new Array(),
+  roundHistory: new Array()
 };
 
 app.get('/', (req, res) => {
@@ -49,7 +49,7 @@ app.get('/', (req, res) => {
 });
 
 function getTc(id) {
-  return TIME_CONTROLS.find((t) => t.id === id) || TIME_CONTROLS[4];
+  return TIME_CONTROLS.find((t) => t.id === id) || TIME_CONTROLS.at(4);
 }
 
 function nowTime() {
@@ -121,17 +121,17 @@ function computeStandings() {
   return list
     .map((p) => {
       const oppScores = p.opponents
-        .map((opp) => tournament.players[opp]?.score ?? 0)
+        .map((opp) => (tournament.players[opp] ? tournament.players[opp].score : 0))
         .sort((x, y) => x - y);
 
       const buchholz = oppScores.reduce((sum, s) => sum + s, 0);
       const buchholzCut1 =
-        oppScores.length > 1 ? buchholz - oppScores[0] : buchholz;
+        oppScores.length > 1 ? buchholz - oppScores.at(0) : buchholz;
       const buchholzMedian =
         oppScores.length > 2
-          ? buchholz - oppScores[0] - oppScores[oppScores.length - 1]
+          ? buchholz - oppScores.at(0) - oppScores.at(oppScores.length - 1)
           : 0;
-      const wins = p.wins ?? 0;
+      const wins = p.wins || 0;
 
       return {
         name: p.name,
@@ -173,7 +173,7 @@ function broadcastLobby() {
     totalRounds: tournament.totalRounds,
     standings: computeStandings(),
     pairings: tournament.pairings,
-    roundHistory: Array.isArray(tournament.roundHistory) ? tournament.roundHistory : []
+    roundHistory: Array.isArray(tournament.roundHistory) ? tournament.roundHistory : new Array()
   };
   const activeGames = Array.from(games.values())
     .filter((g) => g && g.status === 'active')
@@ -235,7 +235,7 @@ function createGame(white, black, tcId, isTournament) {
   if (users.get(black)) users.get(black).gameId = g.id;
 
   const payload = gamePayload(g);
-  for (const name of [white, black]) {
+  for (const name of new Array(white, black)) {
     const u = users.get(name);
     if (u && u.socketId) io.to(u.socketId).emit('game:state', payload);
   }
@@ -276,21 +276,21 @@ function finishGame(g, result, reason) {
 
   if (g.tournament) {
     recordTournamentResult(g.white, g.black, result);
-    if (!Array.isArray(tournament.roundHistory)) tournament.roundHistory = [];
+    if (!Array.isArray(tournament.roundHistory)) tournament.roundHistory = new Array();
     const rNum = Number(tournament.round) || 1;
     let bucket = tournament.roundHistory.find((r) => r.round === rNum);
     if (!bucket) {
-      bucket = { round: rNum, games: [] };
+      bucket = { round: rNum, games: new Array() };
       tournament.roundHistory.push(bucket);
       tournament.roundHistory.sort((a, b) => a.round - b.round);
     }
     const idx = bucket.games.findIndex((x) => x.white === g.white && x.black === g.black);
     const entry = { white: g.white, black: g.black, result: String(result) };
-    if (idx >= 0) bucket.games[idx] = entry;
+    if (idx >= 0) bucket.games.splice(idx, 1, entry);
     else bucket.games.push(entry);
   }
 
-  for (const name of [g.white, g.black]) {
+  for (const name of new Array(g.white, g.black)) {
     const u = users.get(name);
     if (!u) continue;
     const isLoser =
@@ -313,7 +313,6 @@ setInterval(() => {
   for (const g of Array.from(games.values())) {
     if (!g || g.status !== 'active') continue;
 
-    // Pre prvog poteza glavni sat miruje; van turnira teče rok od 40 s za prvi potez
     if ((g.plyCount || 0) === 0) {
       g.lastTick = now;
       if (typeof g.initialWhiteMs === 'number') {
@@ -343,12 +342,10 @@ setInterval(() => {
 function buildRoundRobin(names) {
   const list = names.slice();
   if (list.length % 2 === 1) list.push(null);
-  const rounds = [];
+  const rounds = new Array();
   const n = list.length;
   for (let r = 0; r < n - 1; r++) {
-    const pairs = [];
+    const pairs = new Array();
     for (let i = 0; i < n / 2; i++) {
-      const a = list[i];
-      const b = list[n - 1 - i];
-      if (r % 2 === 0) pairs.push([a, b]);
-      else pairs.push([b, a]);
+      const a = list.at(i);
+      const b = list.at(n - 1 - i);
