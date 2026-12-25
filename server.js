@@ -285,7 +285,8 @@ function buildRoundRobin(names) {
     rounds.push(pairs);
     list.splice(1, 0, list.pop());
   }
-  return rounds;
+    return rounds.concat(rounds.map((pairs) => pairs.map(([a, b]) => [b, a])));
+
 }
 
 function pickColors(a, b) {
