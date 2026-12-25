@@ -867,3 +867,28 @@ server.listen(PORT, () => {
   console.log(`Server radi na portu ${PORT}`);
 });
 
+setInterval(() => {
+  if (!tournament || !tournament.active || tournament.lockedScreen) return;
+  const maxR = tournament.format === 'rr' ? tournament.rrSchedule.length : tournament.totalRounds;
+  if (!maxR || tournament.round < maxR) return;
+  for (const g of games.values()) {
+    if (g && g.tournament && g.status === 'active') return;
+  }
+  tournament.active = false;
+  tournament.lockedScreen = true;
+  tournament.endedAt = Date.now();
+  io.emit('tournament:finished', { standings: computeStandings(), endedAt: tournament.endedAt });
+}, 1000);
+
+io.on('connection', (sock) => {
+  if (tournament && tournament.lockedScreen) {
+    sock.emit('tournament:finished', { standings: computeStandings(), endedAt: tournament.endedAt || Date.now() });
+  }
+  sock.on('admin:dismissStandings', () => {
+    const u = users.get(socketToUser.get(sock.id));
+    if (!u || !u.isAdmin) return;
+    tournament.lockedScreen = false;
+    io.emit('tournament:dismissed');
+  });
+});
+
