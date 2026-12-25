@@ -1318,6 +1318,73 @@
   
 
 
+    (() => {
+  const LABEL_ID = 'onlinePlayersHeader';
+
+  function findPlayersListEl() {
+    const byId =
+      document.getElementById('usersList') ||
+      document.getElementById('playersList') ||
+      document.getElementById('onlineList') ||
+      document.getElementById('lobbyUsers') ||
+      document.getElementById('usersBox');
+    if (byId) return byId;
+
+    const btn = Array.from(document.querySelectorAll('button')).find(
+      (b) => /izazovi/i.test(b.textContent || '')
+    );
+    if (btn && btn.parentElement) {
+      let cur = btn.parentElement;
+      while (cur && cur.parentElement && cur.parentElement.children.length < 2) {
+        cur = cur.parentElement;
+      }
+      return cur.parentElement || cur;
+    }
+    return null;
+  }
+
+  function ensureHeader(listEl) {
+    let hdr = document.getElementById(LABEL_ID);
+    if (!hdr) {
+      hdr = document.createElement('div');
+      hdr.id = LABEL_ID;
+      hdr.style.cssText =
+        'font-size:12px;font-weight:600;color:#64748b;opacity:0.85;' +
+        'margin:6px 0 4px 2px;letter-spacing:0.2px;user-select:none;';
+      listEl.parentElement.insertBefore(hdr, listEl);
+    }
+    return hdr;
+  }
+
+  function updateHeader(lobbyData) {
+    const listEl = findPlayersListEl();
+    if (!listEl || !listEl.parentElement) return;
+    const hdr = ensureHeader(listEl);
+
+    let count = 0;
+    if (lobbyData && Array.isArray(lobbyData.users)) {
+      count = lobbyData.users.length;
+    } else if (lobbyData && Array.isArray(lobbyData.players)) {
+      count = lobbyData.players.length;
+    } else {
+      count = Array.from(listEl.children).filter(
+        (el) => el.id !== LABEL_ID && el.offsetParent !== null
+      ).length;
+    }
+    hdr.textContent = `Prijavljeni igrači (${count})`;
+  }
+
+  if (typeof socket !== 'undefined' && socket && typeof socket.on === 'function') {
+    socket.on('lobby:update', (data) => {
+      setTimeout(() => updateHeader(data), 30);
+    });
+  }
+
+  const obs = new MutationObserver(() => updateHeader());
+  obs.observe(document.body, { childList: true, subtree: true });
+  setTimeout(() => updateHeader(), 300);
+})();
+
     $('startTBtn').onclick = () => {
       socket.emit('admin:startTournament', {
         format: $('tFormat').value,
