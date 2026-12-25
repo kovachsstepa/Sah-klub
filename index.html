@@ -196,6 +196,12 @@
 
     function sendMove(from, to) {
       if (!currentGame || currentGame.status !== 'active' || from === to) return;
+          const legal = Array.isArray(currentGame.legalMoves) ? currentGame.legalMoves : null;
+    if (legal && !legal.includes(from + to)) {
+      selectedSq = null;
+      return;
+    }
+
       const board = $('playBoard');
       const moveDom = (a, b) => {
         const fa = board.querySelector(`[data-square="${a}"]`);
@@ -217,6 +223,10 @@
     function bindSquare(cell, sq) {
       cell.addEventListener('pointerdown', (e) => {
         if (!currentGame || currentGame.status !== 'active') return;
+              const turn = currentGame.turn;
+      const myCol = currentGame.white === normName ? 'w' : (currentGame.black === normName ? 'b' : null);
+      if (!myCol || turn !== myCol) return;
+
         const pc = cell.querySelector('.piece');
         const img = pc && pc.querySelector('img');
         const sx = e.clientX, sy = e.clientY;
