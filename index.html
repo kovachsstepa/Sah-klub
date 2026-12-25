@@ -27,6 +27,8 @@
     .sq.dark { background: #b58863; }
     .sq.sel { outline: 3px solid #d4af37; outline-offset: -3px; }
     .piece { width: 92%; height: 92%; display: flex; align-items: center; justify-content: center; pointer-events: none; font-size: 34px; line-height: 1; font-family: "DejaVu Sans", "Segoe UI Symbol", "Noto Sans Symbols 2", serif; }
+        .piece img:not([src$="K.svg"]) { width: 88%; height: 88%; }
+
     .piece.wp { color: #ffffff; text-shadow: 0 0 2px #000, 0 1px 2px #000, 1px 0 1px #000, -1px 0 1px #000, 0 -1px 1px #000; }
     .piece.bp { color: #111827; text-shadow: 0 0 2px #f8fafc, 0 1px 1px #f8fafc; }
     .ghost-piece { position: fixed; z-index: 9999; pointer-events: none; width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; transform: translate(-50%, -50%); }
@@ -73,6 +75,8 @@
       <div class="clocks"><span id="whiteClock">Beli: 05:00</span><span id="blackClock">Crni: 05:00</span></div>
       <div id="playBoard" class="board"></div>
       <div id="gameStatus" style="font-size:14px;margin-top:4px;"></div>
+            <div id="watchersNotice" style="font-size:11px;color:#94a3b8;margin-top:2px;"></div>
+
       <div class="controls">
         <button id="resignBtn" type="button" class="danger">Predaj partiju</button>
         <button id="offerDrawBtn" type="button" class="secondary">Ponudi remi (2/2)</button>
@@ -481,6 +485,8 @@
     socket.on('game:drawOfferSent', (d) => { myDrawOffersUsed = Number((d && d.used) || myDrawOffersUsed + 1); updateDrawBtn(); });
     socket.on('game:drawLimitReached', () => { myDrawOffersUsed = 2; updateDrawBtn(); $('gameStatus').textContent = 'Iskoristili ste obe ponude remija.'; });
     socket.on('game:drawOfferCleared', () => { $('acceptDrawBtn').style.display = 'none'; });
+        socket.on('game:watchers', (d) => { const list = d && Array.isArray(d.watchers) ? d.watchers : []; $('watchersNotice').textContent = list.length ? 'Gleda: ' + list.join(', ') : ''; });
+
     socket.on('watch:state', (g) => { if (g && g.id === watchGameId) renderBoard('watchBoard', g.fen, false, false); });
     $('stopWatchBtn').onclick = toLobby;
     $('abortGameBtn').onclick = () => { if (currentGame && Number(currentGame.plyCount || 0) === 0) socket.emit('game:abort', { gameId: currentGame.id }); };
