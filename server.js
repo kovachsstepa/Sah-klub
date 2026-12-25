@@ -691,16 +691,40 @@ io.on('connection', (socket) => {
     io.to(`watch:${g.id}`).emit('watch:state', payload);
   });
 
+    function emitWatchers(g) {
+    if (!g) return;
+    const list = g.watchers ? Array.from(g.watchers) : [];
+    for (const n of [g.white, g.black]) {
+      const usr = users.get(n);
+      if (usr && usr.socketId) {
+        io.to(usr.socketId).emit('game:watchers', { gameId: g.id, watchers: list });
+      }
+    }
+  }
+
   socket.on('game:watch', ({ gameId } = {}) => {
     const g = games.get(gameId);
     if (!g) return;
     socket.join(`watch:${g.id}`);
+    const me = socketToUser.get(socket.id);
+    if (me && me !== g.white && me !== g.black) {
+      if (!g.watchers) g.watchers = new Set();
+      g.watchers.add(me);
+      emitWatchers(g);
+    }
     socket.emit('watch:state', gamePayload(g));
   });
 
   socket.on('game:unwatch', ({ gameId } = {}) => {
-    if (gameId) socket.leave(`watch:${gameId}`);
+    if (!gameId) return;
+    socket.leave(`watch:${gameId}`);
+    const g = games.get(gameId);
+    const me = socketToUser.get(socket.id);
+    if (g && me && g.watchers && g.watchers.delete(me)) {
+      emitWatchers(g);
+    }
   });
+
 
   socket.on('game:resign', ({ gameId }) => {
     const me = socketToUser.get(socket.id);
@@ -829,6 +853,10 @@ io.on('connection', (socket) => {
     if (u && u.socketId === socket.id) {
       u.socketId = null;
       pushAlert(`${name} se diskonektovao sa platforme.`);
+            for (const g of games.values()) {
+        if (g.watchers && g.watchers.delete(name)) emitWatchers(g);
+      }
+
       broadcastLobby();
     }
   });
