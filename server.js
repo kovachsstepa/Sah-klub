@@ -700,16 +700,47 @@ io.on('connection', (socket) => {
     else if (g.black === me) finishGame(g, '1-0', 'Predaja crnog');
   });
 
-  socket.on('game:offerDraw', ({ gameId }) => {
+    socket.on('game:offerDraw', ({ gameId } = {}) => {
     const me = socketToUser.get(socket.id);
     const g = games.get(gameId);
     if (!me || !g || g.status !== 'active') return;
-    const oppName = g.white === me ? g.black : g.white;
-    const opp = users.get(oppName);
-    if (opp && opp.socketId) {
-      io.to(opp.socketId).emit('game:drawOffered', { gameId, from: me });
+    if (me !== g.white && me !== g.black) return;
+
+    if (!g.drawOfferCount) g.drawOfferCount = {};
+    const used = g.drawOfferCount[me] || 0;
+
+    // Najviše 2 ponude remija po igraču u jednoj partiji
+    if (used >= 2) {
+      socket.emit('game:drawLimitReached', { used: 2, max: 2 });
+      return;
     }
+
+    // Ne dozvoli duplu aktivnu ponudu istog igrača
+    if (g.drawOfferBy === me) return;
+
+    g.drawOfferCount[me] = used + 1;
+    g.drawOfferBy = me;
+
+    // Zvuk i ponuda idu ISKLJUČIVO protivniku, nikad pošiljaocu
+    const opponentName = me === g.white ? g.black : g.white;
+    for (const u of users.values()) {
+      if (u && u.name === opponentName && u.socketId) {
+        io.to(u.socketId).emit('game:drawOffered', {
+          gameId: g.id,
+          from: me,
+          used: g.drawOfferCount[me],
+          max: 2,
+        });
+      }
+    }
+
+    socket.emit('game:drawOfferSent', {
+      gameId: g.id,
+      used: g.drawOfferCount[me],
+      max: 2,
+    });
   });
+
 
   socket.on('game:acceptDraw', ({ gameId }) => {
     const me = socketToUser.get(socket.id);
@@ -793,62 +824,4 @@ const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
   console.log(`Server radi na portu ${PORT}`);
 });
-(() => {
-  const MAX_OFFERS = 2;
-  const drawStateBySocket = new WeakMap();
-
-  function getOrCreateMeta(target) {
-    let meta = drawStateBySocket.get(target);
-    if (!meta) {
-      meta = { offersUsed: 0, activeOfferFromPeer: false };
-      drawStateBySocket.set(target, meta);
-    }
-    return meta;
-  }
-
-  function wrapSocket(sock) {
-    if (!sock || sock.__drawGuardInstalled) return;
-    sock.__drawGuardInstalled = true;
-
-    const origOn = sock.on.bind(sock);
-    sock.on = function (event, handler) {
-      if (typeof handler !== 'function') return origOn(event, handler);
-
-      if (event === 'challenge:accept' || event === 'admin:startTournament' || event === 'admin:nextRound') {
-        return origOn(event, function (...args) {
-          drawStateBySocket.set(sock, { offersUsed: 0, activeOfferFromPeer: false });
-          return handler.apply(this, args);
-        });
-      }
-
-      if (event === 'game:offerDraw') {
-        return origOn(event, function (...args) {
-          const meta = getOrCreateMeta(sock);
-          if (meta.offersUsed >= MAX_OFFERS) {
-            sock.emit('game:drawLimitReached', { max: MAX_OFFERS });
-            return;
-          }
-          meta.offersUsed += 1;
-          sock.broadcast.emit('game:drawOfferedTone', { used: meta.offersUsed, max: MAX_OFFERS });
-          return handler.apply(this, args);
-        });
-      }
-
-      if (event === 'game:move') {
-        return origOn(event, function (...args) {
-          const meta = getOrCreateMeta(sock);
-          meta.activeOfferFromPeer = false;
-          sock.emit('game:drawOfferCleared');
-          return handler.apply(this, args);
-        });
-      }
-
-      return origOn(event, handler);
-    };
-  }
-
-  if (typeof io !== 'undefined' && io && typeof io.on === 'function') {
-    io.on('connection', wrapSocket);
-  }
-})();
 
