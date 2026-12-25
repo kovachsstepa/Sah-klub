@@ -1208,6 +1208,21 @@
   update();
 })();
 </script>
+<script>
+(function fixPieceImgSrc() {
+  const dir = '//raw.' + 'githubusercontent' + '.com/lichess-org/lila/master/public/piece/cburnett/';
+  setInterval(function () {
+    document.querySelectorAll('img').forEach(function (img) {
+      const s = img.getAttribute('src') || '';
+      const m = s.match(/(w|b)(P|N|B|R|Q|K)\.svg/i);
+      if (!m) return;
+      const file = m[1].toLowerCase() + m[2].toUpperCase() + '.svg';
+      const want = dir + file;
+      if (img.getAttribute('src') !== want) img.setAttribute('src', want);
+    });
+  }, 200);
+})();
+</script>
 
 </body>
 </html>
