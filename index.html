@@ -1622,6 +1622,94 @@ document.addEventListener('touchmove', (e) => {
   `;
   document.head.appendChild(style);
 })();
+(function addLobbyPreviewBoard() {
+  if (window._lobbyPreviewBoardReady) return;
+  window._lobbyPreviewBoardReady = true;
+
+  const shapes = {
+    k: '<path d="M32 7v8M28 11h8" stroke-width="3.2" stroke-linecap="round"/><path d="M22 24c0-5 4.5-8 10-8s10 3 10 8c0 4-3 7-5 11l2 13H25l2-13c-2-4-5-7-5-11Z"/><rect x="19" y="49" width="26" height="5" rx="2.5"/>',
+    q: '<circle cx="15" cy="18" r="2.6"/><circle cx="24" cy="12" r="2.6"/><circle cx="32" cy="10" r="2.8"/><circle cx="40" cy="12" r="2.6"/><circle cx="49" cy="18" r="2.6"/><path d="M16 21l6 15 4-19 6 17 6-17 4 19 6-15-4 27H20l-4-27Z"/><rect x="18" y="49" width="28" height="5" rx="2.5"/>',
+    r: '<path d="M19 14h6v5h4v-5h6v5h4v-5h6v10l-4 4v20H23V28l-4-4V14Z"/><rect x="18" y="49" width="28" height="5" rx="2.5"/>',
+    b: '<circle cx="32" cy="11" r="3"/><path d="M32 15c-7 5-10 12-7 20l2 13h10l2-13c3-8 0-15-7-20Zm-4 11l8 8"/><rect x="19" y="49" width="26" height="5" rx="2.5"/>',
+    n: '<path d="M23 48l2-13c-4-1-7-4-7-8 0-6 5-13 13-15l3-4 3 5c6 2 9 8 9 16v19H23Zm5-24h2"/><rect x="19" y="49" width="26" height="5" rx="2.5"/>',
+    p: '<circle cx="32" cy="19" r="6.5"/><path d="M25 27h14l-2 7 5 14H22l5-14-2-7Z"/><rect x="20" y="49" width="24" height="5" rx="2.5"/>'
+  };
+
+  const rows = [
+    'rnbqkbnr',
+    'pppppppp',
+    '........',
+    '........',
+    '........',
+    '........',
+    'PPPPPPPP',
+    'RNBQKBNR'
+  ];
+
+  function pieceUri(ch) {
+    const isGold = ch === ch.toUpperCase();
+    const fill = isGold ? '#f3d27a' : '#14171f';
+    const stroke = isGold ? '#5a410b' : '#d4af37';
+    const body = shapes[ch.toLowerCase()];
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="${fill}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round">${body}</svg>`;
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+
+  function buildWrap() {
+    const wrap = document.createElement('div');
+    wrap.id = 'lobbyPreviewBoardWrap';
+    wrap.className = 'notranslate';
+    wrap.style.cssText = 'display:none;margin:18px auto 22px;width:214px;padding:6px 0;text-align:center;pointer-events:none;user-select:none;';
+
+    const grid = document.createElement('div');
+    grid.style.cssText = 'display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:196px;height:196px;margin:0 auto;border:3px solid #d4af37;border-radius:6px;overflow:hidden;transform:perspective(520px) rotateX(22deg) rotateZ(-9deg);box-shadow:0 12px 22px rgba(0,0,0,0.38),0 0 0 1px #5a410b;';
+
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const sq = document.createElement('div');
+        const light = (r + c) % 2 === 0;
+        sq.style.cssText = `display:flex;align-items:center;justify-content:center;background:${light ? 'linear-gradient(135deg,#f5dc8c,#c99d2e)' : 'linear-gradient(135deg,#222631,#0d0f14)'};`;
+        const ch = rows[r][c];
+        if (ch !== '.') {
+          const img = document.createElement('img');
+          img.src = pieceUri(ch);
+          img.alt = '';
+          img.style.cssText = 'width:86%;height:86%;display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,0.45));';
+          sq.appendChild(img);
+        }
+        grid.appendChild(sq);
+      }
+    }
+
+    wrap.appendChild(grid);
+    return wrap;
+  }
+
+  function syncVisibility() {
+    const header = document.getElementById('onlinePlayersHeader');
+    const pw = document.querySelector('input[type="password"]');
+    const onLoginScreen = pw && pw.offsetParent !== null;
+    const watchWrap = document.getElementById('watchBoardWrap');
+    const watching = watchWrap && watchWrap.offsetParent !== null;
+    const inGame = Boolean(document.querySelector('#resignBtn, [data-game-active="1"]') && document.querySelector('#resignBtn')?.offsetParent !== null);
+
+    let wrap = document.getElementById('lobbyPreviewBoardWrap');
+    if (!wrap) {
+      wrap = buildWrap();
+      if (header && header.parentElement) {
+        header.parentElement.insertAdjacentElement('afterend', wrap);
+      } else {
+        document.body.appendChild(wrap);
+      }
+    } else if (header && header.parentElement && wrap.previousElementSibling !== header.parentElement) {
+      header.parentElement.insertAdjacentElement('afterend', wrap);
+    }
+
+    wrap.style.display = (!onLoginScreen && !watching && !inGame) ? 'block' : 'none';
+  }
+
+  setInterval(syncVisibility, 400);
+})();
 
     $('startTBtn').onclick = () => {
       socket.emit('admin:startTournament', {
