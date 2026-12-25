@@ -646,5 +646,136 @@
 })();
 </script>
 
+  <style>
+    @keyframes goldPulseBorder {
+      0% { border-color: #d4af37; box-shadow: 0 0 18px rgba(212, 175, 55, 0.75); }
+      50% { border-color: #fef08a; box-shadow: 0 0 32px rgba(254, 240, 138, 0.95); }
+      100% { border-color: #d97706; box-shadow: 0 0 22px rgba(217, 119, 6, 0.85); }
+    }
+    #tournamentFinalOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      background: rgba(2, 6, 23, 0.94);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    #tournamentFinalCard {
+      width: 100%;
+      max-width: 440px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: #0f172a;
+      border: 5px solid #d4af37;
+      border-radius: 24px;
+      padding: 18px 16px;
+      color: #f8fafc;
+      text-align: center;
+      animation: goldPulseBorder 1.8s ease-in-out infinite alternate;
+    }
+    .tf-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 6px;
+      border-bottom: 1px solid #1e293b;
+      font-size: 16px;
+    }
+    .tf-cup-1 { filter: drop-shadow(0 0 4px #facc15); }
+    .tf-cup-2 { filter: grayscale(1) brightness(1.25); }
+    .tf-cup-3 { filter: sepia(1) saturate(2.2) hue-rotate(-15deg) brightness(0.92); }
+  </style>
+  <div id="tournamentFinalOverlay">
+    <div id="tournamentFinalCard">
+      <h2 style="margin:0 0 10px;color:#fef08a;">Konačni poredak turnira</h2>
+      <div id="tournamentFinalList"></div>
+      <button id="tournamentDismissBtn" type="button" style="display:none;margin-top:14px;width:100%;">Zatvori tabelu (dozvoli igru)</button>
+    </div>
+  </div>
+  <script>
+    (function () {
+      let lastPlayedEnd = 0;
+
+      function playAnthem() {
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          const ctx = new Ctx();
+          if (ctx.state === 'suspended') ctx.resume().catch(function () {});
+          const notes = [
+            [392.00, 0.55], [392.00, 0.30], [440.00, 0.55], [493.88, 0.55],
+            [523.25, 0.85], [493.88, 0.45], [440.00, 0.55], [392.00, 0.85],
+            [440.00, 0.55], [493.88, 0.55], [523.25, 0.55], [587.33, 0.85],
+            [523.25, 0.45], [493.88, 0.55], [440.00, 0.85], [392.00, 1.00]
+          ];
+          let t = ctx.currentTime + 0.05;
+          notes.forEach(function (pair) {
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(pair[0], t);
+            g.gain.setValueAtTime(0.001, t);
+            g.gain.linearRampToValueAtTime(0.18, t + 0.03);
+            g.gain.exponentialRampToValueAtTime(0.001, t + pair[1]);
+            o.connect(g);
+            g.connect(ctx.destination);
+            o.start(t);
+            o.stop(t + pair[1] + 0.02);
+            t += pair[1] + 0.02;
+          });
+        } catch (_) {}
+      }
+
+      if (typeof socket !== 'undefined' && socket && typeof socket.on === 'function') {
+        socket.on('tournament:finished', function (d) {
+          const overlay = document.getElementById('tournamentFinalOverlay');
+          const listEl = document.getElementById('tournamentFinalList');
+          const btn = document.getElementById('tournamentDismissBtn');
+          if (!overlay || !listEl || !btn) return;
+          listEl.textContent = '';
+          const rows = d && Array.isArray(d.standings) ? d.standings : [];
+          rows.forEach(function (p, i) {
+            const row = document.createElement('div');
+            row.className = 'tf-row';
+            const left = document.createElement('span');
+            if (i < 3) {
+              const cup = document.createElement('span');
+              cup.className = 'tf-cup-' + (i + 1);
+              cup.textContent = '\uD83C\uDFC6 ';
+              left.appendChild(cup);
+            }
+            left.appendChild(document.createTextNode((i + 1) + '. ' + p.name));
+            const right = document.createElement('strong');
+            right.textContent = String(p.score);
+            row.appendChild(left);
+            row.appendChild(right);
+            listEl.appendChild(row);
+          });
+          btn.style.display = typeof isAdmin !== 'undefined' && isAdmin ? 'inline-block' : 'none';
+          overlay.style.display = 'flex';
+          const stamp = Number((d && d.endedAt) || 1);
+          if (stamp !== lastPlayedEnd) {
+            lastPlayedEnd = stamp;
+            playAnthem();
+          }
+        });
+
+        socket.on('tournament:dismissed', function () {
+          const overlay = document.getElementById('tournamentFinalOverlay');
+          if (overlay) overlay.style.display = 'none';
+        });
+
+        const dismissBtn = document.getElementById('tournamentDismissBtn');
+        if (dismissBtn) {
+          dismissBtn.onclick = function () {
+            socket.emit('admin:dismissStandings');
+          };
+        }
+      }
+    })();
+  </script>
+
 </body>
 </html>
