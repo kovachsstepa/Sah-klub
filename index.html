@@ -1382,6 +1382,100 @@
 
       
 
+    (() => {
+  let ctx = null;
+  const seenChallenges = new Set();
+  const seenGames = new Set();
+  let lobbyPrimed = false;
+
+  const unlock = () => {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC && !ctx) ctx = new AC();
+      if (ctx && ctx.state === 'suspended') ctx.resume();
+    } catch (_) {}
+  };
+  window.addEventListener('pointerdown', unlock, { passive: true });
+  window.addEventListener('keydown', unlock, { passive: true });
+
+  function getMe() {
+    try {
+      const raw = localStorage.getItem('sahKlubAutoLogin') || '';
+      if (!raw) return '';
+      if (raw.trim().startsWith('{')) {
+        const obj = JSON.parse(raw);
+        return String(obj.name || obj.user || obj.username || '').trim();
+      }
+      return raw.trim();
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function playTone(freq, startOffset, duration, type, volume, endFreq) {
+    try {
+      unlock();
+      if (!ctx) return;
+      const t0 = ctx.currentTime + startOffset;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t0);
+      if (endFreq) {
+        osc.frequency.exponentialRampToValueAtTime(endFreq, t0 + duration);
+      }
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.linearRampToValueAtTime(volume, t0 + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + duration + 0.01);
+    } catch (_) {}
+  }
+
+  function playJoyfulChallenge() {
+    playTone(523.25, 0.00, 0.14, 'triangle', 0.14);
+    playTone(659.25, 0.10, 0.14, 'triangle', 0.14);
+    playTone(783.99, 0.20, 0.16, 'triangle', 0.15);
+    playTone(1046.5, 0.31, 0.28, 'sine', 0.16);
+  }
+
+  function playBattleStart() {
+    playTone(146.83, 0.00, 0.24, 'sawtooth', 0.08, 138.59);
+    playTone(220.00, 0.14, 0.26, 'sawtooth', 0.08);
+    playTone(293.66, 0.28, 0.42, 'triangle', 0.14);
+    playTone(146.83, 0.28, 0.42, 'triangle', 0.11);
+  }
+
+  if (typeof socket !== 'undefined' && socket && typeof socket.on === 'function') {
+    socket.on('lobby:update', (data) => {
+      const me = getMe();
+      const list = (data && Array.isArray(data.challenges)) ? data.challenges : [];
+      for (const c of list) {
+        if (!c || c.to !== me) continue;
+        const cid = String(c.id || `${c.from}|${c.to}|${c.tcId || ''}`);
+        if (!seenChallenges.has(cid)) {
+          seenChallenges.add(cid);
+          if (lobbyPrimed) playJoyfulChallenge();
+        }
+      }
+      lobbyPrimed = true;
+    });
+
+    socket.on('game:state', (g) => {
+      if (!g || g.status !== 'active' || !g.id) return;
+      const me = getMe();
+      if (me !== g.white && me !== g.black) return;
+      const gid = String(g.id);
+      if (!seenGames.has(gid)) {
+        seenGames.add(gid);
+        playBattleStart();
+      }
+    });
+  }
+})();
+
     $('startTBtn').onclick = () => {
       socket.emit('admin:startTournament', {
         format: $('tFormat').value,
