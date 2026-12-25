@@ -519,5 +519,126 @@
       document.head.appendChild(m);
     })();
   </script>
+  <script>
+(function () {
+  try {
+    let ctx = null;
+    let lastChallengeIds = new Set();
+    let startedGameIds = new Set();
+    let endedGameIds = new Set();
+
+    function unlock() {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!ctx) ctx = new Ctx();
+        if (ctx.state === 'suspended') ctx.resume().catch(function () {});
+      } catch (_) {}
+    }
+    document.addEventListener('pointerdown', unlock, { passive: true });
+    document.addEventListener('touchstart', unlock, { passive: true });
+
+    function playSeq(notes) {
+      try {
+        unlock();
+        if (!ctx) return;
+        const t0 = ctx.currentTime + 0.01;
+        notes.forEach(function (n) {
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = n.type || 'triangle';
+          o.frequency.setValueAtTime(n.f, t0 + n.at);
+          g.gain.setValueAtTime(0.001, t0 + n.at);
+          g.gain.linearRampToValueAtTime(n.v || 0.16, t0 + n.at + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.001, t0 + n.at + n.d);
+          o.connect(g);
+          g.connect(ctx.destination);
+          o.start(t0 + n.at);
+          o.stop(t0 + n.at + n.d + 0.02);
+        });
+      } catch (_) {}
+    }
+
+    function playPaperRustle() {
+      try {
+        unlock();
+        if (!ctx) return;
+        const dur = 0.16;
+        const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < ch.length; i++) {
+          const p = i / ch.length;
+          const crinkle = (p < 0.42 ? Math.sin(p / 0.42 * Math.PI) : p > 0.5 ? Math.sin((p - 0.5) / 0.5 * Math.PI) * 0.75 : 0.15);
+          ch[i] = (Math.random() * 2 - 1) * crinkle;
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 2400;
+        filter.Q.value = 1.6;
+        const g = ctx.createGain();
+        g.gain.value = 0.09;
+        src.connect(filter);
+        filter.connect(g);
+        g.connect(ctx.destination);
+        src.start(ctx.currentTime + 0.01);
+      } catch (_) {}
+    }
+
+    function handleGameSound(g) {
+      if (!g || !g.id) return;
+      if (g.status === 'active' && !startedGameIds.has(g.id)) {
+        startedGameIds.add(g.id);
+        playSeq(new Array(
+          { f: 523.25, at: 0, d: 0.12, v: 0.17 },
+          { f: 659.25, at: 0.13, d: 0.12, v: 0.17 },
+          { f: 783.99, at: 0.26, d: 0.18, v: 0.18 }
+        ));
+      } else if (g.status !== 'active' && !endedGameIds.has(g.id)) {
+        endedGameIds.add(g.id);
+        playSeq(new Array(
+          { f: 587.33, at: 0, d: 0.15, v: 0.17 },
+          { f: 440, at: 0.17, d: 0.28, v: 0.17 }
+        ));
+      }
+    }
+
+    if (typeof socket !== 'undefined' && socket && typeof socket.on === 'function') {
+      socket.on('lobby:update', function (data) {
+        try {
+          const list = data && Array.isArray(data.challenges) ? data.challenges : new Array();
+          const next = new Set();
+          let hasNewChallenge = false;
+          list.forEach(function (ch) {
+            if (ch) {
+              const key = String(ch.id || (ch.from + ':' + ch.to + ':' + ch.tcId));
+              next.add(key);
+              if (!lastChallengeIds.has(key)) hasNewChallenge = true;
+            }
+          });
+          lastChallengeIds = next;
+          if (hasNewChallenge) {
+            playSeq(new Array(
+              { f: 660, at: 0, d: 0.14, v: 0.18, type: 'sine' },
+              { f: 880, at: 0.16, d: 0.22, v: 0.18, type: 'sine' }
+            ));
+          }
+        } catch (_) {}
+      });
+
+      socket.on('game:state', function (g) { try { handleGameSound(g); } catch (_) {} });
+      socket.on('watch:state', function (g) { try { handleGameSound(g); } catch (_) {} });
+
+      socket.on('chat:message', function (m) {
+        try {
+          if (m && m.user !== myName) playPaperRustle();
+        } catch (_) {}
+      });
+    }
+  } catch (_) {}
+})();
+</script>
+
 </body>
 </html>
