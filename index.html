@@ -1266,6 +1266,47 @@
   });
 })();
 </script>
+<script>
+(function lockPieceDomNoFlicker() {
+  const ihDesc = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+  if (ihDesc && ihDesc.set && ihDesc.get) {
+    Object.defineProperty(Element.prototype, 'innerHTML', {
+      configurable: true,
+      get: function () {
+        return ihDesc.get.call(this);
+      },
+      set: function (val) {
+        if (
+          String(val) === '' &&
+          this.matches &&
+          this.matches('.piece, .ghost-piece, #lobbyPreviewBoardWrap .sq') &&
+          this.querySelector('img')
+        ) {
+          return;
+        }
+        return ihDesc.set.call(this, val);
+      }
+    });
+  }
+
+  const origAppend = Node.prototype.appendChild;
+  Node.prototype.appendChild = function (child) {
+    if (
+      child &&
+      child.tagName === 'IMG' &&
+      this.matches &&
+      this.matches('.piece, .ghost-piece, #lobbyPreviewBoardWrap .sq')
+    ) {
+      const cur = this.querySelector('img');
+      if (cur && cur.getAttribute('src') === child.getAttribute('src')) {
+        return cur;
+      }
+      if (cur) cur.remove();
+    }
+    return origAppend.call(this, child);
+  };
+})();
+</script>
 
 </body>
 </html>
