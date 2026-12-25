@@ -849,6 +849,23 @@
     }
   })();
   (function enableDragToMove() {
+    let hiddenEl = null;
+let prevOpacity = '';
+
+function setSourceHidden(sq, hide) {
+  if (hide) {
+    if (!sq || hiddenEl) return;
+    const piece = sq.querySelector('img, svg, .piece') || sq;
+    hiddenEl = piece;
+    prevOpacity = piece.style.opacity;
+    piece.style.opacity = '0';
+  } else if (hiddenEl) {
+    hiddenEl.style.opacity = prevOpacity;
+    hiddenEl = null;
+    prevOpacity = '';
+  }
+}
+
     if (window._dragMoveReady) return;
     window._dragMoveReady = true;
 
@@ -908,6 +925,8 @@
         ghost = img.cloneNode(true);
         ghost.style.cssText = 'position:fixed; width:54px; height:54px; pointer-events:none; z-index:9999; transform:translate(-50%, -50%); opacity:0.9;';
         document.body.appendChild(ghost);
+        setSourceHidden(startSq, true);
+
       }
       if (ghost) {
         ghost.style.left = `${e.clientX}px`;
@@ -921,6 +940,8 @@
       const dist = Math.hypot(e.clientX - startX, e.clientY - startY);
       startSq = null;
       clearGhost();
+      setSourceHidden(null, false);
+
       if (dist <= 8) return;
       const toSq = findSquareFromPoint(e.clientX, e.clientY);
       if (!toSq || toSq === fromSq) return;
@@ -929,6 +950,8 @@
     }, true);
 
     document.addEventListener('pointercancel', () => {
+      setSourceHidden(null, false);
+
       startSq = null;
       clearGhost();
     }, true);
