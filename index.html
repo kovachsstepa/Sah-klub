@@ -112,7 +112,8 @@
         const R_DESC = new Array(8, 7, 6, 5, 4, 3, 2, 1);
     const R_ASC = new Array(1, 2, 3, 4, 5, 6, 7, 8);
 
-    const GLYPH = { K: '\u265A', Q: '\u265B', R: '\u265C', B: '\u265D', N: '\u265E', P: '\u265F', k: '\u265A', q: '\u265B', r: '\u265C', b: '\u265D', n: '\u265E', p: '\u265F' };
+        const PIECE_DIR = '//raw.' + 'githubusercontent' + '.com/lichess-org/lila/master/public/piece/cburnett/';
+
     const boardStateMap = {};
     let myName = '', isAdmin = false, currentGame = null, lastToken = '', lastGameId = '';
     let whiteSec = 0, blackSec = 0, firstSec = 40, watchGameId = null, selectedSq = null;
@@ -173,12 +174,17 @@
       });
       return m;
     }
-    function makePieceEl(ch) {
+        function makePieceEl(ch) {
       const sp = document.createElement('span');
-      sp.className = 'piece ' + (ch === ch.toUpperCase() ? 'wp' : 'bp');
-      sp.textContent = GLYPH[ch] || '';
+      sp.className = 'piece';
+      const img = document.createElement('img');
+      img.src = PIECE_DIR + (ch === ch.toUpperCase() ? 'w' : 'b') + ch.toUpperCase() + '.svg';
+      img.alt = '';
+      img.draggable = false;
+      sp.appendChild(img);
       return sp;
     }
+
     function renderBoard(id, fen, flipped, interactive) {
       const wrap = $(id);
       const map = fenMap(fen);
@@ -214,19 +220,38 @@
       }
     }
     renderBoard('lobbyPreviewBoardWrap', 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR', false, false);
-    function sendMove(from, to) {
+        function sendMove(from, to) {
       if (!isMyTurn() || from === to) return;
       const map = fenMap(currentGame.fen);
-      if (!canGrab(map[from])) return;
+      const moved = map[from];
+      if (!canGrab(moved)) return;
       const legal = Array.isArray(currentGame.legalMoves) ? currentGame.legalMoves : null;
       if (legal && legal.length && !legal.includes(from + to)) {
         selectedSq = null;
         renderBoard('playBoard', currentGame.fen, myColor() === 'b', true);
         return;
       }
+      const st = boardStateMap.playBoard;
+      if (st && st.cells[from] && st.cells[to]) {
+        st.cells[from].ch = '';
+        st.cells[from].el.textContent = '';
+        st.cells[to].ch = moved;
+        st.cells[to].el.textContent = '';
+        st.cells[to].el.appendChild(makePieceEl(moved));
+        const rook = { e1g1: new Array('h1', 'f1'), e1c1: new Array('a1', 'd1'), e8g8: new Array('h8', 'f8'), e8c8: new Array('a8', 'd8') }[from + to];
+        if (rook && st.cells[rook.at(0)] && st.cells[rook.at(1)]) {
+          const rCh = st.cells[rook.at(0)].ch;
+          st.cells[rook.at(0)].ch = '';
+          st.cells[rook.at(0)].el.textContent = '';
+          st.cells[rook.at(1)].ch = rCh;
+          st.cells[rook.at(1)].el.textContent = '';
+          if (rCh) st.cells[rook.at(1)].el.appendChild(makePieceEl(rCh));
+        }
+      }
       selectedSq = null;
       socket.emit('game:move', { gameId: currentGame.id, from, to, promotion: 'q' });
     }
+
     function bindSquare(cell, sq, getCh) {
       cell.addEventListener('pointerdown', (e) => {
         if (!isMyTurn()) return;
