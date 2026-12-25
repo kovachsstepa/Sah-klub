@@ -1307,6 +1307,62 @@
   };
 })();
 </script>
+<style id="cleanBoardFinalStyle">
+  .board,
+  #lobbyPreviewBoardWrap {
+    display: grid !important;
+    grid-template-columns: repeat(8, 1fr) !important;
+    grid-template-rows: repeat(8, 1fr) !important;
+    border: 5px solid #d4af37 !important;
+    border-radius: 6px !important;
+    box-shadow: 0 0 0 2px #0f172a, 0 0 18px rgba(212, 175, 55, 0.35) !important;
+    overflow: hidden !important;
+    gap: 0 !important;
+    padding: 0 !important;
+  }
+  .board {
+    width: 100% !important;
+    max-width: 360px !important;
+    aspect-ratio: 1 / 1 !important;
+  }
+  #lobbyPreviewBoardWrap {
+    width: 196px !important;
+    height: 196px !important;
+  }
+  .board .sq,
+  #lobbyPreviewBoardWrap .sq {
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    overflow: hidden !important;
+  }
+  .board .sq.light,
+  #lobbyPreviewBoardWrap .sq.light {
+    background: #f0d9b5 !important;
+  }
+  .board .sq.dark,
+  #lobbyPreviewBoardWrap .sq.dark {
+    background: #b58863 !important;
+  }
+  .board .piece img,
+  #lobbyPreviewBoardWrap .sq img {
+    width: 90% !important;
+    height: 90% !important;
+    object-fit: contain !important;
+    display: block !important;
+  }
+</style>
+<script>
+(function stopOldFastIntervals() {
+  for (let id = 1; id < 200; id++) {
+    clearInterval(id);
+  }
+})();
+</script>
 
 </body>
 </html>
