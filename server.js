@@ -351,3 +351,445 @@ function buildRoundRobin(names) {
   const rounds = new Array();
   const n = list.length;
   for (let r = 0; r < n - 1; r++) {
+    const pairs = new Array();
+    for (let i = 0; i < n / 2; i++) {
+      const a = list.at(i);
+      const b = list.at(n - 1 - i);
+      if (r % 2 === 0) pairs.push(new Array(a, b));
+      else pairs.push(new Array(b, a));
+    }
+    rounds.push(pairs);
+    list.splice(1, 0, list.pop());
+  }
+  const secondHalf = rounds.map((pairs) =>
+    pairs.map((p) => new Array(p.at(1), p.at(0)))
+  );
+  return rounds.concat(secondHalf);
+}
+
+function pickColors(a, b) {
+  const pa = tournament.players[a];
+  const pb = tournament.players[b];
+  if (pa.whites <= pb.whites) return new Array(a, b);
+  return new Array(b, a);
+}
+
+function generateSwissPairs() {
+  const pool = computeStandings().map((s) => s.name);
+  const pairs = new Array();
+  if (pool.length % 2 === 1) {
+    let byeIdx = pool.length - 1;
+    for (let i = pool.length - 1; i >= 0; i--) {
+      const candidate = pool.at(i);
+      if (!tournament.players[candidate].hadBye) {
+        byeIdx = i;
+        break;
+      }
+    }
+    const byePlayer = pool.splice(byeIdx, 1).at(0);
+    tournament.players[byePlayer].hadBye = true;
+    tournament.players[byePlayer].score += 1;
+    pairs.push({ white: byePlayer, black: 'SLOBODAN', result: '1-0 (bye)', gameId: null });
+  }
+
+  function backtrack(rem) {
+    if (rem.length === 0) return new Array();
+    const first = rem.at(0);
+    for (let i = 1; i < rem.length; i++) {
+      const opp = rem.at(i);
+      if (!tournament.players[first].opponents.includes(opp)) {
+        const rest = rem.slice(1, i).concat(rem.slice(i + 1));
+        const sub = backtrack(rest);
+        if (sub !== null) return new Array(new Array(first, opp)).concat(sub);
+      }
+    }
+    const fallback = rem.at(1);
+    const rest = rem.slice(2);
+    const sub = backtrack(rest);
+    return sub !== null ? new Array(new Array(first, fallback)).concat(sub) : null;
+  }
+
+  const matched = backtrack(pool) || new Array();
+  for (const pairItem of matched) {
+    const colors = pickColors(pairItem.at(0), pairItem.at(1));
+    const white = colors.at(0);
+    const black = colors.at(1);
+    tournament.players[white].opponents.push(black);
+    tournament.players[black].opponents.push(white);
+    tournament.players[white].whites += 1;
+    const g = createGame(white, black, tournament.tcId, true);
+    pairs.push({ white, black, result: null, gameId: g.id });
+  }
+  return pairs;
+}
+
+function startNextRound() {
+  for (const g of games.values()) {
+    if (g.tournament && g.status === 'active') {
+      return 'Prvo moraju da se završe sve turnirske partije.';
+    }
+  }
+  if (tournament.format === 'rr') {
+    if (tournament.round >= tournament.rrSchedule.length) {
+      return 'Sva kola su već odigrana.';
+    }
+    const raw = tournament.rrSchedule.at(tournament.round);
+    tournament.round += 1;
+    tournament.pairings = new Array();
+    for (const pairItem of raw) {
+      const a = pairItem.at(0);
+      const b = pairItem.at(1);
+      if (!a || !b) {
+        const p = a || b;
+        tournament.players[p].score += 1;
+        tournament.pairings.push({ white: p, black: 'SLOBODAN', result: '1-0 (bye)', gameId: null });
+      } else {
+        tournament.players[a].opponents.push(b);
+        tournament.players[b].opponents.push(a);
+        const g = createGame(a, b, tournament.tcId, true);
+        tournament.pairings.push({ white: a, black: b, result: null, gameId: g.id });
+      }
+    }
+  } else {
+    if (tournament.round >= tournament.totalRounds) {
+      tournament.active = false;
+      tournament.endedAt = Date.now();
+      io.emit('tournament:finished', { endedAt: tournament.endedAt });
+      return 'Dostignut je planirani broj kola.';
+    }
+    tournament.round += 1;
+    tournament.pairings = generateSwissPairs();
+  }
+  if (!Array.isArray(tournament.roundHistory)) tournament.roundHistory = new Array();
+  const rNum = Number(tournament.round) || 1;
+  if (rNum === 1) tournament.roundHistory = new Array();
+  const initialGames = (tournament.pairings || new Array()).map((p) => ({
+    white: p.white || 'Beli',
+    black: p.black || 'Crni',
+    result: p.result ? String(p.result) : 'U toku'
+  }));
+  const existingIdx = tournament.roundHistory.findIndex((r) => r.round === rNum);
+  if (existingIdx >= 0) {
+    tournament.roundHistory.at(existingIdx).games = initialGames;
+  } else {
+    tournament.roundHistory.push({ round: rNum, games: initialGames });
+    tournament.roundHistory.sort((a, b) => a.round - b.round);
+  }
+
+  broadcastLobby();
+  return null;
+}
+
+io.on('connection', (socket) => {
+  socket.emit('init:meta', { timeControls: TIME_CONTROLS });
+
+  socket.on('auth:login', ({ name, password, deviceId }) => {
+    const clean = normPlayerKey(name).slice(0, 32);
+    if (!clean) return socket.emit('auth:error', 'Upiši ime.');
+    const isAdmin = password === ADMIN_PASSWORD;
+    if (!isAdmin && password !== CLUB_PASSWORD) {
+      return socket.emit('auth:error', 'Pogrešna šifra.');
+    }
+    const devId = String(deviceId || '').trim().slice(0, 80);
+    const existing = users.get(clean);
+    const sameDevice = Boolean(existing && devId && existing.deviceId === devId);
+
+    if (existing && existing.socketId && existing.socketId !== socket.id) {
+      const activeSock = io.sockets.sockets.get(existing.socketId);
+      if (activeSock && activeSock.connected && !sameDevice) {
+        return socket.emit('auth:error', 'jedno isto ime ulogovano, dodajte vaše prezime');
+      }
+      socketToUser.delete(existing.socketId);
+      if (activeSock && activeSock.connected && sameDevice) {
+        activeSock.disconnect(true);
+      }
+    }
+
+    const user = existing || { name: clean, socketId: null, deviceId: null, isAdmin: false, gameId: null };
+    user.socketId = socket.id;
+    user.deviceId = devId || user.deviceId || socket.id;
+    user.isAdmin = isAdmin;
+    users.set(clean, user);
+    socketToUser.set(socket.id, clean);
+
+    socket.emit('auth:ok', { name: clean, isAdmin });
+    socket.emit('h2h:sync', getH2HForPlayer(clean));
+    if (isAdmin) socket.emit('admin:alerts', alerts);
+    if (user.gameId && games.has(user.gameId)) {
+      socket.emit('game:state', gamePayload(games.get(user.gameId)));
+    }
+    broadcastLobby();
+  });
+
+  socket.on('challenge:send', ({ to, tcId }) => {
+    const from = socketToUser.get(socket.id);
+    const cleanTo = normPlayerKey(to);
+    if (!from || !cleanTo || from === cleanTo) return;
+    const uFrom = users.get(from);
+    const uTo = users.get(cleanTo);
+    if (uFrom) uFrom.mustCloseBoard = false;
+    if (uTo) uTo.mustCloseBoard = false;
+
+    for (const entry of Array.from(challenges.entries())) {
+      const cid = entry.at(0);
+      const ch = entry.at(1);
+      if (ch && ch.from === from && ch.to === cleanTo) {
+        challenges.delete(cid);
+      }
+    }
+
+    const id = 'C' + nextId++;
+    challenges.set(id, { id, from, to: cleanTo, tcId: getTc(tcId).id });
+    broadcastLobby();
+  });
+
+  socket.on('challenge:decline', (payload) => {
+    const me = socketToUser.get(socket.id);
+    if (!me) return;
+    const reqId = payload && typeof payload === 'object' ? payload.id : payload;
+    const reqFrom = normPlayerKey(payload && typeof payload === 'object' ? payload.from : '');
+    const notifyNames = new Set(new Array(me));
+
+    for (const entry of Array.from(challenges.entries())) {
+      const cid = entry.at(0);
+      const ch = entry.at(1);
+      if (!ch) continue;
+      const isParticipant = ch.to === me || ch.from === me;
+      if (!isParticipant) continue;
+      if (
+        (reqId && String(cid) === String(reqId)) ||
+        (reqFrom && (ch.from === reqFrom || ch.to === reqFrom)) ||
+        (!reqId && !reqFrom)
+      ) {
+        notifyNames.add(ch.from);
+        notifyNames.add(ch.to);
+        challenges.delete(cid);
+      }
+    }
+
+    for (const name of notifyNames) {
+      const u = users.get(name);
+      if (u && u.socketId) {
+        io.to(u.socketId).emit('challenge:closed', { returnToLobby: true });
+      }
+    }
+    broadcastLobby();
+  });
+
+  socket.on('chat:send', (data) => {
+    const from = socketToUser.get(socket.id);
+    const text = typeof data === 'string'
+      ? data.trim()
+      : String((data && (data.text || data.message)) || '').trim();
+    if (!text) return;
+
+    io.emit('chat:message', {
+      user: from || (data && data.user) || 'Igrač',
+      text: text.slice(0, 300),
+      time: new Date().toLocaleTimeString('sr-RS', { hour: '2-digit', minute: '2-digit' })
+    });
+  });
+
+  socket.on('challenge:accept', ({ id }) => {
+    const me = socketToUser.get(socket.id);
+    const ch = challenges.get(id);
+    if (!me || !ch || ch.to !== me) return;
+
+    for (const entry of Array.from(challenges.entries())) {
+      const cid = entry.at(0);
+      const item = entry.at(1);
+      if (item && (item.from === ch.from || item.to === ch.from || item.from === ch.to || item.to === ch.to)) {
+        challenges.delete(cid);
+      }
+    }
+    const pair = Math.random() < 0.5 ? new Array(ch.from, ch.to) : new Array(ch.to, ch.from);
+    createGame(pair.at(0), pair.at(1), ch.tcId, false);
+    broadcastLobby();
+  });
+
+  socket.on('game:closeBoard', () => {
+    const me = socketToUser.get(socket.id);
+    const u = users.get(me);
+    if (!u) return;
+    u.mustCloseBoard = false;
+    broadcastLobby();
+  });
+
+  socket.on('game:abort', ({ gameId } = {}) => {
+    const me = socketToUser.get(socket.id);
+    const g = games.get(gameId);
+    if (!me || !g || g.status !== 'active') return;
+    if (g.white !== me && g.black !== me) return;
+    if ((g.plyCount || 0) > 0) return;
+    finishGame(g, '0-0', 'Partija prekinuta pre prvog poteza');
+  });
+
+  socket.on('game:move', ({ gameId, from, to, promotion }) => {
+    const me = socketToUser.get(socket.id);
+    const g = games.get(gameId);
+    if (!me || !g || g.status !== 'active') return;
+    const isWhiteTurn = g.turn === 'w';
+    if ((isWhiteTurn && g.white !== me) || (!isWhiteTurn && g.black !== me)) return;
+
+    const chess = new Chess(g.fen);
+    let move = null;
+    try {
+      move = chess.move({ from, to, promotion: promotion || 'q' });
+    } catch {
+      move = null;
+    }
+    if (!move) {
+      socket.emit('game:state', gamePayload(g));
+      return;
+    }
+
+    const now = Date.now();
+    const isFirstPly = (g.plyCount || 0) === 0;
+    if (g.tc.min > 0 && !isFirstPly) {
+      const elapsed = now - g.lastTick;
+      if (isWhiteTurn) {
+        g.whiteMs = Math.max(0, g.whiteMs - elapsed);
+        if (g.whiteMs === 0) return finishGame(g, '0-1', 'Isteklo vreme belom');
+        g.whiteMs += g.tc.inc * 1000;
+      } else {
+        g.blackMs = Math.max(0, g.blackMs - elapsed);
+        if (g.blackMs === 0) return finishGame(g, '1-0', 'Isteklo vreme crnom');
+        g.blackMs += g.tc.inc * 1000;
+      }
+    } else if (g.tc.min > 0 && isFirstPly && isWhiteTurn) {
+      g.whiteMs += g.tc.inc * 1000;
+    }
+
+    g.plyCount = (g.plyCount || 0) + 1;
+    g.firstMoveDeadline = null;
+    g.fen = chess.fen();
+    g.turn = chess.turn();
+    g.lastTick = now;
+
+    if (chess.isCheckmate()) {
+      return finishGame(g, isWhiteTurn ? '1-0' : '0-1', 'Mat');
+    }
+    if (chess.isDraw()) {
+      return finishGame(g, '1/2-1/2', 'Remi');
+    }
+
+    const payload = gamePayload(g);
+    for (const name of new Array(g.white, g.black)) {
+      const u = users.get(name);
+      if (u && u.socketId) io.to(u.socketId).emit('game:state', payload);
+    }
+    io.to(`watch:${g.id}`).emit('watch:state', payload);
+  });
+
+  socket.on('game:watch', ({ gameId } = {}) => {
+    const g = games.get(gameId);
+    if (!g) return;
+    socket.join(`watch:${g.id}`);
+    socket.emit('watch:state', gamePayload(g));
+  });
+
+  socket.on('game:unwatch', ({ gameId } = {}) => {
+    if (gameId) socket.leave(`watch:${gameId}`);
+  });
+
+  socket.on('game:resign', ({ gameId }) => {
+    const me = socketToUser.get(socket.id);
+    const g = games.get(gameId);
+    if (!me || !g || g.status !== 'active') return;
+    if (g.white === me) finishGame(g, '0-1', 'Predaja belog');
+    else if (g.black === me) finishGame(g, '1-0', 'Predaja crnog');
+  });
+
+  socket.on('game:offerDraw', ({ gameId }) => {
+    const me = socketToUser.get(socket.id);
+    const g = games.get(gameId);
+    if (!me || !g || g.status !== 'active') return;
+    const oppName = g.white === me ? g.black : g.white;
+    const opp = users.get(oppName);
+    if (opp && opp.socketId) {
+      io.to(opp.socketId).emit('game:drawOffered', { gameId, from: me });
+    }
+  });
+
+  socket.on('game:acceptDraw', ({ gameId }) => {
+    const me = socketToUser.get(socket.id);
+    const g = games.get(gameId);
+    if (!me || !g || g.status !== 'active') return;
+    if (g.white !== me && g.black !== me) return;
+    finishGame(g, '1/2-1/2', 'Remi dogovorom');
+  });
+
+  socket.on('player:visibility', ({ state }) => {
+    const me = socketToUser.get(socket.id);
+    if (!me) return;
+    if (state === 'hidden') {
+      pushAlert(`${me} je napustio ekran ili prebacio tab.`);
+    } else if (state === 'visible') {
+      pushAlert(`${me} se vratio na ekran.`);
+    }
+  });
+
+  socket.on('admin:startTournament', ({ format, tcId, totalRounds }) => {
+    const me = users.get(socketToUser.get(socket.id));
+    if (!me || !me.isAdmin) return;
+    const names = Array.from(users.values())
+      .filter((u) => u.socketId)
+      .map((u) => u.name);
+    if (names.length < 2) {
+      return socket.emit('admin:msg', 'Potrebna su bar 2 prijavljena igrača.');
+    }
+
+    tournament = {
+      active: true,
+      format: format === 'rr' ? 'rr' : 'swiss',
+      tcId: getTc(tcId).id,
+      round: 0,
+      totalRounds: Math.max(1, Math.min(15, Number(totalRounds) || 5)),
+      players: {},
+      pairings: new Array(),
+      rrSchedule: format === 'rr' ? buildRoundRobin(names) : new Array(),
+      roundHistory: new Array()
+    };
+    for (const n of names) {
+      tournament.players[n] = { name: n, score: 0, opponents: new Array(), whites: 0, hadBye: false };
+    }
+    const err = startNextRound();
+    if (err) socket.emit('admin:msg', err);
+  });
+
+  socket.on('admin:nextRound', () => {
+    const me = users.get(socketToUser.get(socket.id));
+    if (!me || !me.isAdmin || !tournament.active) return;
+    const err = startNextRound();
+    if (err) socket.emit('admin:msg', err);
+  });
+
+  socket.on('admin:kickUser', ({ target }) => {
+    const me = users.get(socketToUser.get(socket.id));
+    if (!me || !me.isAdmin) return;
+    const u = users.get(target);
+    if (u && u.socketId) {
+      const s = io.sockets.sockets.get(u.socketId);
+      u.socketId = null;
+      if (s) s.disconnect(true);
+      broadcastLobby();
+    }
+  });
+
+  socket.on('disconnect', () => {
+    const name = socketToUser.get(socket.id);
+    socketToUser.delete(socket.id);
+    if (!name) return;
+    const u = users.get(name);
+    if (u && u.socketId === socket.id) {
+      u.socketId = null;
+      pushAlert(`${name} se diskonektovao sa platforme.`);
+      broadcastLobby();
+    }
+  });
+});
+
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, () => {
+  console.log(`Server radi na portu ${PORT}`);
+});
