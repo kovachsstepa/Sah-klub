@@ -375,6 +375,10 @@
       const t = data.tournament;
       $('tournamentInfo').textContent = t && t.active ? `Kolo ${t.round}/${t.totalRounds} (${t.format})` : 'Nema aktivnog turnira.';
     }
+        if (typeof devId !== 'function') {
+      window.devId = () => localStorage.getItem('sahKlubDeviceId') || 'dev_' + Date.now().toString(36);
+    }
+
     $('loginBtn').onclick = () => {
       const clean = norm($('nameInput').value);
       if (clean.split(' ').length < 2) { $('duplicateNameNotice').textContent = 'upišite svoje ime i prezime malim slovima'; return; }
