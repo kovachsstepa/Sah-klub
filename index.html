@@ -1251,6 +1251,66 @@
     }
   })();
 
+(() => {
+  let ctx = null;
+  let lastKey = '';
+  const unlock = () => {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC && !ctx) ctx = new AC();
+      if (ctx && ctx.state === 'suspended') ctx.resume();
+    } catch (_) {}
+  };
+  window.addEventListener('pointerdown', unlock, { passive: true });
+
+  function getMe() {
+    try {
+      const raw = localStorage.getItem('sahKlubAutoLogin') || '';
+      if (!raw) return '';
+      if (raw.trim().startsWith('{')) {
+        const obj = JSON.parse(raw);
+        return String(obj.name || obj.user || obj.username || '').trim();
+      }
+      return raw.trim();
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function playSoftMoveTick() {
+    try {
+      unlock();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(195, now);
+      osc.frequency.exponentialRampToValueAtTime(115, now + 0.032);
+      gain.gain.setValueAtTime(0.035, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.035);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.038);
+    } catch (_) {}
+  }
+
+  if (typeof socket !== 'undefined' && socket && typeof socket.on === 'function') {
+    socket.on('game:state', (g) => {
+      if (!g || g.status !== 'active' || !g.fen) return;
+      const me = getMe();
+      const turn = g.fen.split(' ')[1];
+      const myTurn = (turn === 'w' && me === g.white) || (turn === 'b' && me === g.black);
+      const key = `${g.id || ''}|${g.fen}`;
+      if (key !== lastKey) {
+        const hadPrev = lastKey.startsWith(`${g.id || ''}|`);
+        lastKey = key;
+        if (hadPrev && myTurn) playSoftMoveTick();
+      }
+    });
+  }
+})();
 
 
     $('startTBtn').onclick = () => {
