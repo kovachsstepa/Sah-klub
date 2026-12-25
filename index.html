@@ -160,7 +160,8 @@
     };
     const boardStateMap = {};
     const makePieceSvg = (ch) => {
-      const svg = document.createElementNS('http://w3.org', 'svg');
+            const svg = document.createElementNS('http://www.' + 'w3.org/2000/svg', 'svg');
+
       svg.setAttribute('viewBox', '0 0 45 45');
       svg.style.cssText = 'width:92%;height:92%;display:block;pointer-events:none;';
       svg.innerHTML = ch === ch.toUpperCase() ? PIECE_SVG[ch] : BLACK_SVG[ch];
