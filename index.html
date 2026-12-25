@@ -518,5 +518,226 @@
       document.head.appendChild(m);
     })();
   </script>
+<script>
+(function installClubAudioAndH2H() {
+  let audioCtx = null;
+
+  function normName(s) {
+    return String(s || '')
+      .toLocaleLowerCase('sr')
+      .replace(/[^\p{L}\s]/gu, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function getCtx() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    if (!audioCtx) audioCtx = new Ctx();
+    return audioCtx;
+  }
+
+  function unlockAudio() {
+    try {
+      const ctx = getCtx();
+      if (!ctx) return;
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(function () {});
+      }
+      const buf = ctx.createBuffer(1, 1, 22050);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(ctx.destination);
+      src.start(0);
+    } catch (_) {}
+  }
+
+  ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(function (ev) {
+    document.addEventListener(ev, unlockAudio, { passive: true });
+  });
+
+  function playNotes(notes) {
+    try {
+      const ctx = getCtx();
+      if (!ctx) return;
+      const fire = function () {
+        const base = ctx.currentTime + 0.01;
+        notes.forEach(function (n) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = n.type || 'triangle';
+          osc.frequency.setValueAtTime(n.freq, base + n.at);
+          gain.gain.setValueAtTime(0.001, base + n.at);
+          gain.gain.linearRampToValueAtTime(n.vol || 0.16, base + n.at + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, base + n.at + n.dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(base + n.at);
+          osc.stop(base + n.at + n.dur + 0.03);
+        });
+      };
+      if (ctx.state === 'suspended') {
+        ctx.resume().then(fire).catch(fire);
+      } else {
+        fire();
+      }
+    } catch (_) {}
+  }
+
+  const sfx = {
+    challenge: function () {
+      playNotes([
+        { freq: 660, at: 0, dur: 0.14, vol: 0.18, type: 'sine' },
+        { freq: 880, at: 0.15, dur: 0.22, vol: 0.18, type: 'sine' }
+      ]);
+    },
+    gameStart: function () {
+      playNotes([
+        { freq: 523.25, at: 0, dur: 0.12, vol: 0.18 },
+        { freq: 659.25, at: 0.12, dur: 0.12, vol: 0.18 },
+        { freq: 783.99, at: 0.24, dur: 0.14, vol: 0.18 },
+        { freq: 1046.5, at: 0.38, dur: 0.28, vol: 0.2 }
+      ]);
+    },
+    move: function () {
+      playNotes([{ freq: 310, at: 0, dur: 0.055, vol: 0.13, type: 'triangle' }]);
+    },
+    drawOffer: function () {
+      playNotes([
+        { freq: 587.33, at: 0, dur: 0.12, vol: 0.15, type: 'sine' },
+        { freq: 587.33, at: 0.16, dur: 0.12, vol: 0.15, type: 'sine' }
+      ]);
+    },
+    win: function () {
+      playNotes([
+        { freq: 523.25, at: 0, dur: 0.14, vol: 0.18 },
+        { freq: 659.25, at: 0.14, dur: 0.14, vol: 0.18 },
+        { freq: 783.99, at: 0.28, dur: 0.32, vol: 0.2 }
+      ]);
+    },
+    loss: function () {
+      playNotes([
+        { freq: 392, at: 0, dur: 0.18, vol: 0.16, type: 'sine' },
+        { freq: 311.13, at: 0.19, dur: 0.3, vol: 0.16, type: 'sine' }
+      ]);
+    },
+    drawEnd: function () {
+      playNotes([
+        { freq: 440, at: 0, dur: 0.14, vol: 0.14, type: 'sine' },
+        { freq: 440, at: 0.17, dur: 0.18, vol: 0.14, type: 'sine' }
+      ]);
+    }
+  };
+
+  function colorizeH2H() {
+    document.querySelectorAll('.h2h-badges').forEach(function (el) {
+      if (el.dataset.colored === '1') return;
+      const parts = (el.textContent || '').trim().split('-');
+      if (parts.length !== 3) return;
+      el.dataset.colored = '1';
+      el.style.display = 'inline-flex';
+      el.style.gap = '3px';
+      el.style.background = 'transparent';
+      el.style.padding = '0';
+      const colors = ['#1d4ed8', '#64748b', '#dc2626'];
+      el.textContent = '';
+      parts.forEach(function (num, i) {
+        const chip = document.createElement('span');
+        chip.textContent = num;
+        chip.style.cssText =
+          'background:' + colors[i] +
+          ';color:#fff;padding:2px 6px;border-radius:4px;font-weight:700;font-size:12px;';
+        el.appendChild(chip);
+      });
+    });
+  }
+
+  if (!document.getElementById('clubSoundTestBtn')) {
+    const testBtn = document.createElement('button');
+    testBtn.id = 'clubSoundTestBtn';
+    testBtn.type = 'button';
+    testBtn.className = 'secondary';
+    testBtn.textContent = 'Test zvuka';
+    testBtn.style.cssText = 'font-size:13px;padding:6px 14px;margin:8px auto 4px 6px;display:inline-block;';
+    testBtn.onclick = function () {
+      unlockAudio();
+      sfx.gameStart();
+    };
+    const disc = document.getElementById('autoDisconnectBtn');
+    if (disc && disc.parentNode) disc.parentNode.insertBefore(testBtn, disc.nextSibling);
+  }
+
+  let seenChallengeId = '';
+  let startedGameId = '';
+  let endedGameId = '';
+  let lastPlyKey = '';
+
+  function bindSocketAudio() {
+    if (typeof socket === 'undefined' || !socket || typeof socket.on !== 'function') {
+      setTimeout(bindSocketAudio, 200);
+      return;
+    }
+
+    socket.on('lobby:update', function (data) {
+      setTimeout(colorizeH2H, 20);
+      const list = data && Array.isArray(data.challenges) ? data.challenges : [];
+      const me = normName(typeof myName !== 'undefined' ? myName : '');
+      if (!me) return;
+      const incoming = list.filter(function (c) {
+        return c && normName(c.to) === me;
+      });
+      const newest = incoming.length ? incoming.at(-1) : null;
+      if (newest && newest.id && newest.id !== seenChallengeId) {
+        seenChallengeId = newest.id;
+        sfx.challenge();
+      }
+      if (!newest) seenChallengeId = '';
+    });
+
+    socket.on('game:state', function (g) {
+      if (!g || !g.id) return;
+      const ply = Number(g.plyCount || 0);
+      const me = normName(typeof myName !== 'undefined' ? myName : '');
+
+      if (g.status === 'active') {
+        if (ply === 0 && g.id !== startedGameId) {
+          startedGameId = g.id;
+          lastPlyKey = g.id + ':0';
+          sfx.gameStart();
+          return;
+        }
+        const pk = g.id + ':' + ply;
+        if (ply > 0 && pk !== lastPlyKey) {
+          lastPlyKey = pk;
+          sfx.move();
+        }
+      } else if (g.id !== endedGameId) {
+        endedGameId = g.id;
+        if (g.result === '0-0' || g.result === '1/2-1/2') {
+          sfx.drawEnd();
+        } else {
+          const won =
+            (g.result === '1-0' && normName(g.white) === me) ||
+            (g.result === '0-1' && normName(g.black) === me);
+          if (won) sfx.win();
+          else sfx.loss();
+        }
+      }
+    });
+
+    socket.on('game:drawOffered', function () {
+      sfx.drawOffer();
+    });
+
+    socket.on('tournament:finished', function () {
+      sfx.gameStart();
+    });
+  }
+
+  bindSocketAudio();
+  colorizeH2H();
+})();
+</script>
+
 </body>
 </html>
