@@ -1503,6 +1503,124 @@ document.addEventListener('touchmove', (e) => {
     });
   }
 })();
+(function applyClubNameAndRowFixes() {
+  if (window._clubNameAndRowFixesReady) return;
+  window._clubNameAndRowFixesReady = true;
+
+  function findNameInput() {
+    const pw = document.querySelector('input[type="password"]');
+    const inputs = Array.from(document.querySelectorAll('input[type="text"], input:not([type])'));
+    if (pw) {
+      const before = inputs.filter((el) => el.compareDocumentPosition(pw) & Node.DOCUMENT_POSITION_FOLLOWING);
+      if (before.length) return before[before.length - 1];
+    }
+    return inputs[0] || null;
+  }
+
+  function showFaintNotice(text) {
+    const nameEl = findNameInput();
+    if (!nameEl || !nameEl.parentElement) return;
+    let note = document.getElementById('duplicateNameNotice');
+    if (!note) {
+      note = document.createElement('div');
+      note.id = 'duplicateNameNotice';
+      note.style.cssText = 'font-size:12px;color:#64748b;opacity:0.85;margin-top:4px;';
+      nameEl.insertAdjacentElement('afterend', note);
+    }
+    note.textContent = text;
+    note.style.display = text ? 'block' : 'none';
+  }
+
+  function normalize(val) {
+    return val
+      .toLocaleLowerCase('sr')
+      .replace(/[^\p{L}\s]/gu, '')
+      .replace(/^\s+/, '')
+      .replace(/\s{2,}/g, ' ');
+  }
+
+  document.addEventListener('input', (e) => {
+    const nameEl = findNameInput();
+    if (!nameEl || e.target !== nameEl) return;
+    showFaintNotice('');
+    const pos = nameEl.selectionStart;
+    const next = normalize(nameEl.value);
+    if (nameEl.value !== next) {
+      nameEl.value = next;
+      if (typeof pos === 'number') {
+        const clamped = Math.min(pos, next.length);
+        nameEl.setSelectionRange(clamped, clamped);
+      }
+    }
+  }, true);
+
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    const nameEl = findNameInput();
+    if (!btn || !nameEl || nameEl.offsetParent === null) return;
+    if (btn.id === 'autoDisconnectBtn') return;
+    const cleaned = normalize(nameEl.value).trim();
+    nameEl.value = cleaned;
+    const parts = cleaned.split(' ').filter(Boolean);
+    if (parts.length !== 2) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      showFaintNotice('jedno isto ime ulogovano, dodajte vaše prezime');
+      nameEl.focus();
+    }
+  }, true);
+
+  if (typeof socket !== 'undefined' && socket && !window._dupNameSocketBound) {
+    window._dupNameSocketBound = true;
+    ['join:error', 'auth:error', 'login:error', 'errorMsg', 'error'].forEach((ev) => {
+      socket.on(ev, (payload) => {
+        const msg = typeof payload === 'string' ? payload : (payload && (payload.message || payload.error || ''));
+        if (/ime|ulogovan|prezime|zauzet/i.test(msg)) {
+          showFaintNotice('jedno isto ime ulogovano, dodajte vaše prezime');
+        }
+      });
+    });
+  }
+
+  const style = document.createElement('style');
+  style.textContent = `
+    #onlinePlayersHeader + ul li,
+    #onlinePlayersHeader + div > div,
+    #roundGamesList li,
+    #roundGamesList > div,
+    #tournBody li,
+    #liveGamesList li,
+    #liveGamesList > div {
+      display: flex !important;
+      flex-wrap: nowrap !important;
+      align-items: center !important;
+      gap: 6px !important;
+      font-size: 12px !important;
+      line-height: 1.25 !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+    }
+
+    #onlinePlayersHeader + ul li > span:first-child,
+    #onlinePlayersHeader + div > div > span:first-child,
+    #roundGamesList li > span:first-child,
+    #roundGamesList > div > span:first-child,
+    #tournBody li > span:first-child {
+      min-width: 0 !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      white-space: nowrap !important;
+    }
+
+    .h2h-badges {
+      flex-shrink: 0 !important;
+      display: inline-flex !important;
+      gap: 3px !important;
+      font-size: 11px !important;
+    }
+  `;
+  document.head.appendChild(style);
+})();
 
     $('startTBtn').onclick = () => {
       socket.emit('admin:startTournament', {
