@@ -617,6 +617,29 @@ if (!globalThis.__firstMoveGuard) {
     }
   }, 100);
 }
+if (!socket._hasChallengeDecline) {
+  socket._hasChallengeDecline = true;
+  socket.on('challenge:decline', (payload) => {
+    const me = socketToUser.get(socket.id);
+    if (!me || typeof challenges === 'undefined' || !(challenges instanceof Map)) return;
+    const reqId = payload && typeof payload === 'object' ? payload.id : payload;
+    const reqFrom = payload && typeof payload === 'object' ? payload.from : '';
+
+    for (const [cid, ch] of Array.from(challenges.entries())) {
+      if (!ch) continue;
+      const isParticipant = ch.to === me || ch.from === me;
+      if (!isParticipant) continue;
+      if (
+        (reqId && String(cid) === String(reqId)) ||
+        (reqFrom && ch.from === reqFrom && ch.to === me) ||
+        (!reqId && !reqFrom && ch.to === me)
+      ) {
+        challenges.delete(cid);
+      }
+    }
+    if (typeof broadcastLobby === 'function') broadcastLobby();
+  });
+}
 
 
   socket.on('admin:startTournament', ({ format, tcId, totalRounds }) => {
