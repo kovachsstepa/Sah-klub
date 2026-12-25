@@ -722,13 +722,13 @@
     });
   }
 
-  bindSocketAudio();
+    bindSocketAudio();
   colorizeH2H();
 })();
 (() => {
   const MAX_DRAW_OFFERS = 2;
   let myOffersSent = 0;
-  let lockedUntilOpponentMoves = false;
+  let myTurn = true;
   let audioCtx = null;
 
   function unlockAudio() {
@@ -740,7 +740,7 @@
   }
 
   ['pointerdown', 'touchstart', 'click', 'keydown'].forEach((evt) => {
-    window.addEventListener(evt, unlockAudio, { once: true, passive: true });
+    window.addEventListener(evt, unlockAudio, { passive: true });
   });
 
   function playDrawOfferTone() {
@@ -753,7 +753,7 @@
       osc.type = 'sine';
       osc.frequency.setValueAtTime(587.33, now + offset);
       gain.gain.setValueAtTime(0.001, now + offset);
-      gain.gain.exponentialRampToValueAtTime(0.18, now + offset + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.2, now + offset + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.12);
       osc.connect(gain);
       gain.connect(ctx.destination);
@@ -775,74 +775,87 @@
   function refreshOfferBtn() {
     const offerBtn = findBtn('Ponudi remi');
     if (!offerBtn) return;
-    if (myOffersSent >= MAX_DRAW_OFFERS) {
-      offerBtn.disabled = true;
-      offerBtn.style.display = 'none';
-    } else {
-      offerBtn.disabled = false;
-      offerBtn.style.display = '';
+    const limit = myOffersSent >= MAX_DRAW_OFFERS;
+    offerBtn.disabled = limit;
+    offerBtn.style.display = limit ? 'none' : '';
+  }
+
+  function isChessBoardClick(target) {
+    if (!target || !target.closest) return false;
+    if (target.closest('button, input, textarea, select, a')) return false;
+    if (target.matches && target.matches('img[src*="/"], svg')) return true;
+    const imgInside = target.querySelector && target.querySelector('img');
+    if (imgInside && /([wb][PNBRQK])\.svg/i.test(imgInside.getAttribute('src') || '')) return true;
+    return Boolean(target.closest('#board, .board, .chessboard, #chessboard, [data-square], .square'));
+  }
+
+  function extractTurn(payload) {
+    if (!payload || typeof payload !== 'object') return null;
+    if (payload.turn === 'w' || payload.turn === 'b') return payload.turn;
+    if (typeof payload.fen === 'string') {
+      const parts = payload.fen.split(' ');
+      if (parts[1] === 'w' || parts[1] === 'b') return parts[1];
     }
+    return null;
   }
 
-  function isBoardTarget(el) {
-    if (!el || !el.closest) return false;
-    return Boolean(el.closest('#board, .board, [data-square], .square'));
+  function extractMyColor(payload) {
+    if (!payload || typeof payload !== 'object') return null;
+    if (payload.myColor === 'w' || payload.myColor === 'b') return payload.myColor;
+    if (payload.color === 'w' || payload.color === 'b') return payload.color;
+    return null;
   }
 
-  // Blokira pomeranje figura na tabli dok protivnik ne odigra svoj potez
   ['pointerdown', 'touchstart', 'mousedown', 'click'].forEach((evt) => {
     document.addEventListener(evt, (e) => {
-      if (!lockedUntilOpponentMoves) return;
-      if (isBoardTarget(e.target)) {
+      if (myTurn) return;
+      if (isChessBoardClick(e.target)) {
         e.stopImmediatePropagation();
         e.preventDefault();
       }
     }, true);
   });
 
-  // Praćenje klika na "Ponudi remi" (maksimalno 2 puta po partiji)
   document.addEventListener('click', (e) => {
     const btn = e.target && e.target.closest ? e.target.closest('button') : null;
-    if (!btn) return;
-    const text = btn.textContent.trim();
-    if (text === 'Ponudi remi') {
-      if (myOffersSent >= MAX_DRAW_OFFERS) {
-        e.stopImmediatePropagation();
-        e.preventDefault();
-        refreshOfferBtn();
-        return;
-      }
-      myOffersSent += 1;
+    if (!btn || btn.textContent.trim() !== 'Ponudi remi') return;
+    if (myOffersSent >= MAX_DRAW_OFFERS) {
+      e.stopImmediatePropagation();
+      e.preventDefault();
       refreshOfferBtn();
+      return;
     }
+    myOffersSent += 1;
+    refreshOfferBtn();
   }, true);
 
-  // Povezivanje sa postojećim Socket.IO objektom (window.socket ili globalni socket)
   const attachTimer = setInterval(() => {
     const s = window.socket || (typeof socket !== 'undefined' ? socket : null);
-    if (!s || typeof s.on !== 'function' || s.__clubFixesAttached) return;
-    s.__clubFixesAttached = true;
+    if (!s || typeof s.on !== 'function' || s.__clubFixesV3) return;
+    s.__clubFixesV3 = true;
     clearInterval(attachTimer);
 
     const origEmit = s.emit.bind(s);
     s.emit = function (event, ...args) {
       if (event === 'game:move') {
-        lockedUntilOpponentMoves = true;
+        myTurn = false;
         hideAcceptDraw();
       } else if (event === 'challenge:accept' || event === 'admin:startTournament' || event === 'admin:nextRound') {
         myOffersSent = 0;
-        lockedUntilOpponentMoves = false;
+        myTurn = true;
         refreshOfferBtn();
         hideAcceptDraw();
       }
       return origEmit(event, ...args);
     };
 
-    s.on('game:drawOffered', () => {
+    const onIncomingDraw = () => {
       playDrawOfferTone();
       const acceptBtn = findBtn('Prihvati remi');
       if (acceptBtn) acceptBtn.style.display = '';
-    });
+    };
+    s.on('game:drawOfferedTone', onIncomingDraw);
+    s.on('game:drawOffered', onIncomingDraw);
 
     s.on('game:drawOfferCleared', hideAcceptDraw);
     s.on('game:drawLimitReached', () => {
@@ -850,18 +863,29 @@
       refreshOfferBtn();
     });
 
-    ['game:state', 'game:move', 'game:over', 'game:finish', 'game:ended', 'game:aborted', 'challenge:closed'].forEach((evt) => {
-      s.on(evt, () => {
-        lockedUntilOpponentMoves = false;
-        if (evt === 'game:over' || evt === 'game:finish' || evt === 'game:ended' || evt === 'game:aborted' || evt === 'challenge:closed') {
-          myOffersSent = 0;
-          hideAcceptDraw();
-          refreshOfferBtn();
+    ['game:state', 'game:start', 'game:started', 'game:move'].forEach((evt) => {
+      s.on(evt, (payload) => {
+        const turn = extractTurn(payload);
+        const color = extractMyColor(payload) || (typeof window.myColor === 'string' ? window.myColor : null);
+        if (turn && color) {
+          myTurn = turn === color;
+        } else if (evt === 'game:move') {
+          myTurn = true;
         }
       });
     });
-  }, 250);
+
+    ['game:over', 'game:finish', 'game:ended', 'game:aborted', 'challenge:closed'].forEach((evt) => {
+      s.on(evt, () => {
+        myTurn = true;
+        myOffersSent = 0;
+        hideAcceptDraw();
+        refreshOfferBtn();
+      });
+    });
+  }, 200);
 })();
+
 
 </script>
 
