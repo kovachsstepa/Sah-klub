@@ -981,6 +981,53 @@
   scanAll();
 })();
 </script>
+  <script>
+(function loadLichessCburnettPieces() {
+  const host = 'raw' + '.github' + 'usercontent.com';
+  const base = 'https://' + host + '/lichess-org/lila/master/public/piece/cburnett/';
+  const byGlyph = {
+    '♙': 'wP.svg', '♘': 'wN.svg', '♗': 'wB.svg', '♖': 'wR.svg', '♕': 'wQ.svg', '♔': 'wK.svg',
+    '♟': 'bP.svg', '♞': 'bN.svg', '♝': 'bB.svg', '♜': 'bR.svg', '♛': 'bQ.svg', '♚': 'bK.svg'
+  };
+  const byLetter = {
+    P: 'wP.svg', N: 'wN.svg', B: 'wB.svg', R: 'wR.svg', Q: 'wQ.svg', K: 'wK.svg',
+    p: 'bP.svg', n: 'bN.svg', b: 'bB.svg', r: 'bR.svg', q: 'bQ.svg', k: 'bK.svg'
+  };
+
+  function fileFor(el) {
+    const existing = el.querySelector('img');
+    const txt = (el.textContent || (existing && existing.alt) || el.getAttribute('data-piece') || '').trim();
+    return byGlyph[txt] || byLetter[txt] || '';
+  }
+
+  function applyPiece(el) {
+    const file = fileFor(el);
+    if (!file) return;
+    const url = base + file;
+    const cur = el.querySelector('img');
+    if (cur && cur.src === url && !el.querySelector('svg')) return;
+    const img = document.createElement('img');
+    img.src = url;
+    img.alt = (el.textContent || (cur && cur.alt) || '').trim();
+    img.draggable = false;
+    img.style.width = '90%';
+    img.style.height = '90%';
+    img.style.objectFit = 'contain';
+    img.style.display = 'block';
+    img.style.pointerEvents = 'none';
+    el.textContent = '';
+    el.appendChild(img);
+  }
+
+  function refresh() {
+    document.querySelectorAll('.piece, .ghost-piece, #lobbyPreviewBoardWrap .sq').forEach(applyPiece);
+  }
+
+  new MutationObserver(refresh).observe(document.body, { childList: true, subtree: true });
+  setInterval(refresh, 300);
+  refresh();
+})();
+</script>
 
 </body>
 </html>
