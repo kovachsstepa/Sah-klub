@@ -982,53 +982,116 @@
   scanAll();
 })();
 </script>
-  <script>
-(function loadLichessCburnettPieces() {
-  const host = 'raw' + '.github' + 'usercontent.com';
-  const base = 'https://' + host + '/lichess-org/lila/master/public/piece/cburnett/';
-  const byGlyph = {
-    '♙': 'wP.svg', '♘': 'wN.svg', '♗': 'wB.svg', '♖': 'wR.svg', '♕': 'wQ.svg', '♔': 'wK.svg',
-    '♟': 'bP.svg', '♞': 'bN.svg', '♝': 'bB.svg', '♜': 'bR.svg', '♛': 'bQ.svg', '♚': 'bK.svg'
-  };
-  const byLetter = {
+<script>
+(function applyLichessPieces() {
+  const BASE = 'https://' + 'lichess1.org' + '/assets/piece/cburnett/';
+  const FILE = {
     P: 'wP.svg', N: 'wN.svg', B: 'wB.svg', R: 'wR.svg', Q: 'wQ.svg', K: 'wK.svg',
     p: 'bP.svg', n: 'bN.svg', b: 'bB.svg', r: 'bR.svg', q: 'bQ.svg', k: 'bK.svg'
   };
+  const FILES = 'abcdefgh'.split('');
+  const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
+  let watchFen = '';
+  let dragUrl = '';
 
-  function fileFor(el) {
-    const existing = el.querySelector('img');
-    const txt = (el.textContent || (existing && existing.alt) || el.getAttribute('data-piece') || '').trim();
-    return byGlyph[txt] || byLetter[txt] || '';
+  function fenMap(fen) {
+    const rows = String(fen || '').split(' ').at(0).split('/');
+    const out = {};
+    for (let r = 0; r < 8; r++) {
+      let c = 0;
+      const line = rows.at(r) || '';
+      for (let i = 0; i < line.length; i++) {
+        const ch = line.charAt(i);
+        if (ch >= '1' && ch <= '8') c += Number(ch);
+        else {
+          out[FILES.at(c) + (8 - r)] = ch;
+          c += 1;
+        }
+      }
+    }
+    return out;
   }
 
-  function applyPiece(el) {
-    const file = fileFor(el);
-    if (!file) return;
-    const url = base + file;
-    const cur = el.querySelector('img');
-    if (cur && cur.src === url && !el.querySelector('svg')) return;
+  function setImg(el, fileName) {
+    const src = BASE + fileName;
+    const old = el.querySelector('img');
+    if (old && old.getAttribute('src') === src && !el.querySelector('svg')) return;
+    el.innerHTML = '';
     const img = document.createElement('img');
-    img.src = url;
-    img.alt = (el.textContent || (cur && cur.alt) || '').trim();
+    img.src = src;
+    img.alt = '';
     img.draggable = false;
-    img.style.width = '90%';
-    img.style.height = '90%';
+    img.style.width = '92%';
+    img.style.height = '92%';
     img.style.objectFit = 'contain';
     img.style.display = 'block';
+    img.style.margin = 'auto';
     img.style.pointerEvents = 'none';
-    el.textContent = '';
     el.appendChild(img);
   }
 
-  function refresh() {
-    document.querySelectorAll('.piece, .ghost-piece, #lobbyPreviewBoardWrap .sq').forEach(applyPiece);
+  function paintPreview() {
+    const cells = document.querySelectorAll('#lobbyPreviewBoardWrap .sq');
+    if (cells.length !== 64) return;
+    const map = fenMap(START_FEN);
+    for (let i = 0; i < 64; i++) {
+      const sq = FILES.at(i % 8) + (8 - Math.floor(i / 8));
+      const ch = map[sq];
+      if (ch && FILE[ch]) setImg(cells.item(i), FILE[ch]);
+      else if (cells.item(i).firstChild) cells.item(i).innerHTML = '';
+    }
   }
 
-  new MutationObserver(refresh).observe(document.body, { childList: true, subtree: true });
-  setInterval(refresh, 300);
-  refresh();
+  function paintBoard(boardId, fen) {
+    if (!fen) return;
+    const board = document.getElementById(boardId);
+    if (!board) return;
+    const map = fenMap(fen);
+    board.querySelectorAll('.sq').forEach(function (cell) {
+      const holder = cell.querySelector('.piece');
+      if (!holder) return;
+      const ch = map[cell.getAttribute('data-square')];
+      if (ch && FILE[ch]) setImg(holder, FILE[ch]);
+    });
+  }
+
+  document.addEventListener('pointerdown', function (e) {
+    const cell = e.target && e.target.closest ? e.target.closest('#playBoard .sq') : null;
+    const img = cell ? cell.querySelector('img') : null;
+    dragUrl = img ? img.getAttribute('src') : '';
+  }, true);
+
+  function tick() {
+    paintPreview();
+    if (typeof currentGame !== 'undefined' && currentGame && currentGame.fen) {
+      paintBoard('playBoard', currentGame.fen);
+    }
+    if (watchFen) paintBoard('watchBoard', watchFen);
+    if (dragUrl) {
+      document.querySelectorAll('.ghost-piece').forEach(function (g) {
+        const cur = g.querySelector('img');
+        if (cur && cur.getAttribute('src') === dragUrl && !g.querySelector('svg')) return;
+        g.innerHTML = '<img src="' + dragUrl + '" style="width:100%;height:100%;object-fit:contain;display:block;">';
+      });
+    }
+  }
+
+  function hookSocket() {
+    if (typeof socket !== 'undefined' && socket && typeof socket.on === 'function') {
+      socket.on('watch:state', function (g) {
+        if (g && g.fen) watchFen = g.fen;
+      });
+    } else {
+      setTimeout(hookSocket, 250);
+    }
+  }
+
+  hookSocket();
+  setInterval(tick, 150);
+  tick();
 })();
 </script>
+
 
 </body>
 </html>
