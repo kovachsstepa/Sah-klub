@@ -2069,6 +2069,53 @@ document.addEventListener('touchmove', (e) => {
     wasTournamentActive = active;
   });
 
+ <script>
+(function addGoldenKnightIcon() {
+  const size = 192;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(0, 0, size, size);
+
+  ctx.strokeStyle = '#d4af37';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(10, 10, size - 20, size - 20);
+
+  ctx.fillStyle = '#d4af37';
+  ctx.font = 'bold 124px serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('\u265E', size / 2, size / 2 + 8);
+
+  const pngUrl = c.toDataURL('image/png');
+
+  ['icon', 'shortcut icon', 'apple-touch-icon'].forEach(function (rel) {
+    const link = document.createElement('link');
+    link.rel = rel;
+    link.sizes = '192x192';
+    link.href = pngUrl;
+    document.head.appendChild(link);
+  });
+
+  const manifest = {
+    name: 'Šah klub Živojin Brajić Vojvoda Stepa',
+    short_name: 'Šah klub',
+    start_url: '/',
+    display: 'standalone',
+    background_color: '#0f172a',
+    theme_color: '#0f172a',
+    icons: [{ src: pngUrl, sizes: '192x192', type: 'image/png' }]
+  };
+  const mLink = document.createElement('link');
+  mLink.rel = 'manifest';
+  mLink.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest));
+  document.head.appendChild(mLink);
+})();
+</script>
+
   </script>
 </body>
 </html>
