@@ -699,39 +699,39 @@ io.on('connection', (socket) => {
     if (g.white === me) finishGame(g, '0-1', 'Predaja belog');
     else if (g.black === me) finishGame(g, '1-0', 'Predaja crnog');
   });
-
-    socket.on('game:offerDraw', ({ gameId } = {}) => {
+  socket.on('game:offerDraw', ({ gameId } = {}) => {
     const me = socketToUser.get(socket.id);
     const g = games.get(gameId);
     if (!me || !g || g.status !== 'active') return;
     if (me !== g.white && me !== g.black) return;
 
+    const turn = g.chess && typeof g.chess.turn === 'function'
+      ? g.chess.turn()
+      : (typeof g.fen === 'string' ? g.fen.split(' ')[1] : null);
+    const myColor = me === g.white ? 'w' : 'b';
+    if (turn && turn !== myColor) return;
+
     if (!g.drawOfferCount) g.drawOfferCount = {};
     const used = g.drawOfferCount[me] || 0;
-
-    // Najviše 2 ponude remija po igraču u jednoj partiji
     if (used >= 2) {
       socket.emit('game:drawLimitReached', { used: 2, max: 2 });
       return;
     }
 
-    // Ne dozvoli duplu aktivnu ponudu istog igrača
     if (g.drawOfferBy === me) return;
 
     g.drawOfferCount[me] = used + 1;
     g.drawOfferBy = me;
 
-    // Zvuk i ponuda idu ISKLJUČIVO protivniku, nikad pošiljaocu
     const opponentName = me === g.white ? g.black : g.white;
-    for (const u of users.values()) {
-      if (u && u.name === opponentName && u.socketId) {
-        io.to(u.socketId).emit('game:drawOffered', {
-          gameId: g.id,
-          from: me,
-          used: g.drawOfferCount[me],
-          max: 2,
-        });
-      }
+    const opp = users.get(opponentName);
+    if (opp && opp.socketId) {
+      io.to(opp.socketId).emit('game:drawOffered', {
+        gameId: g.id,
+        from: me,
+        used: g.drawOfferCount[me],
+        max: 2,
+      });
     }
 
     socket.emit('game:drawOfferSent', {
@@ -742,11 +742,15 @@ io.on('connection', (socket) => {
   });
 
 
+
   socket.on('game:acceptDraw', ({ gameId }) => {
     const me = socketToUser.get(socket.id);
     const g = games.get(gameId);
     if (!me || !g || g.status !== 'active') return;
     if (g.white !== me && g.black !== me) return;
+        if (!g.drawOfferBy || g.drawOfferBy === me) return;
+    g.drawOfferBy = null;
+
     finishGame(g, '1/2-1/2', 'Remi dogovorom');
   });
 
