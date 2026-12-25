@@ -433,7 +433,9 @@ io.on('connection', (socket) => {
         if (!from || !to || from === to) return;
     const uFrom = users.get(from);
     const uTo = users.get(to);
-    if ((uFrom && uFrom.mustCloseBoard) || (uTo && uTo.mustCloseBoard)) return;
+        if (uFrom) uFrom.mustCloseBoard = false;
+    if (uTo) uTo.mustCloseBoard = false;
+
 
     const id = 'C' + nextId++;
     challenges.set(id, { id, from, to, tcId: getTc(tcId).id });
