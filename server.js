@@ -162,7 +162,7 @@ function broadcastLobby() {
       inGame: Boolean(u.gameId),
       inTournament: Boolean(tournament.players[u.name])
     }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => a.name.localeCompare(b.name, 'sr'));
 
   const openChallenges = Array.from(challenges.values());
   const tSummary = {
@@ -183,11 +183,23 @@ function broadcastLobby() {
       black: g.black
     }));
 
-  io.emit('lobby:update', { online, challenges: openChallenges, tournament: tSummary, activeGames });
+  for (const u of users.values()) {
+    if (u.socketId) {
+      io.to(u.socketId).emit('lobby:update', {
+        online,
+        challenges: openChallenges,
+        tournament: tSummary,
+        activeGames,
+        h2h: getH2HForPlayer(u.name)
+      });
+    }
+  }
   io.emit('lobby:games', activeGames);
 }
 
 function gamePayload(g) {
+  const now = Date.now();
+  const isFirst = (g.plyCount || 0) === 0;
   return {
     id: g.id,
     white: g.white,
@@ -197,9 +209,9 @@ function gamePayload(g) {
     tc: g.tc,
     whiteMs: g.whiteMs,
     blackMs: g.blackMs,
-    lastTick: g.lastTick,
     plyCount: g.plyCount || 0,
-    firstMoveDeadline: g.plyCount === 0 ? g.firstMoveDeadline : null,
+    firstMoveLeftMs: isFirst && g.firstMoveDeadline ? Math.max(0, g.firstMoveDeadline - now) : 0,
+    hasFirstMoveLimit: Boolean(isFirst && !g.tournament && g.firstMoveDeadline),
     tournament: g.tournament,
     status: g.status,
     result: g.result,
@@ -293,14 +305,8 @@ function finishGame(g, result, reason) {
   for (const name of new Array(g.white, g.black)) {
     const u = users.get(name);
     if (!u) continue;
-    const isLoser =
-      !g.tournament &&
-      result !== '0-0' &&
-      ((result === '1-0' && name === g.black) ||
-        (result === '0-1' && name === g.white) ||
-        result === '1/2-1/2');
     u.gameId = null;
-    u.mustCloseBoard = isLoser;
+    u.mustCloseBoard = false;
     if (u.socketId) io.to(u.socketId).emit('game:state', gamePayload(g));
     emitH2HSync(name);
   }
@@ -345,7 +351,3 @@ function buildRoundRobin(names) {
   const rounds = new Array();
   const n = list.length;
   for (let r = 0; r < n - 1; r++) {
-    const pairs = new Array();
-    for (let i = 0; i < n / 2; i++) {
-      const a = list.at(i);
-      const b = list.at(n - 1 - i);
