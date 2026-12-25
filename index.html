@@ -1223,6 +1223,49 @@
   }, 200);
 })();
 </script>
+<script>
+(function stopPieceFlickerForever() {
+  const dir = '//raw.' + 'githubusercontent' + '.com/lichess-org/lila/master/public/piece/cburnett/';
+
+  function cleanSrc(val) {
+    const s = String(val || '');
+    const m = s.match(/(w|b)(P|N|B|R|Q|K)\.svg/i);
+    if (!m) return s;
+    return dir + m[1].toLowerCase() + m[2].toUpperCase() + '.svg';
+  }
+
+  const origSetAttr = Element.prototype.setAttribute;
+  Element.prototype.setAttribute = function (name, value) {
+    if (this.tagName === 'IMG' && String(name).toLowerCase() === 'src') {
+      const fixed = cleanSrc(value);
+      if (this.getAttribute('src') === fixed) return;
+      return origSetAttr.call(this, name, fixed);
+    }
+    return origSetAttr.call(this, name, value);
+  };
+
+  const srcDesc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+  if (srcDesc && srcDesc.set && srcDesc.get) {
+    Object.defineProperty(HTMLImageElement.prototype, 'src', {
+      configurable: true,
+      get: function () {
+        return srcDesc.get.call(this);
+      },
+      set: function (val) {
+        const fixed = cleanSrc(val);
+        if (origSetAttr && this.getAttribute('src') === fixed) return;
+        origSetAttr.call(this, 'src', fixed);
+      }
+    });
+  }
+
+  document.querySelectorAll('img').forEach(function (img) {
+    const cur = img.getAttribute('src') || '';
+    const fixed = cleanSrc(cur);
+    if (fixed && fixed !== cur) origSetAttr.call(img, 'src', fixed);
+  });
+})();
+</script>
 
 </body>
 </html>
