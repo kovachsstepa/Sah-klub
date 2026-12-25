@@ -223,20 +223,17 @@
     function bindSquare(cell, sq) {
       cell.addEventListener('pointerdown', (e) => {
         if (!currentGame || currentGame.status !== 'active') return;
-              const turn = currentGame.turn;
-      const myCol = currentGame.white === normName ? 'w' : (currentGame.black === normName ? 'b' : null);
-      if (!myCol || turn !== myCol) return;
+                    const pc = cell.querySelector('.piece');
+      const img = pc && pc.querySelector('img');
+      const sx = e.clientX, sy = e.clientY;
+      let drag = false, ghost = null;
+      const onMove = (ev) => {
+        if (!img) return;
+        if (!drag && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 5) {
+          drag = true;
+          pc.style.visibility = 'hidden';
+          ghost = document.createElement('div');
 
-        const pc = cell.querySelector('.piece');
-        const img = pc && pc.querySelector('img');
-        const sx = e.clientX, sy = e.clientY;
-        let drag = false, ghost = null;
-        const onMove = (ev) => {
-          if (!img) return;
-          if (!drag && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 8) {
-            drag = true;
-            pc.style.visibility = 'hidden';
-            ghost = document.createElement('div');
             ghost.className = 'ghost-piece';
             ghost.appendChild(img.cloneNode());
             document.body.appendChild(ghost);
