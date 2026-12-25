@@ -15,6 +15,7 @@
       text-align: center;
     }
     h1, h2, h3, h4 { margin: 8px 0; color: #f8fafc; }
+    .ver { font-size: 11px; color: #d4af37; margin-left: 6px; font-weight: 400; }
     .card {
       max-width: 520px;
       margin: 12px auto;
@@ -33,14 +34,14 @@
       color: #f8fafc;
     }
     button { cursor: pointer; background: #1d4ed8; border: none; font-weight: 600; }
-    button.danger { background: #dc2626; }
-    button.secondary { background: #475569; }
+    button.danger { background: #dc2626; color: #fff; }
+    button.secondary { background: #475569; color: #fff; }
     .row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 6px 0;
+      padding: 8px 0;
       border-bottom: 1px solid #1e293b;
       flex-wrap: nowrap;
     }
@@ -151,7 +152,7 @@
   </style>
 </head>
 <body>
-  <h1 id="clubMainTitle">Šah klub Živojin Brajić Vojvoda Stepa</h1>
+  <h1 id="clubMainTitle">Šah klub Živojin Brajić Vojvoda Stepa <span class="ver">v8</span></h1>
   <div id="lastGameOutcomeBar"></div>
 
   <div id="loginCard" class="card">
@@ -189,7 +190,8 @@
 
     <div id="gameCard" class="card" style="display:none;">
       <div id="gameHeader" style="font-weight:700;"></div>
-      <div id="firstMoveNotice" style="color:#d4af37;font-size:13px;min-height:18px;"></div>
+      <div id="firstMoveNotice" style="color:#d4af37;font-size:14px;font-weight:600;margin:6px 0;min-height:20px;"></div>
+      <button id="abortGameBtn" type="button" class="danger" style="width:100%;margin:4px 0 8px;display:none;">Prekini partiju (pre prvog poteza)</button>
       <div class="clocks">
         <span id="whiteClock">Beli: 05:00</span>
         <span id="blackClock">Crni: 05:00</span>
@@ -197,7 +199,6 @@
       <div id="playBoard" class="board"></div>
       <div id="gameStatus" style="font-size:14px;margin-top:4px;"></div>
       <div class="controls">
-        <button id="abortGameBtn" type="button" class="danger">Prekini partiju</button>
         <button id="resignBtn" type="button" class="danger">Predaj partiju</button>
         <button id="offerDrawBtn" type="button" class="secondary">Ponudi remi</button>
         <button id="acceptDrawBtn" type="button" style="display:none;">Prihvati remi</button>
@@ -261,19 +262,17 @@
     let isAdmin = false;
     let currentGame = null;
     let renderedFen = '';
-    let stateReceivedPerf = 0;
     let lastPlyToken = '';
-    let shownWhiteSec = null;
-    let shownBlackSec = null;
-    let shownFirstSec = null;
-    let firstMoveBaseMs = 40000;
+    let whiteWholeSec = 0;
+    let blackWholeSec = 0;
+    let firstMoveWholeSec = 40;
     let watchGameId = null;
     let selectedSq = null;
     let prevOnlineCount = 0;
     let audioUnlocked = false;
     let h2hMap = {};
     let lastLobbyPayload = null;
-    let uiTimer = null;
+    let secTimer = null;
 
     function getClubDeviceId() {
       let id = localStorage.getItem('sahKlubDeviceId');
@@ -310,13 +309,579 @@
       } catch (_) {}
     }
 
-    document.addEventListener('pointerdown', () => { audioUnlocked = true; }, { once: true });
+    document.addEventListener('pointerdown', function () { audioUnlocked = true; }, { once: true });
 
     function parseFenBoard(fen) {
       const placement = String(fen || '').split(' ').at(0) || '';
       const rows = placement.split('/');
-      const map = {};
+        const map = {};
       for (let r = 0; r < 8; r++) {
         let c = 0;
         for (const ch of rows.at(r) || '') {
           if (/\d/.test(ch)) c += Number(ch);
+          else {
+            map[FILES.at(c) + (8 - r)] = ch;
+            c += 1;
+          }
+        }
+      }
+      return map;
+    }
+
+    function buildPreviewBoard() {
+      const wrap = document.getElementById('lobbyPreviewBoardWrap');
+      wrap.innerHTML = '';
+      const map = parseFenBoard('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR');
+      for (const r of RANKS_DESC) {
+        for (let f = 0; f < 8; f++) {
+          const sq = FILES.at(f) + r;
+          const div = document.createElement('div');
+          div.className = 'sq ' + ((r + f) % 2 === 0 ? 'light' : 'dark');
+          div.style.fontSize = '18px';
+          if (map[sq]) div.textContent = GLYPHS[map[sq]];
+          wrap.appendChild(div);
+        }
+      }
+    }
+    buildPreviewBoard();
+
+    function formatSec(totalSec) {
+      const sec = Math.max(0, Math.floor(Number(totalSec) || 0));
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    }
+
+    function returnToLobby() {
+      selectedSq = null;
+      if (secTimer) {
+        clearInterval(secTimer);
+        secTimer = null;
+      }
+      document.getElementById('gameCard').style.display = 'none';
+      document.getElementById('abortGameBtn').style.display = 'none';
+      document.getElementById('watchBoardWrap').style.display = 'none';
+      document.getElementById('lobbyPreviewBoardWrap').style.display = 'grid';
+      if (watchGameId) {
+        socket.emit('game:unwatch', { gameId: watchGameId });
+        watchGameId = null;
+      }
+    }
+
+    function moveDomPiece(fromSq, toSq) {
+      const board = document.getElementById('playBoard');
+      const fromEl = board.querySelector('[data-square="' + fromSq + '"]');
+      const toEl = board.querySelector('[data-square="' + toSq + '"]');
+      if (!fromEl || !toEl || fromEl === toEl) return;
+      const piece = fromEl.querySelector('.piece');
+      if (piece) {
+        toEl.querySelectorAll('.piece').forEach(function (n) { n.remove(); });
+        piece.style.visibility = 'visible';
+        toEl.appendChild(piece);
+      }
+      const rookCastles = {
+        'e1->g1': new Array('h1', 'f1'),
+        'e1->c1': new Array('a1', 'd1'),
+        'e8->g8': new Array('h8', 'f8'),
+        'e8->c8': new Array('a8', 'd8')
+      };
+      const rookPair = rookCastles[fromSq + '->' + toSq];
+      if (rookPair) {
+        const rf = board.querySelector('[data-square="' + rookPair.at(0) + '"]');
+        const rt = board.querySelector('[data-square="' + rookPair.at(1) + '"]');
+        const rook = rf && rf.querySelector('.piece');
+        if (rook && rt) {
+          rt.querySelectorAll('.piece').forEach(function (n) { n.remove(); });
+          rt.appendChild(rook);
+        }
+      }
+    }
+
+    function sendMove(fromSq, toSq) {
+      if (!currentGame || currentGame.status !== 'active' || fromSq === toSq) return;
+      moveDomPiece(fromSq, toSq);
+      selectedSq = null;
+      socket.emit('game:move', { gameId: currentGame.id, from: fromSq, to: toSq, promotion: 'q' });
+    }
+
+    function renderBoard(containerId, fen, flipped, interactive) {
+      const wrap = document.getElementById(containerId);
+      wrap.innerHTML = '';
+      const map = parseFenBoard(fen);
+      const ranks = flipped ? RANKS_ASC : RANKS_DESC;
+      const files = flipped ? FILES.slice().reverse() : FILES;
+
+      for (const r of ranks) {
+        for (const f of files) {
+          const sq = f + r;
+          const cell = document.createElement('div');
+          cell.className = 'sq ' + ((r + FILES.indexOf(f)) % 2 === 0 ? 'light' : 'dark');
+          if (selectedSq === sq && interactive) cell.classList.add('sel');
+          cell.dataset.square = sq;
+          if (map[sq]) {
+            const span = document.createElement('span');
+            span.className = 'piece';
+            span.textContent = GLYPHS[map[sq]];
+            cell.appendChild(span);
+          }
+          if (interactive) {
+            attachDragAndTap(cell, sq);
+          }
+          wrap.appendChild(cell);
+        }
+      }
+      if (containerId === 'playBoard') {
+        renderedFen = fen;
+      }
+    }
+
+    function attachDragAndTap(cell, sq) {
+      cell.addEventListener('pointerdown', function (e) {
+        if (!currentGame || currentGame.status !== 'active') return;
+        const piece = cell.querySelector('.piece');
+        const startX = e.clientX;
+        const startY = e.clientY;
+        let dragging = false;
+        let ghost = null;
+
+        const onMove = function (ev) {
+          if (!piece) return;
+          if (!dragging && Math.hypot(ev.clientX - startX, ev.clientY - startY) > 8) {
+            dragging = true;
+            piece.style.visibility = 'hidden';
+            ghost = document.createElement('div');
+            ghost.className = 'ghost-piece';
+            ghost.textContent = piece.textContent;
+            document.body.appendChild(ghost);
+          }
+          if (ghost) {
+            ghost.style.left = ev.clientX + 'px';
+            ghost.style.top = ev.clientY + 'px';
+          }
+        };
+
+        const onUp = function (ev) {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          if (ghost) ghost.remove();
+
+          if (dragging) {
+            const target = document.elementFromPoint(ev.clientX, ev.clientY);
+            const targetCell = target && target.closest ? target.closest('#playBoard .sq') : null;
+            const toSq = targetCell ? targetCell.dataset.square : null;
+            if (toSq && toSq !== sq) {
+              sendMove(sq, toSq);
+            } else if (piece) {
+              piece.style.visibility = 'visible';
+            }
+          } else {
+            if (selectedSq && selectedSq !== sq) {
+              sendMove(selectedSq, sq);
+            } else if (piece) {
+              selectedSq = selectedSq === sq ? null : sq;
+              renderBoard('playBoard', currentGame.fen, currentGame.black === myName, true);
+            }
+          }
+        };
+
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+      });
+    }
+
+    function paintClocks() {
+      if (!currentGame || currentGame.status !== 'active') return;
+      const ply = Number(currentGame.plyCount || 0);
+      const notice = document.getElementById('firstMoveNotice');
+      const abortBtn = document.getElementById('abortGameBtn');
+      const whiteEl = document.getElementById('whiteClock');
+      const blackEl = document.getElementById('blackClock');
+
+      abortBtn.style.display = ply === 0 ? 'block' : 'none';
+
+      if (currentGame.tc && currentGame.tc.min === 0) {
+        whiteEl.textContent = 'Beli: bez sata';
+        blackEl.textContent = 'Crni: bez sata';
+        notice.textContent = '';
+        return;
+      }
+
+      whiteEl.textContent = 'Beli: ' + formatSec(whiteWholeSec);
+      blackEl.textContent = 'Crni: ' + formatSec(blackWholeSec);
+
+      if (ply === 0 && currentGame.hasFirstMoveLimit) {
+        notice.textContent = 'Prvi potez belog: ' + firstMoveWholeSec + ' s';
+      } else {
+        notice.textContent = '';
+      }
+    }
+
+    function stepOneSecond() {
+      if (!currentGame || currentGame.status !== 'active') return;
+      const ply = Number(currentGame.plyCount || 0);
+      if (ply === 0) {
+        if (currentGame.hasFirstMoveLimit && firstMoveWholeSec > 0) {
+          firstMoveWholeSec -= 1;
+        }
+      } else if (currentGame.tc && currentGame.tc.min > 0) {
+        if (currentGame.turn === 'w' && whiteWholeSec > 0) whiteWholeSec -= 1;
+        if (currentGame.turn === 'b' && blackWholeSec > 0) blackWholeSec -= 1;
+      }
+      paintClocks();
+    }
+
+    function renderLobby(payload) {
+      if (!payload) return;
+      lastLobbyPayload = payload;
+      const online = Array.isArray(payload.online) ? payload.online : new Array();
+      const challenges = Array.isArray(payload.challenges) ? payload.challenges : new Array();
+      const activeGames = Array.isArray(payload.activeGames) ? payload.activeGames : new Array();
+      const tournament = payload.tournament || null;
+      if (payload.h2h && typeof payload.h2h === 'object') {
+        h2hMap = payload.h2h;
+      }
+
+      document.getElementById('onlinePlayersHeader').textContent = 'Prijavljeni igrači (' + online.length + ')';
+      if (online.length > prevOnlineCount && prevOnlineCount > 0) playJoinSound();
+      prevOnlineCount = online.length;
+
+      const chWrap = document.getElementById('challengesWrap');
+      chWrap.innerHTML = '';
+      const latestIncoming = new Map();
+      const latestOutgoing = new Map();
+      for (const ch of challenges) {
+        if (ch.to === myName) latestIncoming.set(ch.from, ch);
+        if (ch.from === myName) latestOutgoing.set(ch.to, ch);
+      }
+
+      for (const ch of latestIncoming.values()) {
+        const row = document.createElement('div');
+        row.className = 'row';
+        const label = document.createElement('span');
+        label.textContent = 'Izazov: ' + ch.from + ' (' + ch.tcId + ')';
+        const btns = document.createElement('div');
+        btns.style.display = 'flex';
+        btns.style.gap = '6px';
+        const acc = document.createElement('button');
+        acc.type = 'button';
+        acc.textContent = 'Prihvati';
+        acc.onclick = function () { socket.emit('challenge:accept', { id: ch.id }); };
+        const dec = document.createElement('button');
+        dec.type = 'button';
+        dec.className = 'danger';
+        dec.textContent = 'Odbij';
+        dec.onclick = function () {
+          socket.emit('challenge:decline', { id: ch.id, from: ch.from });
+          returnToLobby();
+        };
+        btns.append(acc, dec);
+        row.append(label, btns);
+        chWrap.appendChild(row);
+      }
+            for (const ch of latestOutgoing.values()) {
+        const row = document.createElement('div');
+        row.className = 'row';
+        const label = document.createElement('span');
+        label.textContent = 'Poslat izazov: ' + ch.to + ' (' + ch.tcId + ')';
+        const dec = document.createElement('button');
+        dec.type = 'button';
+        dec.className = 'danger';
+        dec.textContent = 'Odbij';
+        dec.onclick = function () {
+          socket.emit('challenge:decline', { id: ch.id, from: ch.to });
+          returnToLobby();
+        };
+        row.append(label, dec);
+        chWrap.appendChild(row);
+      }
+
+      const list = document.getElementById('onlineList');
+      list.innerHTML = '';
+      for (const u of online) {
+        const row = document.createElement('div');
+        row.className = 'row';
+        const nameEl = document.createElement('span');
+        nameEl.className = 'player-name';
+        nameEl.textContent = u.name;
+        const right = document.createElement('div');
+        right.style.display = 'flex';
+        right.style.alignItems = 'center';
+        right.style.gap = '6px';
+
+        const stat = h2hMap[normalizeName(u.name)];
+        if (stat && u.name !== myName) {
+          const badge = document.createElement('span');
+          badge.className = 'h2h-badges';
+          badge.textContent = stat.wins + '-' + stat.draws + '-' + stat.losses;
+          right.appendChild(badge);
+        }
+        if (u.name !== myName && !u.inGame) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = 'Izazovi';
+          btn.onclick = function () {
+            socket.emit('challenge:send', {
+              to: u.name,
+              tcId: document.getElementById('tcSelect').value
+            });
+          };
+          right.appendChild(btn);
+        }
+        row.append(nameEl, right);
+        list.appendChild(row);
+      }
+
+      const liveWrap = document.getElementById('liveGamesWrap');
+      liveWrap.innerHTML = '';
+      for (const g of activeGames) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'secondary';
+        btn.style.margin = '4px 4px 0 0';
+        btn.textContent = 'Gledaj: ' + g.white + ' – ' + g.black;
+        btn.onclick = function () {
+          watchGameId = g.id;
+          document.getElementById('lobbyPreviewBoardWrap').style.display = 'none';
+          document.getElementById('watchBoardWrap').style.display = 'block';
+          document.getElementById('watchTitle').textContent = g.white + ' – ' + g.black;
+          socket.emit('game:watch', { gameId: g.id });
+        };
+        liveWrap.appendChild(btn);
+      }
+
+      const tInfo = document.getElementById('tournamentInfo');
+      if (tournament && tournament.active) {
+        tInfo.textContent = 'Kolo ' + tournament.round + '/' + tournament.totalRounds + ' (' + tournament.format + ')';
+      } else {
+        tInfo.textContent = 'Nema aktivnog turnira.';
+      }
+    }
+
+    function doLogin(nameRaw, pass) {
+      const clean = normalizeName(nameRaw);
+      const notice = document.getElementById('duplicateNameNotice');
+      if (clean.split(' ').length < 2) {
+        notice.textContent = 'upišite svoje ime i prezime malim slovima';
+        return;
+      }
+      notice.textContent = '';
+      document.getElementById('nameInput').value = clean;
+      socket.emit('auth:login', { name: clean, password: pass, deviceId: getClubDeviceId() });
+    }
+
+    document.getElementById('loginBtn').addEventListener('click', function () {
+      doLogin(document.getElementById('nameInput').value, document.getElementById('passInput').value);
+    });
+
+    document.getElementById('autoDisconnectBtn').addEventListener('click', function () {
+      localStorage.removeItem('sahKlubAutoLogin');
+      location.reload();
+    });
+
+    socket.on('connect', function () {
+      try {
+        const saved = JSON.parse(localStorage.getItem('sahKlubAutoLogin') || 'null');
+        if (saved && saved.name && saved.password) {
+          socket.emit('auth:login', {
+            name: saved.name,
+            password: saved.password,
+            deviceId: getClubDeviceId()
+          });
+        }
+      } catch (_) {}
+    });
+
+    socket.on('auth:error', function (msg) {
+      document.getElementById('duplicateNameNotice').textContent = msg;
+    });
+
+    socket.on('auth:ok', function (data) {
+      myName = data.name;
+      isAdmin = Boolean(data.isAdmin);
+      const pass = document.getElementById('passInput').value;
+      if (pass) {
+        localStorage.setItem('sahKlubAutoLogin', JSON.stringify({ name: data.name, password: pass }));
+      }
+      document.getElementById('duplicateNameNotice').textContent = '';
+      document.getElementById('loginCard').style.display = 'none';
+      document.getElementById('appWrap').style.display = 'block';
+      document.getElementById('autoDisconnectBtn').style.display = 'inline-block';
+      document.getElementById('adminCard').style.display = isAdmin ? 'block' : 'none';
+    });
+
+    socket.on('h2h:sync', function (serverMap) {
+      if (!serverMap || typeof serverMap !== 'object') return;
+      h2hMap = serverMap;
+      if (lastLobbyPayload) {
+        renderLobby(Object.assign({}, lastLobbyPayload, { h2h: serverMap }));
+      }
+    });
+
+    socket.on('challenge:closed', function () {
+      returnToLobby();
+    });
+
+    socket.on('lobby:update', renderLobby);
+
+    socket.on('game:state', function (g) {
+      const ply = Number(g.plyCount || 0);
+      const token = g.id + ':' + ply + ':' + g.status;
+      if (token !== lastPlyToken) {
+        lastPlyToken = token;
+        whiteWholeSec = Math.max(0, Math.round((Number(g.whiteMs) || 0) / 1000));
+        blackWholeSec = Math.max(0, Math.round((Number(g.blackMs) || 0) / 1000));
+        firstMoveWholeSec = Math.max(0, Math.min(40, Math.round((Number(g.firstMoveLeftMs) || 0) / 1000)));
+      }
+      currentGame = g;
+      document.getElementById('gameCard').style.display = 'block';
+      document.getElementById('lobbyPreviewBoardWrap').style.display = 'none';
+      document.getElementById('gameHeader').textContent = g.white + ' (B) – ' + g.black + ' (C)';
+      document.getElementById('acceptDrawBtn').style.display = 'none';
+
+      if (renderedFen !== g.fen || g.status !== 'active') {
+        renderBoard('playBoard', g.fen, g.black === myName, g.status === 'active');
+      }
+      paintClocks();
+
+      if (secTimer) {
+        clearInterval(secTimer);
+        secTimer = null;
+      }
+      if (g.status === 'active') {
+        document.getElementById('gameStatus').textContent = '';
+        secTimer = setInterval(stepOneSecond, 1000);
+      } else {
+        document.getElementById('abortGameBtn').style.display = 'none';
+        document.getElementById('firstMoveNotice').textContent = '';
+        document.getElementById('gameStatus').textContent = g.result + ' — ' + (g.reason || '');
+        const bar = document.getElementById('lastGameOutcomeBar');
+        bar.style.display = 'block';
+        if (g.result === '0-0') {
+          bar.style.background = '#64748b';
+          bar.textContent = g.reason || 'Partija prekinuta (0-0)';
+          returnToLobby();
+        } else if (g.result === '1/2-1/2') {
+          bar.style.background = '#64748b';
+          bar.textContent = 'Remi: ' + g.white + ' – ' + g.black;
+        } else {
+          const won = (g.result === '1-0' && g.white === myName) || (g.result === '0-1' && g.black === myName);
+          bar.style.background = won ? '#1d4ed8' : '#dc2626';
+          bar.textContent = (won ? 'Pobeda' : 'Poraz') + ': ' + g.result;
+        }
+      }
+    });
+
+    socket.on('game:drawOffered', function () {
+      document.getElementById('acceptDrawBtn').style.display = '';
+    });
+
+    socket.on('watch:state', function (g) {
+      if (g && g.id === watchGameId) {
+        renderBoard('watchBoard', g.fen, false, false);
+      }
+    });
+
+    document.getElementById('stopWatchBtn').onclick = returnToLobby;
+    document.getElementById('abortGameBtn').onclick = function () {
+      if (currentGame && Number(currentGame.plyCount || 0) === 0) {
+        socket.emit('game:abort', { gameId: currentGame.id });
+      }
+    };
+    document.getElementById('resignBtn').onclick = function () {
+      if (currentGame) socket.emit('game:resign', { gameId: currentGame.id });
+    };
+    document.getElementById('offerDrawBtn').onclick = function () {
+      if (currentGame) socket.emit('game:offerDraw', { gameId: currentGame.id });
+    };
+    document.getElementById('acceptDrawBtn').onclick = function () {
+      if (currentGame) socket.emit('game:acceptDraw', { gameId: currentGame.id });
+    };
+    document.getElementById('closeBoardBtn').onclick = function () {
+      socket.emit('game:closeBoard');
+      returnToLobby();
+    };
+
+    document.getElementById('chatSendBtn').onclick = function () {
+      const inp = document.getElementById('chatInput');
+      if (inp.value.trim()) {
+        socket.emit('chat:send', inp.value.trim());
+        inp.value = '';
+      }
+    };
+    socket.on('chat:message', function (msg) {
+      const div = document.createElement('div');
+      div.textContent = '[' + msg.time + '] ' + msg.user + ': ' + msg.text;
+      document.getElementById('chatLog').appendChild(div);
+    });
+
+    document.getElementById('startTournamentBtn').onclick = function () {
+      socket.emit('admin:startTournament', {
+        format: document.getElementById('tFormat').value,
+        tcId: document.getElementById('tcSelect').value,
+        totalRounds: document.getElementById('tRounds').value
+      });
+    };
+    document.getElementById('nextRoundBtn').onclick = function () {
+      socket.emit('admin:nextRound');
+    };
+    socket.on('admin:alerts', function (list) {
+      const box = document.getElementById('alertsLog');
+      box.innerHTML = '';
+      const items = Array.isArray(list) ? list : new Array();
+      for (const a of items) {
+        const div = document.createElement('div');
+        div.textContent = '[' + a.time + '] ' + a.text;
+        box.appendChild(div);
+      }
+    });
+
+    document.addEventListener('visibilitychange', function () {
+      if (myName) socket.emit('player:visibility', { state: document.visibilityState });
+    });
+
+    (function addGoldenKnightIcon() {
+      const size = 192;
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, size, size);
+      ctx.strokeStyle = '#d4af37';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(10, 10, size - 20, size - 20);
+      ctx.fillStyle = '#d4af37';
+      ctx.font = 'bold 124px serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('\u265E', size / 2, size / 2 + 8);
+
+      const pngUrl = c.toDataURL('image/png');
+      new Array('icon', 'shortcut icon', 'apple-touch-icon').forEach(function (rel) {
+        const link = document.createElement('link');
+        link.rel = rel;
+        link.sizes = '192x192';
+        link.href = pngUrl;
+        document.head.appendChild(link);
+      });
+
+      const manifest = {
+        name: 'Šah klub Živojin Brajić Vojvoda Stepa',
+        short_name: 'Šah klub',
+        start_url: '/',
+        display: 'standalone',
+        background_color: '#0f172a',
+        theme_color: '#0f172a',
+        icons: new Array({ src: pngUrl, sizes: '192x192', type: 'image/png' })
+      };
+      const mLink = document.createElement('link');
+      mLink.rel = 'manifest';
+      mLink.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest));
+      document.head.appendChild(mLink);
+    })();
+  </script>
+</body>
+</html>
+
+
+
