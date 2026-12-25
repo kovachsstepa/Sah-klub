@@ -725,6 +725,144 @@
   bindSocketAudio();
   colorizeH2H();
 })();
+(() => {
+  const MAX_DRAW_OFFERS = 2;
+  let myOffersSent = 0;
+  let lockedUntilOpponentMoves = false;
+  let audioCtx = null;
+
+  function unlockAudio() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    if (!audioCtx) audioCtx = new Ctx();
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+
+  ['pointerdown', 'touchstart', 'click', 'keydown'].forEach((evt) => {
+    window.addEventListener(evt, unlockAudio, { once: true, passive: true });
+  });
+
+  function playDrawOfferTone() {
+    const ctx = unlockAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [0, 0.16].forEach((offset) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(587.33, now + offset);
+      gain.gain.setValueAtTime(0.001, now + offset);
+      gain.gain.exponentialRampToValueAtTime(0.18, now + offset + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.12);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + offset);
+      osc.stop(now + offset + 0.13);
+    });
+  }
+
+  function findBtn(label) {
+    return Array.from(document.querySelectorAll('button'))
+      .find((b) => b.textContent.trim() === label) || null;
+  }
+
+  function hideAcceptDraw() {
+    const acceptBtn = findBtn('Prihvati remi');
+    if (acceptBtn) acceptBtn.style.display = 'none';
+  }
+
+  function refreshOfferBtn() {
+    const offerBtn = findBtn('Ponudi remi');
+    if (!offerBtn) return;
+    if (myOffersSent >= MAX_DRAW_OFFERS) {
+      offerBtn.disabled = true;
+      offerBtn.style.display = 'none';
+    } else {
+      offerBtn.disabled = false;
+      offerBtn.style.display = '';
+    }
+  }
+
+  function isBoardTarget(el) {
+    if (!el || !el.closest) return false;
+    return Boolean(el.closest('#board, .board, [data-square], .square'));
+  }
+
+  // Blokira pomeranje figura na tabli dok protivnik ne odigra svoj potez
+  ['pointerdown', 'touchstart', 'mousedown', 'click'].forEach((evt) => {
+    document.addEventListener(evt, (e) => {
+      if (!lockedUntilOpponentMoves) return;
+      if (isBoardTarget(e.target)) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+      }
+    }, true);
+  });
+
+  // Praćenje klika na "Ponudi remi" (maksimalno 2 puta po partiji)
+  document.addEventListener('click', (e) => {
+    const btn = e.target && e.target.closest ? e.target.closest('button') : null;
+    if (!btn) return;
+    const text = btn.textContent.trim();
+    if (text === 'Ponudi remi') {
+      if (myOffersSent >= MAX_DRAW_OFFERS) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        refreshOfferBtn();
+        return;
+      }
+      myOffersSent += 1;
+      refreshOfferBtn();
+    }
+  }, true);
+
+  // Povezivanje sa postojećim Socket.IO objektom (window.socket ili globalni socket)
+  const attachTimer = setInterval(() => {
+    const s = window.socket || (typeof socket !== 'undefined' ? socket : null);
+    if (!s || typeof s.on !== 'function' || s.__clubFixesAttached) return;
+    s.__clubFixesAttached = true;
+    clearInterval(attachTimer);
+
+    const origEmit = s.emit.bind(s);
+    s.emit = function (event, ...args) {
+      if (event === 'game:move') {
+        lockedUntilOpponentMoves = true;
+        hideAcceptDraw();
+      } else if (event === 'challenge:accept' || event === 'admin:startTournament' || event === 'admin:nextRound') {
+        myOffersSent = 0;
+        lockedUntilOpponentMoves = false;
+        refreshOfferBtn();
+        hideAcceptDraw();
+      }
+      return origEmit(event, ...args);
+    };
+
+    s.on('game:drawOffered', () => {
+      playDrawOfferTone();
+      const acceptBtn = findBtn('Prihvati remi');
+      if (acceptBtn) acceptBtn.style.display = '';
+    });
+
+    s.on('game:drawOfferCleared', hideAcceptDraw);
+    s.on('game:drawLimitReached', () => {
+      myOffersSent = MAX_DRAW_OFFERS;
+      refreshOfferBtn();
+    });
+
+    ['game:state', 'game:move', 'game:over', 'game:finish', 'game:ended', 'game:aborted', 'challenge:closed'].forEach((evt) => {
+      s.on(evt, () => {
+        lockedUntilOpponentMoves = false;
+        if (evt === 'game:over' || evt === 'game:finish' || evt === 'game:ended' || evt === 'game:aborted' || evt === 'challenge:closed') {
+          myOffersSent = 0;
+          hideAcceptDraw();
+          refreshOfferBtn();
+        }
+      });
+    });
+  }, 250);
+})();
+
 </script>
 
 </body>
