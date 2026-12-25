@@ -411,6 +411,13 @@ io.on('connection', (socket) => {
     }
     const existing = users.get(clean);
         if (existing && existing.socketId && existing.socketId !== socket.id) {
+      const activeSock = io.sockets.sockets.get(existing.socketId);
+      if (activeSock && activeSock.connected) {
+        return socket.emit('auth:error', 'jedno isto ime ulogovano, dodajte vaše prezime');
+      }
+    }
+
+        if (existing && existing.socketId && existing.socketId !== socket.id) {
       socketToUser.delete(existing.socketId);
     }
 
