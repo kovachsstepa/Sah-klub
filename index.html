@@ -1277,7 +1277,7 @@
     }
   }
 
-  function playSoftMoveTick() {
+    function playMoveTick(volume) {
     try {
       unlock();
       if (!ctx) return;
@@ -1287,7 +1287,7 @@
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(195, now);
       osc.frequency.exponentialRampToValueAtTime(115, now + 0.032);
-      gain.gain.setValueAtTime(0.035, now);
+      gain.gain.setValueAtTime(volume, now);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.035);
       osc.connect(gain);
       gain.connect(ctx.destination);
@@ -1300,17 +1300,22 @@
     socket.on('game:state', (g) => {
       if (!g || g.status !== 'active' || !g.fen) return;
       const me = getMe();
+      const isPlayer = me === g.white || me === g.black;
       const turn = g.fen.split(' ')[1];
       const myTurn = (turn === 'w' && me === g.white) || (turn === 'b' && me === g.black);
       const key = `${g.id || ''}|${g.fen}`;
       if (key !== lastKey) {
         const hadPrev = lastKey.startsWith(`${g.id || ''}|`);
         lastKey = key;
-        if (hadPrev && myTurn) playSoftMoveTick();
+        if (hadPrev && isPlayer) {
+          playMoveTick(myTurn ? 0.12 : 0.035);
+        }
       }
     });
   }
 })();
+
+  
 
 
     $('startTBtn').onclick = () => {
