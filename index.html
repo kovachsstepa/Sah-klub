@@ -653,19 +653,7 @@
   }
 
   if (!document.getElementById('clubSoundTestBtn')) {
-    const testBtn = document.createElement('button');
-    testBtn.id = 'clubSoundTestBtn';
-    testBtn.type = 'button';
-    testBtn.className = 'secondary';
-    testBtn.textContent = 'Test zvuka';
-    testBtn.style.cssText = 'font-size:13px;padding:6px 14px;margin:8px auto 4px 6px;display:inline-block;';
-    testBtn.onclick = function () {
-      unlockAudio();
-      sfx.gameStart();
-    };
-    const disc = document.getElementById('autoDisconnectBtn');
-    if (disc && disc.parentNode) disc.parentNode.insertBefore(testBtn, disc.nextSibling);
-  }
+    
 
   let seenChallengeId = '';
   let startedGameId = '';
