@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="sr">
+<html lang="sr" translate="no">
 <head>
   <meta charset="UTF-8" />
+  <meta name="google" content="notranslate" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Šah klub Živojin Brajić Vojvoda Stepa</title>
   <style>
@@ -12,6 +13,7 @@
     .card { max-width: 500px; margin: 10px auto; padding: 12px; background: #0f172a; border: 1px solid #1e293b; border-radius: 10px; text-align: left; }
     input, select, button { font-size: 15px; padding: 8px 10px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; }
     button { cursor: pointer; background: #1d4ed8; border: none; font-weight: 600; color: #fff; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
     button.danger { background: #dc2626; }
     button.secondary { background: #475569; }
     .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 0; border-bottom: 1px solid #1e293b; flex-wrap: nowrap; }
@@ -40,10 +42,9 @@
     #authorCreditLine { font-size: 12px; color: #94a3b8; margin-bottom: 12px; }
   </style>
 </head>
-<body>
-  <h1>Šah klub Živojin Brajić Vojvoda Stepa <span class="ver">v9</span></h1>
+<body class="notranslate">
+  <h1>Šah klub Živojin Brajić Vojvoda Stepa <span class="ver">v10</span></h1>
   <div id="lastGameOutcomeBar"></div>
-
   <div id="loginCard" class="card">
     <h2>Šah klub — prijava</h2>
     <div class="controls">
@@ -53,7 +54,6 @@
     </div>
     <div id="duplicateNameNotice"></div>
   </div>
-
   <div id="appWrap" style="display:none;">
     <div class="card">
       <h3 id="onlinePlayersHeader">Prijavljeni igrači (0)</h3>
@@ -70,7 +70,6 @@
       <div id="lobbyPreviewBoardWrap"></div>
       <div id="liveGamesWrap"></div>
     </div>
-
     <div id="gameCard" class="card" style="display:none;">
       <div id="gameHeader" style="font-weight:700;"></div>
       <div id="firstMoveNotice" style="color:#d4af37;font-size:14px;font-weight:600;margin:4px 0;min-height:18px;"></div>
@@ -80,20 +79,15 @@
       <div id="gameStatus" style="font-size:14px;margin-top:4px;"></div>
       <div class="controls">
         <button id="resignBtn" type="button" class="danger">Predaj partiju</button>
-        <button id="offerDrawBtn" type="button" class="secondary">Ponudi remi</button>
+        <button id="offerDrawBtn" type="button" class="secondary">Ponudi remi (2/2)</button>
         <button id="acceptDrawBtn" type="button" style="display:none;">Prihvati remi</button>
         <button id="closeBoardBtn" type="button" class="secondary">Zatvori tablu</button>
       </div>
     </div>
-
     <div id="watchBoardWrap" class="card" style="display:none;">
-      <div class="row">
-        <strong id="watchTitle">Prenos uživo</strong>
-        <button id="stopWatchBtn" type="button" class="secondary">Zatvori prenos</button>
-      </div>
+      <div class="row"><strong id="watchTitle">Prenos uživo</strong><button id="stopWatchBtn" type="button" class="secondary">Zatvori prenos</button></div>
       <div id="watchBoard" class="board"></div>
     </div>
-
     <div class="card"><h3>Turnir</h3><div id="tournamentInfo">Nema aktivnog turnira.</div></div>
     <div class="card">
       <h3>Grupni čet</h3>
@@ -112,10 +106,8 @@
       <div id="alertsLog"></div>
     </div>
   </div>
-
   <button id="autoDisconnectBtn" type="button" class="secondary" style="display:none;">Diskonekt</button>
   <div id="authorCreditLine">by Kovach</div>
-
   <script src="/socket.io/socket.io.js"></script>
   <script>
     const socket = io();
@@ -123,15 +115,17 @@
     const FILES = 'abcdefgh'.split('');
     const R_DESC = '87654321'.split('').map(Number);
     const R_ASC = '12345678'.split('').map(Number);
-    const PIECE_DIR = '//raw.' + 'githubusercontent' + '.com/lichess-org/lila/master/public/piece/cburnett/';
-    const CASTLES = { 'e1->g1': ['h1', 'f1'], 'e1->c1': ['a1', 'd1'], 'e8->g8': ['h8', 'f8'], 'e8->c8': ['a8', 'd8'] };
-
-    let myName = '', isAdmin = false, currentGame = null, renderedFen = '', lastToken = '';
+    const PIECE_DIR = 'https://githubusercontent.com';
+    let myName = '', isAdmin = false, currentGame = null, renderedFen = '', lastToken = '', lastGameId = '';
     let whiteSec = 0, blackSec = 0, firstSec = 40, watchGameId = null, selectedSq = null;
-    let prevCount = 0, audioOk = false, h2hMap = {}, lastLobby = null, secTimer = null;
+    let prevCount = 0, audioCtx = null, h2hMap = {}, lastLobby = null, secTimer = null, myDrawOffersUsed = 0;
 
     const norm = (s) => String(s || '').toLocaleLowerCase('sr').replace(/[^\p{L}\s]/gu, '').replace(/\s+/g, ' ').trim();
     const fmt = (s) => String(Math.floor(Math.max(0, s) / 60)).padStart(2, '0') + ':' + String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0');
+    const pieceColor = (ch) => (!ch ? null : ch === ch.toUpperCase() ? 'w' : 'b');
+    const myColor = () => (!currentGame ? null : currentGame.white === myName ? 'w' : currentGame.black === myName ? 'b' : null);
+    const isMyTurn = () => Boolean(currentGame && currentGame.status === 'active' && myColor() && currentGame.turn === myColor());
+    const canGrab = (ch) => Boolean(isMyTurn() && pieceColor(ch) === myColor());
     const pieceImg = (ch) => {
       const img = document.createElement('img');
       img.src = PIECE_DIR + (ch === ch.toUpperCase() ? 'w' : 'b') + ch.toUpperCase() + '.svg';
@@ -144,18 +138,39 @@
       if (!id) { id = 'dev_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); localStorage.setItem('sahKlubDeviceId', id); }
       return id;
     };
-
-    document.addEventListener('pointerdown', () => { audioOk = true; }, { once: true });
-    function beep() {
-      if (!audioOk) return;
+    const unlockAudio = () => {
       try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const o = ctx.createOscillator(), g = ctx.createGain();
-        o.frequency.value = 520; g.gain.value = 0.08;
-        o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.14);
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      } catch (_) {}
+    };
+    document.addEventListener('pointerdown', unlockAudio, { passive: true });
+    function playTone(freqs, dur = 0.14, vol = 0.12) {
+      try {
+        unlockAudio();
+        if (!audioCtx) return;
+        const base = audioCtx.currentTime + 0.01;
+        freqs.forEach((f, i) => {
+          const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+          o.type = 'triangle';
+          o.frequency.setValueAtTime(f, base + i * (dur + 0.04));
+          g.gain.setValueAtTime(vol, base + i * (dur + 0.04));
+          g.gain.exponentialRampToValueAtTime(0.001, base + i * (dur + 0.04) + dur);
+          o.connect(g); g.connect(audioCtx.destination);
+          o.start(base + i * (dur + 0.04));
+          o.stop(base + i * (dur + 0.04) + dur + 0.02);
+        });
       } catch (_) {}
     }
-
+    const playJoinSound = () => playTone([520], 0.14, 0.08);
+    const playDrawOfferSound = () => playTone([620, 620], 0.15, 0.16);
+    function updateDrawBtn() {
+      const left = Math.max(0, 2 - myDrawOffersUsed);
+      $('offerDrawBtn').textContent = `Ponudi remi (${left}/2)`;
+      $('offerDrawBtn').disabled = !currentGame || currentGame.status !== 'active' || left === 0;
+    }
     function fenMap(fen) {
       const m = {};
       (String(fen || '').split(' ')[0] || '').split('/').forEach((row, r) => {
@@ -167,7 +182,6 @@
       });
       return m;
     }
-
     function renderBoard(id, fen, flipped, interactive) {
       const wrap = $(id);
       wrap.innerHTML = '';
@@ -186,84 +200,78 @@
             p.appendChild(pieceImg(map[sq]));
             cell.appendChild(p);
           }
-          if (interactive) bindSquare(cell, sq);
+          if (interactive) bindSquare(cell, sq, map[sq] || null);
           wrap.appendChild(cell);
         }
       }
       if (id === 'playBoard') renderedFen = fen;
     }
     renderBoard('lobbyPreviewBoardWrap', 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR', false, false);
-
     function sendMove(from, to) {
-      if (!currentGame || currentGame.status !== 'active' || from === to) return;
-          const legal = Array.isArray(currentGame.legalMoves) ? currentGame.legalMoves : null;
-    if (legal && !legal.includes(from + to)) {
-      selectedSq = null;
-      return;
-    }
-
-      const board = $('playBoard');
-      const moveDom = (a, b) => {
-        const fa = board.querySelector(`[data-square="${a}"]`);
-        const fb = board.querySelector(`[data-square="${b}"]`);
-        const pc = fa && fa.querySelector('.piece');
-        if (pc && fb) {
-          fb.innerHTML = '';
-          pc.style.visibility = 'visible';
-          fb.appendChild(pc);
-        }
-      };
-      moveDom(from, to);
-      const rookPair = CASTLES[from + '->' + to];
-      if (rookPair) moveDom(rookPair.at(0), rookPair.at(1));
+      if (!isMyTurn() || from === to) return;
+      const map = fenMap(currentGame.fen);
+      if (!canGrab(map[from])) return;
+      const legal = Array.isArray(currentGame.legalMoves) ? currentGame.legalMoves : null;
+      if (legal && legal.length && !legal.includes(from + to)) {
+        selectedSq = null;
+        renderBoard('playBoard', currentGame.fen, myColor() === 'b', true);
+        return;
+      }
       selectedSq = null;
       socket.emit('game:move', { gameId: currentGame.id, from, to, promotion: 'q' });
     }
-
-    function bindSquare(cell, sq) {
+    function bindSquare(cell, sq, ch) {
       cell.addEventListener('pointerdown', (e) => {
-        if (!currentGame || currentGame.status !== 'active') return;
-                    const pc = cell.querySelector('.piece');
-      const img = pc && pc.querySelector('img');
-      const sx = e.clientX, sy = e.clientY;
-      let drag = false, ghost = null;
-      const onMove = (ev) => {
-        if (!img) return;
-        if (!drag && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 5) {
-          drag = true;
-          pc.style.visibility = 'hidden';
-          ghost = document.createElement('div');
-
+        if (!isMyTurn()) return;
+        if (selectedSq) {
+          if (selectedSq === sq) {
+            selectedSq = null;
+            renderBoard('playBoard', currentGame.fen, myColor() === 'b', true);
+            return;
+          }
+          if (canGrab(ch)) {
+            selectedSq = sq;
+            renderBoard('playBoard', currentGame.fen, myColor() === 'b', true);
+            return;
+          }
+          sendMove(selectedSq, sq);
+          return;
+        }
+        if (!canGrab(ch)) return;
+        const pc = cell.querySelector('.piece');
+        const img = pc && pc.querySelector('img');
+        const sx = e.clientX, sy = e.clientY;
+        let drag = false, ghost = null;
+        const onMove = (ev) => {
+          if (!img) return;
+          if (!drag && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 5) {
+            drag = true;
+            pc.style.visibility = 'hidden';
+            ghost = document.createElement('div');
             ghost.className = 'ghost-piece';
             ghost.appendChild(img.cloneNode());
             document.body.appendChild(ghost);
           }
-          if (ghost) {
-            ghost.style.left = ev.clientX + 'px';
-            ghost.style.top = ev.clientY + 'px';
-          }
+          if (ghost) { ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px'; }
         };
         const onUp = (ev) => {
           window.removeEventListener('pointermove', onMove);
           window.removeEventListener('pointerup', onUp);
           if (ghost) ghost.remove();
+          if (pc) pc.style.visibility = 'visible';
           if (drag) {
             const hit = document.elementFromPoint(ev.clientX, ev.clientY);
             const dst = hit && hit.closest ? hit.closest('#playBoard .sq') : null;
             if (dst && dst.dataset.square !== sq) sendMove(sq, dst.dataset.square);
-            else if (pc) pc.style.visibility = 'visible';
-          } else if (selectedSq && selectedSq !== sq) {
-            sendMove(selectedSq, sq);
-          } else if (pc) {
-            selectedSq = selectedSq === sq ? null : sq;
-            renderBoard('playBoard', currentGame.fen, currentGame.black === myName, true);
+          } else {
+            selectedSq = sq;
+            renderBoard('playBoard', currentGame.fen, myColor() === 'b', true);
           }
         };
         window.addEventListener('pointermove', onMove);
         window.addEventListener('pointerup', onUp);
       });
     }
-
     function toLobby() {
       selectedSq = null;
       if (secTimer) { clearInterval(secTimer); secTimer = null; }
@@ -271,12 +279,8 @@
       $('abortGameBtn').style.display = 'none';
       $('watchBoardWrap').style.display = 'none';
       $('lobbyPreviewBoardWrap').style.display = 'grid';
-      if (watchGameId) {
-        socket.emit('game:unwatch', { gameId: watchGameId });
-        watchGameId = null;
-      }
+      if (watchGameId) { socket.emit('game:unwatch', { gameId: watchGameId }); watchGameId = null; }
     }
-
     function paintClocks() {
       if (!currentGame || currentGame.status !== 'active') return;
       const ply = Number(currentGame.plyCount || 0);
@@ -291,34 +295,28 @@
       $('blackClock').textContent = 'Crni: ' + fmt(blackSec);
       $('firstMoveNotice').textContent = ply === 0 && currentGame.hasFirstMoveLimit ? 'Prvi potez belog: ' + firstSec + ' s' : '';
     }
-
     function renderLobby(data) {
       if (!data) return;
       lastLobby = data;
       if (data.h2h) h2hMap = data.h2h;
-      const online = Array.isArray(data.online) ? data.online : new Array();
-      const challenges = Array.isArray(data.challenges) ? data.challenges : new Array();
-      const active = Array.isArray(data.activeGames) ? data.activeGames : new Array();
+      const online = Array.isArray(data.online) ? data.online : [];
+      const challenges = Array.isArray(data.challenges) ? data.challenges : [];
+      const active = Array.isArray(data.activeGames) ? data.activeGames : [];
       $('onlinePlayersHeader').textContent = `Prijavljeni igrači (${online.length})`;
-      if (online.length > prevCount && prevCount > 0) beep();
+      if (online.length > prevCount && prevCount > 0) playJoinSound();
       prevCount = online.length;
-
       const chWrap = $('challengesWrap');
       chWrap.innerHTML = '';
-      const inc = new Map(), out = new Map();
-      for (const ch of challenges) {
-        if (ch.to === myName) inc.set(ch.from, ch);
-        if (ch.from === myName) out.set(ch.to, ch);
-      }
-      const addChRow = (ch, incoming) => {
+      challenges.forEach((ch) => {
+        if (ch.to !== myName && ch.from !== myName) return;
+        const inc = ch.to === myName;
         const row = document.createElement('div');
         row.className = 'row';
         const lbl = document.createElement('span');
-        lbl.textContent = (incoming ? 'Izazov: ' + ch.from : 'Poslat: ' + ch.to) + ` (${ch.tcId})`;
+        lbl.textContent = (inc ? 'Izazov: ' + ch.from : 'Poslat: ' + ch.to) + ` (${ch.tcId})`;
         const box = document.createElement('div');
-        box.style.display = 'flex';
-        box.style.gap = '6px';
-        if (incoming) {
+        box.style.cssText = 'display:flex;gap:6px;';
+        if (inc) {
           const acc = document.createElement('button');
           acc.textContent = 'Prihvati';
           acc.onclick = () => socket.emit('challenge:accept', { id: ch.id });
@@ -327,20 +325,14 @@
         const dec = document.createElement('button');
         dec.className = 'danger';
         dec.textContent = 'Odbij';
-        dec.onclick = () => {
-          socket.emit('challenge:decline', { id: ch.id, from: incoming ? ch.from : ch.to });
-          toLobby();
-        };
+        dec.onclick = () => { socket.emit('challenge:decline', { id: ch.id, from: inc ? ch.from : ch.to }); toLobby(); };
         box.appendChild(dec);
         row.append(lbl, box);
         chWrap.appendChild(row);
-      };
-      inc.forEach((c) => addChRow(c, true));
-      out.forEach((c) => addChRow(c, false));
-
+      });
       const list = $('onlineList');
       list.innerHTML = '';
-      for (const u of online) {
+      online.forEach((u) => {
         const row = document.createElement('div');
         row.className = 'row';
         const nm = document.createElement('span');
@@ -363,11 +355,10 @@
         }
         row.append(nm, rt);
         list.appendChild(row);
-      }
-
+      });
       const live = $('liveGamesWrap');
       live.innerHTML = '';
-      for (const g of active) {
+      active.forEach((g) => {
         const b = document.createElement('button');
         b.className = 'secondary';
         b.style.margin = '4px 4px 0 0';
@@ -380,17 +371,13 @@
           socket.emit('game:watch', { gameId: g.id });
         };
         live.appendChild(b);
-      }
+      });
       const t = data.tournament;
       $('tournamentInfo').textContent = t && t.active ? `Kolo ${t.round}/${t.totalRounds} (${t.format})` : 'Nema aktivnog turnira.';
     }
-
     $('loginBtn').onclick = () => {
       const clean = norm($('nameInput').value);
-      if (clean.split(' ').length < 2) {
-        $('duplicateNameNotice').textContent = 'upišite svoje ime i prezime malim slovima';
-        return;
-      }
+      if (clean.split(' ').length < 2) { $('duplicateNameNotice').textContent = 'upišite svoje ime i prezime malim slovima'; return; }
       $('duplicateNameNotice').textContent = '';
       $('nameInput').value = clean;
       socket.emit('auth:login', { name: clean, password: $('passInput').value, deviceId: devId() });
@@ -416,8 +403,8 @@
     socket.on('h2h:sync', (m) => { if (m) { h2hMap = m; if (lastLobby) renderLobby(Object.assign({}, lastLobby, { h2h: m })); } });
     socket.on('challenge:closed', toLobby);
     socket.on('lobby:update', renderLobby);
-
     socket.on('game:state', (g) => {
+      if (g.id !== lastGameId) { lastGameId = g.id; myDrawOffersUsed = 0; $('acceptDrawBtn').style.display = 'none'; }
       const ply = Number(g.plyCount || 0), tok = `${g.id}:${ply}:${g.status}`;
       if (tok !== lastToken) {
         lastToken = tok;
@@ -426,15 +413,16 @@
         firstSec = Math.max(0, Math.min(40, Math.round((Number(g.firstMoveLeftMs) || 0) / 1000)));
       }
       currentGame = g;
+      selectedSq = null;
       $('gameCard').style.display = 'block';
       $('lobbyPreviewBoardWrap').style.display = 'none';
       $('gameHeader').textContent = `${g.white} (B) – ${g.black} (C)`;
-      $('acceptDrawBtn').style.display = 'none';
-      if (renderedFen !== g.fen || g.status !== 'active') renderBoard('playBoard', g.fen, g.black === myName, g.status === 'active');
+      renderBoard('playBoard', g.fen, g.black === myName, g.status === 'active');
       paintClocks();
+      updateDrawBtn();
       if (secTimer) { clearInterval(secTimer); secTimer = null; }
       if (g.status === 'active') {
-        $('gameStatus').textContent = '';
+        $('gameStatus').textContent = isMyTurn() ? 'Vi ste na potezu.' : 'Protivnik je na potezu.';
         secTimer = setInterval(() => {
           if (Number(currentGame.plyCount || 0) === 0) {
             if (currentGame.hasFirstMoveLimit && firstSec > 0) firstSec -= 1;
@@ -446,31 +434,29 @@
         }, 1000);
       } else {
         $('abortGameBtn').style.display = 'none';
+        $('acceptDrawBtn').style.display = 'none';
         $('firstMoveNotice').textContent = '';
         $('gameStatus').textContent = `${g.result} — ${g.reason || ''}`;
         const bar = $('lastGameOutcomeBar');
         bar.style.display = 'block';
-        if (g.result === '0-0') {
-          bar.style.background = '#64748b';
-          bar.textContent = g.reason || 'Partija prekinuta (0-0)';
-          toLobby();
-        } else if (g.result === '1/2-1/2') {
-          bar.style.background = '#64748b';
-          bar.textContent = `Remi: ${g.white} – ${g.black}`;
-        } else {
+        if (g.result === '0-0') { bar.style.background = '#64748b'; bar.textContent = g.reason || 'Partija prekinuta (0-0)'; toLobby(); }
+        else if (g.result === '1/2-1/2') { bar.style.background = '#64748b'; bar.textContent = `Remi: ${g.white} – ${g.black}`; }
+        else {
           const won = (g.result === '1-0' && g.white === myName) || (g.result === '0-1' && g.black === myName);
           bar.style.background = won ? '#1d4ed8' : '#dc2626';
           bar.textContent = `${won ? 'Pobeda' : 'Poraz'}: ${g.result}`;
         }
       }
     });
-    socket.on('game:drawOffered', () => { $('acceptDrawBtn').style.display = ''; });
+    socket.on('game:drawOffered', () => { playDrawOfferSound(); $('acceptDrawBtn').style.display = 'inline-block'; $('gameStatus').textContent = 'Protivnik nudi remi.'; });
+    socket.on('game:drawOfferSent', (d) => { myDrawOffersUsed = Number((d && d.used) || myDrawOffersUsed + 1); updateDrawBtn(); });
+    socket.on('game:drawLimitReached', () => { myDrawOffersUsed = 2; updateDrawBtn(); $('gameStatus').textContent = 'Iskoristili ste obe ponude remija.'; });
+    socket.on('game:drawOfferCleared', () => { $('acceptDrawBtn').style.display = 'none'; });
     socket.on('watch:state', (g) => { if (g && g.id === watchGameId) renderBoard('watchBoard', g.fen, false, false); });
-
     $('stopWatchBtn').onclick = toLobby;
     $('abortGameBtn').onclick = () => { if (currentGame && Number(currentGame.plyCount || 0) === 0) socket.emit('game:abort', { gameId: currentGame.id }); };
     $('resignBtn').onclick = () => { if (currentGame) socket.emit('game:resign', { gameId: currentGame.id }); };
-    $('offerDrawBtn').onclick = () => { if (currentGame) socket.emit('game:offerDraw', { gameId: currentGame.id }); };
+    $('offerDrawBtn').onclick = () => { if (currentGame && myDrawOffersUsed < 2) socket.emit('game:offerDraw', { gameId: currentGame.id }); };
     $('acceptDrawBtn').onclick = () => { if (currentGame) socket.emit('game:acceptDraw', { gameId: currentGame.id }); };
     $('closeBoardBtn').onclick = () => { socket.emit('game:closeBoard'); toLobby(); };
     $('chatSendBtn').onclick = () => { if ($('chatInput').value.trim()) { socket.emit('chat:send', $('chatInput').value.trim()); $('chatInput').value = ''; } };
@@ -479,422 +465,30 @@
     $('nextRoundBtn').onclick = () => socket.emit('admin:nextRound');
     socket.on('admin:alerts', (list) => {
       $('alertsLog').innerHTML = '';
-      const items = Array.isArray(list) ? list : new Array();
-      items.forEach((a) => {
-        const d = document.createElement('div');
-        d.textContent = `[${a.time}] ${a.text}`;
-        $('alertsLog').appendChild(d);
-      });
+      (Array.isArray(list) ? list : []).forEach((a) => { const d = document.createElement('div'); d.textContent = `[${a.time}] ${a.text}`; $('alertsLog').appendChild(d); });
     });
     document.addEventListener('visibilitychange', () => { if (myName) socket.emit('player:visibility', { state: document.visibilityState }); });
-
     (function addGoldenKnightIcon() {
       const c = document.createElement('canvas');
-      c.width = 192;
-      c.height = 192;
+      c.width = 192; c.height = 192;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(0, 0, 192, 192);
-      ctx.strokeStyle = '#d4af37';
-      ctx.lineWidth = 10;
-      ctx.strokeRect(10, 10, 172, 172);
-      ctx.fillStyle = '#d4af37';
-      ctx.font = 'bold 124px serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, 192, 192);
+      ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 10; ctx.strokeRect(10, 10, 172, 172);
+      ctx.fillStyle = '#d4af37'; ctx.font = 'bold 124px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText('\u265E', 96, 104);
       const url = c.toDataURL('image/png');
-      new Array('icon', 'shortcut icon', 'apple-touch-icon').forEach((rel) => {
-        const l = document.createElement('link');
-        l.rel = rel;
-        l.sizes = '192x192';
-        l.href = url;
-        document.head.appendChild(l);
+      ['icon', 'shortcut icon', 'apple-touch-icon'].forEach((rel) => {
+        const l = document.createElement('link'); l.rel = rel; l.sizes = '192x192'; l.href = url; document.head.appendChild(l);
       });
       const m = document.createElement('link');
       m.rel = 'manifest';
       m.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify({
-        name: 'Šah klub Živojin Brajić Vojvoda Stepa',
-        short_name: 'Šah klub',
-        start_url: '/',
-        display: 'standalone',
-        background_color: '#0f172a',
-        theme_color: '#0f172a',
-        icons: new Array({ src: url, sizes: '192x192', type: 'image/png' })
+        name: 'Šah klub Živojin Brajić Vojvoda Stepa', short_name: 'Šah klub', start_url: '/',
+        display: 'standalone', background_color: '#0f172a', theme_color: '#0f172a',
+        icons: [{ src: url, sizes: '192x192', type: 'image/png' }]
       }));
       document.head.appendChild(m);
     })();
   </script>
-<script>
-(function installClubAudioAndH2H() {
-  let audioCtx = null;
-
-  function normName(s) {
-    return String(s || '')
-      .toLocaleLowerCase('sr')
-      .replace(/[^\p{L}\s]/gu, '')
-      .replace(/\s+/g, ' ')
-      .trim();
-  }
-
-  function getCtx() {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return null;
-    if (!audioCtx) audioCtx = new Ctx();
-    return audioCtx;
-  }
-
-  function unlockAudio() {
-    try {
-      const ctx = getCtx();
-      if (!ctx) return;
-      if (ctx.state === 'suspended') {
-        ctx.resume().catch(function () {});
-      }
-      const buf = ctx.createBuffer(1, 1, 22050);
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      src.connect(ctx.destination);
-      src.start(0);
-    } catch (_) {}
-  }
-
-  ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(function (ev) {
-    document.addEventListener(ev, unlockAudio, { passive: true });
-  });
-
-  function playNotes(notes) {
-    try {
-      const ctx = getCtx();
-      if (!ctx) return;
-      const fire = function () {
-        const base = ctx.currentTime + 0.01;
-        notes.forEach(function (n) {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = n.type || 'triangle';
-          osc.frequency.setValueAtTime(n.freq, base + n.at);
-          gain.gain.setValueAtTime(0.001, base + n.at);
-          gain.gain.linearRampToValueAtTime(n.vol || 0.16, base + n.at + 0.015);
-          gain.gain.exponentialRampToValueAtTime(0.001, base + n.at + n.dur);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(base + n.at);
-          osc.stop(base + n.at + n.dur + 0.03);
-        });
-      };
-      if (ctx.state === 'suspended') {
-        ctx.resume().then(fire).catch(fire);
-      } else {
-        fire();
-      }
-    } catch (_) {}
-  }
-
-  const sfx = {
-    challenge: function () {
-      playNotes([
-        { freq: 660, at: 0, dur: 0.14, vol: 0.18, type: 'sine' },
-        { freq: 880, at: 0.15, dur: 0.22, vol: 0.18, type: 'sine' }
-      ]);
-    },
-    gameStart: function () {
-      playNotes([
-        { freq: 523.25, at: 0, dur: 0.12, vol: 0.18 },
-        { freq: 659.25, at: 0.12, dur: 0.12, vol: 0.18 },
-        { freq: 783.99, at: 0.24, dur: 0.14, vol: 0.18 },
-        { freq: 1046.5, at: 0.38, dur: 0.28, vol: 0.2 }
-      ]);
-    },
-    move: function () {
-      playNotes([{ freq: 310, at: 0, dur: 0.055, vol: 0.13, type: 'triangle' }]);
-    },
-    drawOffer: function () {
-      playNotes([
-        { freq: 587.33, at: 0, dur: 0.12, vol: 0.15, type: 'sine' },
-        { freq: 587.33, at: 0.16, dur: 0.12, vol: 0.15, type: 'sine' }
-      ]);
-    },
-    win: function () {
-      playNotes([
-        { freq: 523.25, at: 0, dur: 0.14, vol: 0.18 },
-        { freq: 659.25, at: 0.14, dur: 0.14, vol: 0.18 },
-        { freq: 783.99, at: 0.28, dur: 0.32, vol: 0.2 }
-      ]);
-    },
-    loss: function () {
-      playNotes([
-        { freq: 392, at: 0, dur: 0.18, vol: 0.16, type: 'sine' },
-        { freq: 311.13, at: 0.19, dur: 0.3, vol: 0.16, type: 'sine' }
-      ]);
-    },
-    drawEnd: function () {
-      playNotes([
-        { freq: 440, at: 0, dur: 0.14, vol: 0.14, type: 'sine' },
-        { freq: 440, at: 0.17, dur: 0.18, vol: 0.14, type: 'sine' }
-      ]);
-    }
-  };
-
-  function colorizeH2H() {
-    document.querySelectorAll('.h2h-badges').forEach(function (el) {
-      if (el.dataset.colored === '1') return;
-      const parts = (el.textContent || '').trim().split('-');
-      if (parts.length !== 3) return;
-      el.dataset.colored = '1';
-      el.style.display = 'inline-flex';
-      el.style.gap = '3px';
-      el.style.background = 'transparent';
-      el.style.padding = '0';
-      const colors = ['#1d4ed8', '#64748b', '#dc2626'];
-      el.textContent = '';
-      parts.forEach(function (num, i) {
-        const chip = document.createElement('span');
-        chip.textContent = num;
-        chip.style.cssText =
-          'background:' + colors[i] +
-          ';color:#fff;padding:2px 6px;border-radius:4px;font-weight:700;font-size:12px;';
-        el.appendChild(chip);
-      });
-    });
-  }
-
-  if (!document.getElementById('clubSoundTestBtn')) {
-    
-
-  let seenChallengeId = '';
-  let startedGameId = '';
-  let endedGameId = '';
-  let lastPlyKey = '';
-
-  function bindSocketAudio() {
-    if (typeof socket === 'undefined' || !socket || typeof socket.on !== 'function') {
-      setTimeout(bindSocketAudio, 200);
-      return;
-    }
-
-    socket.on('lobby:update', function (data) {
-      setTimeout(colorizeH2H, 20);
-      const list = data && Array.isArray(data.challenges) ? data.challenges : [];
-      const me = normName(typeof myName !== 'undefined' ? myName : '');
-      if (!me) return;
-      const incoming = list.filter(function (c) {
-        return c && normName(c.to) === me;
-      });
-      const newest = incoming.length ? incoming.at(-1) : null;
-      if (newest && newest.id && newest.id !== seenChallengeId) {
-        seenChallengeId = newest.id;
-        sfx.challenge();
-      }
-      if (!newest) seenChallengeId = '';
-    });
-
-    socket.on('game:state', function (g) {
-      if (!g || !g.id) return;
-      const ply = Number(g.plyCount || 0);
-      const me = normName(typeof myName !== 'undefined' ? myName : '');
-
-      if (g.status === 'active') {
-        if (ply === 0 && g.id !== startedGameId) {
-          startedGameId = g.id;
-          lastPlyKey = g.id + ':0';
-          sfx.gameStart();
-          return;
-        }
-        const pk = g.id + ':' + ply;
-        if (ply > 0 && pk !== lastPlyKey) {
-          lastPlyKey = pk;
-          sfx.move();
-        }
-      } else if (g.id !== endedGameId) {
-        endedGameId = g.id;
-        if (g.result === '0-0' || g.result === '1/2-1/2') {
-          sfx.drawEnd();
-        } else {
-          const won =
-            (g.result === '1-0' && normName(g.white) === me) ||
-            (g.result === '0-1' && normName(g.black) === me);
-          if (won) sfx.win();
-          else sfx.loss();
-        }
-      }
-    });
-
-    socket.on('game:drawOffered', function () {
-      sfx.drawOffer();
-    });
-
-    socket.on('tournament:finished', function () {
-      sfx.gameStart();
-    });
-  }
-
-    bindSocketAudio();
-  colorizeH2H();
-})();
-(() => {
-  const MAX_DRAW_OFFERS = 2;
-  let myOffersSent = 0;
-  let myTurn = true;
-  let audioCtx = null;
-
-  function unlockAudio() {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return null;
-    if (!audioCtx) audioCtx = new Ctx();
-    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-    return audioCtx;
-  }
-
-  ['pointerdown', 'touchstart', 'click', 'keydown'].forEach((evt) => {
-    window.addEventListener(evt, unlockAudio, { passive: true });
-  });
-
-  function playDrawOfferTone() {
-    const ctx = unlockAudio();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    [0, 0.16].forEach((offset) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(587.33, now + offset);
-      gain.gain.setValueAtTime(0.001, now + offset);
-      gain.gain.exponentialRampToValueAtTime(0.2, now + offset + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.12);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + offset);
-      osc.stop(now + offset + 0.13);
-    });
-  }
-
-  function findBtn(label) {
-    return Array.from(document.querySelectorAll('button'))
-      .find((b) => b.textContent.trim() === label) || null;
-  }
-
-  function hideAcceptDraw() {
-    const acceptBtn = findBtn('Prihvati remi');
-    if (acceptBtn) acceptBtn.style.display = 'none';
-  }
-
-  function refreshOfferBtn() {
-    const offerBtn = findBtn('Ponudi remi');
-    if (!offerBtn) return;
-    const limit = myOffersSent >= MAX_DRAW_OFFERS;
-    offerBtn.disabled = limit;
-    offerBtn.style.display = limit ? 'none' : '';
-  }
-
-  function isChessBoardClick(target) {
-    if (!target || !target.closest) return false;
-    if (target.closest('button, input, textarea, select, a')) return false;
-    if (target.matches && target.matches('img[src*="/"], svg')) return true;
-    const imgInside = target.querySelector && target.querySelector('img');
-    if (imgInside && /([wb][PNBRQK])\.svg/i.test(imgInside.getAttribute('src') || '')) return true;
-    return Boolean(target.closest('#board, .board, .chessboard, #chessboard, [data-square], .square'));
-  }
-
-  function extractTurn(payload) {
-    if (!payload || typeof payload !== 'object') return null;
-    if (payload.turn === 'w' || payload.turn === 'b') return payload.turn;
-    if (typeof payload.fen === 'string') {
-      const parts = payload.fen.split(' ');
-      if (parts[1] === 'w' || parts[1] === 'b') return parts[1];
-    }
-    return null;
-  }
-
-  function extractMyColor(payload) {
-    if (!payload || typeof payload !== 'object') return null;
-    if (payload.myColor === 'w' || payload.myColor === 'b') return payload.myColor;
-    if (payload.color === 'w' || payload.color === 'b') return payload.color;
-    return null;
-  }
-
-  ['pointerdown', 'touchstart', 'mousedown', 'click'].forEach((evt) => {
-    document.addEventListener(evt, (e) => {
-      if (myTurn) return;
-      if (isChessBoardClick(e.target)) {
-        e.stopImmediatePropagation();
-        e.preventDefault();
-      }
-    }, true);
-  });
-
-  document.addEventListener('click', (e) => {
-    const btn = e.target && e.target.closest ? e.target.closest('button') : null;
-    if (!btn || btn.textContent.trim() !== 'Ponudi remi') return;
-    if (myOffersSent >= MAX_DRAW_OFFERS) {
-      e.stopImmediatePropagation();
-      e.preventDefault();
-      refreshOfferBtn();
-      return;
-    }
-    myOffersSent += 1;
-    refreshOfferBtn();
-  }, true);
-
-  const attachTimer = setInterval(() => {
-    const s = window.socket || (typeof socket !== 'undefined' ? socket : null);
-    if (!s || typeof s.on !== 'function' || s.__clubFixesV3) return;
-    s.__clubFixesV3 = true;
-    clearInterval(attachTimer);
-
-    const origEmit = s.emit.bind(s);
-    s.emit = function (event, ...args) {
-      if (event === 'game:move') {
-        myTurn = false;
-        hideAcceptDraw();
-      } else if (event === 'challenge:accept' || event === 'admin:startTournament' || event === 'admin:nextRound') {
-        myOffersSent = 0;
-        myTurn = true;
-        refreshOfferBtn();
-        hideAcceptDraw();
-      }
-      return origEmit(event, ...args);
-    };
-
-    const onIncomingDraw = () => {
-      playDrawOfferTone();
-      const acceptBtn = findBtn('Prihvati remi');
-      if (acceptBtn) acceptBtn.style.display = '';
-    };
-    s.on('game:drawOfferedTone', onIncomingDraw);
-    s.on('game:drawOffered', onIncomingDraw);
-
-    s.on('game:drawOfferCleared', hideAcceptDraw);
-    s.on('game:drawLimitReached', () => {
-      myOffersSent = MAX_DRAW_OFFERS;
-      refreshOfferBtn();
-    });
-
-    ['game:state', 'game:start', 'game:started', 'game:move'].forEach((evt) => {
-      s.on(evt, (payload) => {
-        const turn = extractTurn(payload);
-        const color = extractMyColor(payload) || (typeof window.myColor === 'string' ? window.myColor : null);
-        if (turn && color) {
-          myTurn = turn === color;
-        } else if (evt === 'game:move') {
-          myTurn = true;
-        }
-      });
-    });
-
-    ['game:over', 'game:finish', 'game:ended', 'game:aborted', 'challenge:closed'].forEach((evt) => {
-      s.on(evt, () => {
-        myTurn = true;
-        myOffersSent = 0;
-        hideAcceptDraw();
-        refreshOfferBtn();
-      });
-    });
-  }, 200);
-})();
-
-
-</script>
-
 </body>
 </html>
