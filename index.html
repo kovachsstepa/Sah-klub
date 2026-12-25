@@ -1092,6 +1092,122 @@
 })();
 </script>
 
+<script>
+(function fixAllChessPiecesClean() {
+  const BASE = 'https://githubusercontent.com';
+  const MAP = {
+    P: 'wP.svg', N: 'wN.svg', B: 'wB.svg', R: 'wR.svg', Q: 'wQ.svg', K: 'wK.svg',
+    p: 'bP.svg', n: 'bN.svg', b: 'bB.svg', r: 'bR.svg', q: 'bQ.svg', k: 'bK.svg'
+  };
+  const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+  const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
+  let liveWatchFen = '';
+  let activeDragSrc = '';
+
+  function parseFen(fen) {
+    const boardPart = String(fen || '').split(' ')[0] || '';
+    const rows = boardPart.split('/');
+    const out = {};
+    for (let r = 0; r < 8; r++) {
+      let col = 0;
+      const row = rows[r] || '';
+      for (let i = 0; i < row.length; i++) {
+        const ch = row[i];
+        if (ch >= '1' && ch <= '8') {
+          col += Number(ch);
+        } else {
+          out[FILES[col] + (8 - r)] = ch;
+          col += 1;
+        }
+      }
+    }
+    return out;
+  }
+
+  function renderPieceImg(target, file) {
+    const src = BASE + file;
+    const img = target.querySelector('img');
+    if (img && img.getAttribute('src') === src && !target.querySelector('svg')) return;
+    target.innerHTML = '';
+    const el = document.createElement('img');
+    el.src = src;
+    el.alt = '';
+    el.draggable = false;
+    el.style.width = '90%';
+    el.style.height = '90%';
+    el.style.objectFit = 'contain';
+    el.style.display = 'block';
+    el.style.margin = 'auto';
+    el.style.pointerEvents = 'none';
+    target.appendChild(el);
+  }
+
+  function paintLobbyPreview() {
+    const squares = document.querySelectorAll('#lobbyPreviewBoardWrap .sq');
+    if (squares.length !== 64) return;
+    const pos = parseFen(START_FEN);
+    for (let i = 0; i < 64; i++) {
+      const sq = FILES[i % 8] + (8 - Math.floor(i / 8));
+      const piece = pos[sq];
+      if (piece && MAP[piece]) {
+        renderPieceImg(squares[i], MAP[piece]);
+      } else if (squares[i].firstChild) {
+        squares[i].innerHTML = '';
+      }
+    }
+  }
+
+  function paintGameBoard(boardId, fen) {
+    if (!fen) return;
+    const board = document.getElementById(boardId);
+    if (!board) return;
+    const pos = parseFen(fen);
+    board.querySelectorAll('.sq').forEach(function (cell) {
+      const holder = cell.querySelector('.piece');
+      if (!holder) return;
+      const piece = pos[cell.getAttribute('data-square')];
+      if (piece && MAP[piece]) renderPieceImg(holder, MAP[piece]);
+    });
+  }
+
+  document.addEventListener('pointerdown', function (e) {
+    const cell = e.target && e.target.closest ? e.target.closest('#playBoard .sq') : null;
+    const img = cell ? cell.querySelector('img') : null;
+    activeDragSrc = img ? img.getAttribute('src') : '';
+  }, true);
+
+  function update() {
+    paintLobbyPreview();
+    if (typeof currentGame !== 'undefined' && currentGame && currentGame.fen) {
+      paintGameBoard('playBoard', currentGame.fen);
+    }
+    if (liveWatchFen) {
+      paintGameBoard('watchBoard', liveWatchFen);
+    }
+    if (activeDragSrc) {
+      document.querySelectorAll('.ghost-piece').forEach(function (ghost) {
+        const cur = ghost.querySelector('img');
+        if (cur && cur.getAttribute('src') === activeDragSrc && !ghost.querySelector('svg')) return;
+        ghost.innerHTML = '<img src="' + activeDragSrc + '" style="width:100%;height:100%;object-fit:contain;display:block;">';
+      });
+    }
+  }
+
+  function attachWatch() {
+    if (typeof socket !== 'undefined' && socket && typeof socket.on === 'function') {
+      socket.on('watch:state', function (g) {
+        if (g && g.fen) liveWatchFen = g.fen;
+      });
+    } else {
+      setTimeout(attachWatch, 300);
+    }
+  }
+
+  attachWatch();
+  setInterval(update, 120);
+  update();
+})();
+</script>
 
 </body>
 </html>
