@@ -578,34 +578,46 @@ if (!globalThis.__firstMoveGuard) {
     const now = Date.now();
     for (const g of games.values()) {
       if (!g || g.status !== 'active') continue;
+      if (g.tournament) continue;
+
       const beforeFirstWhite =
         (g.chess && typeof g.chess.history === 'function' && g.chess.history().length === 0) ||
         (g.turn === 'w' && typeof g.fen === 'string' && g.fen.trim().endsWith(' 0 1'));
       if (!beforeFirstWhite) continue;
 
-      if (!g.firstMoveWaitStart) g.firstMoveWaitStart = now;
+      if (!g.firstMoveWaitStart) {
+        g.firstMoveWaitStart = now;
+        g.initialWhiteMs = g.whiteMs;
+      }
+
+      if (typeof g.initialWhiteMs === 'number') {
+        g.whiteMs = g.initialWhiteMs;
+      }
       g.lastTick = now;
 
       if (now - g.firstMoveWaitStart >= 40000) {
-        if (g.tournament) {
-          finishGame(g, '0-1', 'Beli nije odigrao prvi potez u roku od 40 sekundi');
-        } else {
-          g.status = 'ended';
-          g.result = '0-0';
-          g.reason = 'Isteklo 40 sekundi za prvi potez (0:0)';
-          const uw = users.get(g.white);
-          const ub = users.get(g.black);
-          if (uw && uw.gameId === g.id) uw.gameId = null;
-          if (ub && ub.gameId === g.id) ub.gameId = null;
-          const payload = gamePayload(g);
-          io.emit('game:ended', payload);
-          io.to('watch:' + g.id).emit('watch:state', payload);
-          broadcastLobby();
-        }
+        g.status = 'ended';
+        g.result = '0-0';
+        g.reason = 'Isteklo 40 sekundi za prvi potez (0:0)';
+        const uw = users.get(g.white);
+        const ub = users.get(g.black);
+        if (uw && uw.gameId === g.id) uw.gameId = null;
+        if (ub && ub.gameId === g.id) ub.gameId = null;
+        const payload = gamePayload(g);
+        io.emit('game:ended', payload);
+        io.to('watch:' + g.id).emit('watch:state', payload);
+        broadcastLobby();
+        continue;
+      }
+
+      if (!g.lastClockHoldEmit || now - g.lastClockHoldEmit >= 1000) {
+        g.lastClockHoldEmit = now;
+        io.emit('game:state', gamePayload(g));
       }
     }
-  }, 250);
+  }, 100);
 }
+
 
   socket.on('admin:startTournament', ({ format, tcId, totalRounds }) => {
     const me = users.get(socketToUser.get(socket.id));
