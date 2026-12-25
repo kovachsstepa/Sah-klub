@@ -865,6 +865,9 @@ function setSourceHidden(sq, hide) {
     prevOpacity = '';
   }
 }
+document.addEventListener('touchmove', (e) => {
+  if (startSq) e.preventDefault();
+}, { passive: false });
 
     if (window._dragMoveReady) return;
     window._dragMoveReady = true;
@@ -912,6 +915,8 @@ function setSourceHidden(sq, hide) {
       const img = sq.querySelector('img');
       if (!img) return;
       startSq = sq;
+      if (sq.parentElement) sq.parentElement.style.touchAction = 'none';
+
       startX = e.clientX;
       startY = e.clientY;
     }, true);
