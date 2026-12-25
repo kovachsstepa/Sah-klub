@@ -215,7 +215,10 @@ function gamePayload(g) {
     tournament: g.tournament,
     status: g.status,
     result: g.result,
-    reason: g.reason
+    reason: g.reason,
+        drawOfferBy: g.drawOfferBy || null,
+    legalMoves: g.status === 'active' ? new Chess(g.fen).moves({ verbose: true }).map((m) => m.from + m.to) : []
+
   };
 }
 
@@ -641,6 +644,13 @@ io.on('connection', (socket) => {
     if (!move) {
       socket.emit('game:state', gamePayload(g));
       return;
+    }
+    if (g.drawOfferBy && g.drawOfferBy !== me) {
+      g.drawOfferBy = null;
+      [g.white, g.black].forEach((n) => {
+        const usr = users.get(n);
+        if (usr && usr.socketId) io.to(usr.socketId).emit('game:drawOfferCleared');
+      });
     }
 
     const now = Date.now();
