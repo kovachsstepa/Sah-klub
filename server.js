@@ -793,3 +793,62 @@ const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
   console.log(`Server radi na portu ${PORT}`);
 });
+(() => {
+  const MAX_OFFERS = 2;
+  const drawStateBySocket = new WeakMap();
+
+  function getOrCreateMeta(target) {
+    let meta = drawStateBySocket.get(target);
+    if (!meta) {
+      meta = { offersUsed: 0, activeOfferFromPeer: false };
+      drawStateBySocket.set(target, meta);
+    }
+    return meta;
+  }
+
+  function wrapSocket(sock) {
+    if (!sock || sock.__drawGuardInstalled) return;
+    sock.__drawGuardInstalled = true;
+
+    const origOn = sock.on.bind(sock);
+    sock.on = function (event, handler) {
+      if (typeof handler !== 'function') return origOn(event, handler);
+
+      if (event === 'challenge:accept' || event === 'admin:startTournament' || event === 'admin:nextRound') {
+        return origOn(event, function (...args) {
+          drawStateBySocket.set(sock, { offersUsed: 0, activeOfferFromPeer: false });
+          return handler.apply(this, args);
+        });
+      }
+
+      if (event === 'game:offerDraw') {
+        return origOn(event, function (...args) {
+          const meta = getOrCreateMeta(sock);
+          if (meta.offersUsed >= MAX_OFFERS) {
+            sock.emit('game:drawLimitReached', { max: MAX_OFFERS });
+            return;
+          }
+          meta.offersUsed += 1;
+          sock.broadcast.emit('game:drawOfferedTone', { used: meta.offersUsed, max: MAX_OFFERS });
+          return handler.apply(this, args);
+        });
+      }
+
+      if (event === 'game:move') {
+        return origOn(event, function (...args) {
+          const meta = getOrCreateMeta(sock);
+          meta.activeOfferFromPeer = false;
+          sock.emit('game:drawOfferCleared');
+          return handler.apply(this, args);
+        });
+      }
+
+      return origOn(event, handler);
+    };
+  }
+
+  if (typeof io !== 'undefined' && io && typeof io.on === 'function') {
+    io.on('connection', wrapSocket);
+  }
+})();
+
