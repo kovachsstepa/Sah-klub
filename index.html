@@ -273,6 +273,15 @@
       h2hMap = {};
     }
 
+    function getClubDeviceId() {
+      let id = localStorage.getItem('sahKlubDeviceId');
+      if (!id) {
+        id = 'dev_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+        localStorage.setItem('sahKlubDeviceId', id);
+      }
+      return id;
+    }
+
     function normalizeName(raw) {
       return String(raw || '')
         .toLocaleLowerCase('sr')
@@ -315,11 +324,3 @@
           }
         }
       }
-      return map;
-    }
-
-    function buildPreviewBoard() {
-      const wrap = document.getElementById('lobbyPreviewBoardWrap');
-      wrap.innerHTML = '';
-      const map = parseFenBoard('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR');
-      for (const r of RANKS_DESC) {
