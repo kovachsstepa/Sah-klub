@@ -110,6 +110,10 @@
   <div id="authorCreditLine">by Kovach</div>
   <script src="/socket.io/socket.io.js"></script>
   <script>
+  window.onerror = (m, _, l) => { const d = document.getElementById('duplicateNameNotice'); if (d) d.textContent = 'Greška red ' + l + ': ' + m; };
+</script>
+
+  <script>
     const socket = io();
     const $ = (id) => document.getElementById(id);
     const FILES = 'abcdefgh'.split('');
