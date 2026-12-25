@@ -260,18 +260,20 @@
     let myName = '';
     let isAdmin = false;
     let currentGame = null;
+    let renderedFen = '';
+    let stateReceivedPerf = 0;
+    let lastPlyToken = '';
+    let shownWhiteSec = null;
+    let shownBlackSec = null;
+    let shownFirstSec = null;
+    let firstMoveBaseMs = 40000;
     let watchGameId = null;
     let selectedSq = null;
     let prevOnlineCount = 0;
     let audioUnlocked = false;
     let h2hMap = {};
+    let lastLobbyPayload = null;
     let uiTimer = null;
-
-    try {
-      h2hMap = JSON.parse(localStorage.getItem('sahKlubHeadToHead') || '{}') || {};
-    } catch (_) {
-      h2hMap = {};
-    }
 
     function getClubDeviceId() {
       let id = localStorage.getItem('sahKlubDeviceId');
@@ -318,9 +320,3 @@
         let c = 0;
         for (const ch of rows.at(r) || '') {
           if (/\d/.test(ch)) c += Number(ch);
-          else {
-            map[FILES.at(c) + (8 - r)] = ch;
-            c += 1;
-          }
-        }
-      }
