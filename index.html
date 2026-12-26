@@ -772,8 +772,8 @@
         $('chatSendBtn').click();
       }
     });
-    socket.on('chat:message', (m) => { const d = document.createElement('div'); d.textContent = `[${m.time}] ${m.user}: ${m.text}`; $('chatLog').appendChild(d); });
-        socket.on('chat:history', (list) => {
+        socket.on('chat:message', (m) => { const d = document.createElement('div'); d.textContent = `[${m.time}] ${m.user}: ${m.text}`; $('chatLog').appendChild(d); });
+    socket.on('chat:history', (list) => {
       $('chatLog').textContent = '';
       (Array.isArray(list) ? list : []).forEach((m) => {
         if (!m) return;
@@ -782,6 +782,7 @@
         $('chatLog').appendChild(d);
       });
     });
+
 
     $('startTournamentBtn').onclick = () => socket.emit('admin:startTournament', { format: $('tFormat').value, tcId: $('tcSelect').value, totalRounds: $('tRounds').value });
     $('nextRoundBtn').onclick = () => socket.emit('admin:nextRound');
