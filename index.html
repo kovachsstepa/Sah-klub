@@ -65,7 +65,8 @@
       .club-crest { width: 48px; height: 48px; }
       .card, #lastGameOutcomeBar { max-width: 920px; }
       #lobbyPreviewBoardWrap { width: 100%; height: 155px; margin: 10px auto; border: 3px solid #d4af37; border-radius: 12px; overflow: hidden; background: #ebe0cc; display: flex; align-items: center; justify-content: center; }
-      body:not(.playing-focus) #appWrap { max-width: 920px; margin: 0 auto; display: flex !important; flex-wrap: wrap; gap: 12px; align-items: flex-start; text-align: left; }
+            body.logged-in:not(.playing-focus) #appWrap { max-width: 920px; margin: 0 auto; display: flex !important; flex-wrap: wrap; gap: 12px; align-items: flex-start; text-align: left; }
+
       body:not(.playing-focus) #lobbyCard { flex: 0 0 310px; max-width: 310px; margin: 0; }
       body:not(.playing-focus) #chatCard { flex: 1 1 0; min-width: 0; max-width: none; margin: 0; }
       body:not(.playing-focus) #gameCard,
@@ -606,8 +607,10 @@
       isAdmin = Boolean(d.isAdmin);
       if ($('passInput').value) localStorage.setItem('sahKlubAutoLogin', JSON.stringify({ name: d.name, password: $('passInput').value }));
       $('duplicateNameNotice').textContent = '';
+            document.body.classList.add('logged-in');
       $('loginCard').style.display = 'none';
       $('appWrap').style.display = 'block';
+
       $('autoDisconnectBtn').style.display = 'inline-block';
       $('adminCard').style.display = isAdmin ? 'block' : 'none';
     });
