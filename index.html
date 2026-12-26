@@ -439,7 +439,26 @@
     socket.on('game:state', (g) => {
       if (g.id !== lastGameId) { lastGameId = g.id; myDrawOffersUsed = 0; $('acceptDrawBtn').style.display = 'none'; }
       const ply = Number(g.plyCount || 0), tok = `${g.id}:${ply}:${g.status}`;
-      if (tok !== lastToken) {
+        if (tok !== lastToken && ply > 0) {
+    try {
+      unlockAudio();
+      if (audioCtx) {
+        const t = audioCtx.currentTime;
+        const o = audioCtx.createOscillator();
+        const gn = audioCtx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(210, t);
+        o.frequency.exponentialRampToValueAtTime(75, t + 0.055);
+        gn.gain.setValueAtTime(0.24, t);
+        gn.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+        o.connect(gn);
+        gn.connect(audioCtx.destination);
+        o.start(t);
+        o.stop(t + 0.065);
+      }
+    } catch (_) {}
+  }
+
         lastToken = tok;
         whiteSec = Math.max(0, Math.round((Number(g.whiteMs) || 0) / 1000));
         blackSec = Math.max(0, Math.round((Number(g.blackMs) || 0) / 1000));
