@@ -824,8 +824,9 @@
   var KEY = 'sahKlubAiNextColor';
   var PDIR = (typeof PIECE_DIR === 'string' && PIECE_DIR)
     ? PIECE_DIR
-    : 'https://lichess1.org';
-  var CHESS_CDN = 'https://cloudflare.com';
+    : 'https://' + 'lichess1.org' + '/assets/piece/cburnett/';
+  var CHESS_CDN = 'https://' + 'https://cloudflare.com' + '/ajax/libs/chess.js/0.10.3/chess.min.js';
+
   var BOOK = [
     'e4 e5 Nf3 Nc6 Bc4 Bc5',
     'e4 e5 Nf3 Nc6 Bb5 a6',
@@ -1069,9 +1070,34 @@
     else $('aiSt').textContent = 'Računar je odbio remi.';
   };
   $('aiResign').onclick = function () { if (on) finish('Predao si partiju. Sledeća daje drugu boju.'); };
+    function isLoginVisible() {
+    var btns = document.querySelectorAll('button');
+    for (var i = 0; i < btns.length; i++) {
+      var b = btns.at(i);
+      if (b.offsetParent !== null && (b.textContent || '').trim() === 'Uđi') return true;
+    }
+    return false;
+  }
+  function findPlayersHeading() {
+    var els = document.querySelectorAll('h1,h2,h3,h4,div,span');
+    for (var i = 0; i < els.length; i++) {
+      var el = els.at(i);
+      if (el.children.length === 0 && /Prijavljeni igrači\s*\(\d+\)/.test(el.textContent || '')) return el;
+    }
+    return null;
+  }
   function syncClub() {
-    var disc = document.getElementById('autoDisconnectBtn');
-    $('aiSideBtn').style.display = (disc && disc.offsetParent !== null) ? 'inline-block' : 'none';
+    var side = $('aiSideBtn');
+    var heading = findPlayersHeading();
+    var logged = !isLoginVisible() && !!heading;
+    if (logged && heading.parentNode && side.previousSibling !== heading) {
+      side.style.position = 'static';
+      side.style.marginLeft = '8px';
+      side.style.verticalAlign = 'middle';
+      heading.style.display = 'inline-block';
+      heading.parentNode.insertBefore(side, heading.nextSibling);
+    }
+    side.style.display = logged ? 'inline-block' : 'none';
     var txt = document.body.innerText || '';
     var m = txt.match(/Prijavljeni igrači\s*\((\d+)\)/);
     if (m) {
@@ -1093,6 +1119,8 @@
         }
       }
     }
+  }
+
   }
   syncClub();
   setInterval(syncClub, 700);
