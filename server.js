@@ -497,10 +497,12 @@ function startNextRound() {
   broadcastLobby();
   return null;
 }
-io.on('connection', (socket) => {
-  socket.emit('init:meta', { timeControls: TIME_CONTROLS });
 const sessionChat = [];
 let chatClearTimer = null;
+
+io.on('connection', (socket) => {
+  socket.emit('init:meta', { timeControls: TIME_CONTROLS });
+
 
   socket.on('auth:login', ({ name, password, deviceId }) => {
     const clean = normPlayerKey(name).slice(0, 32);
