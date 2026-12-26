@@ -617,6 +617,7 @@ let chatClearTimer = null;
       if (sessionChat.length > 200) sessionChat.shift();
     } catch (_) {}
     io.emit('chat:message', chatMsg);
+  });
 
   socket.on('challenge:accept', ({ id }) => {
     const me = socketToUser.get(socket.id);
