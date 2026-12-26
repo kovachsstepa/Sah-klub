@@ -35,6 +35,7 @@
     .color-tag { font-size: 10px; font-weight: 400; color: #94a3b8; }
     .clocks { display: flex; justify-content: space-between; font-weight: 700; font-size: 16px; margin: 6px 0; }
     .controls { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    #abortGameBtn { font-size: 11px; padding: 3px 8px; font-weight: 400; color: #cbd5e1; background: #334155; margin: 2px 0 6px; display: none; }
     #replayBar { display: none; align-items: center; justify-content: center; gap: 12px; margin: 6px 0; }
     #replayBar button { padding: 6px 16px; font-size: 16px; }
     #replayInfo { font-size: 12px; color: #cbd5e1; min-width: 58px; text-align: center; }
@@ -46,6 +47,7 @@
     body.playing-focus #lobbyCard,
     body.playing-focus #watchBoardWrap,
     body.playing-focus #tournamentCard,
+    body.playing-focus #closeBoardBtn,
     body.playing-focus #autoDisconnectBtn,
     body.playing-focus #authorCreditLine { display: none !important; }
     body.playing-focus #gameCard { max-width: min(96vw, 490px); padding: 10px; }
@@ -53,6 +55,11 @@
     #chatLog, #alertsLog { max-height: 140px; overflow-y: auto; font-size: 13px; background: #020617; padding: 8px; border-radius: 6px; margin-bottom: 8px; }
     #autoDisconnectBtn { font-size: 13px; padding: 6px 14px; max-width: 220px; margin: 16px auto 4px; display: inline-block; }
     #authorCreditLine { font-size: 12px; color: #94a3b8; margin-bottom: 12px; }
+    @media (min-width: 900px) {
+      .card, #lastGameOutcomeBar { max-width: 760px; }
+      .board, body.playing-focus #playBoard { max-width: 520px; }
+      body.playing-focus #gameCard { max-width: 760px; }
+    }
   </style>
 </head>
 <body class="notranslate">
@@ -110,7 +117,7 @@
     <div id="gameCard" class="card" style="display:none;">
       <div id="gameHeader"></div>
       <div id="firstMoveNotice" style="color:#d4af37;font-size:14px;font-weight:600;margin:4px 0;min-height:18px;"></div>
-      <button id="abortGameBtn" type="button" class="danger" style="width:100%;margin:4px 0 8px;display:none;">Prekini partiju (pre prvog poteza)</button>
+      <button id="abortGameBtn" type="button" class="secondary">Prekini partiju</button>
       <div class="clocks"><span id="whiteClock">Beli: 05:00</span><span id="blackClock">Crni: 05:00</span></div>
       <div id="playBoard" class="board"></div>
       <div id="replayBar">
@@ -151,7 +158,7 @@
       <div id="alertsLog"></div>
     </div>
   </div>
-  <button id="autoDisconnectBtn" type="button" class="secondary" style="display:none;">Diskonekt</button>
+  <button id="autoDisconnectBtn" type="button" class="secondary" style="display:none;">Odjavi se</button>
   <div id="authorCreditLine">by Kovach</div>
   <script src="/socket.io/socket.io.js"></script>
   <script>
@@ -168,8 +175,13 @@
     let prevCount = 0, audioCtx = null, h2hMap = {}, lastLobby = null, secTimer = null, myDrawOffersUsed = 0;
     let liveGamesOpen = false, replayFens = [], replayIdx = 0;
     let watchGame = null, watchWhiteSec = 0, watchBlackSec = 0, watchTimer = null;
+    let watchPairKey = '', watchCloseTimer = null;
 
     const norm = (s) => String(s || '').toLocaleLowerCase('sr').replace(/[^\p{L}\s]/gu, '').replace(/\s+/g, ' ').trim();
+    const pairKeyOf = (a, b) => {
+      const x = norm(a), y = norm(b);
+      return x && y ? (x < y ? `${x}||${y}` : `${y}||${x}`) : '';
+    };
     const fmt = (s) => String(Math.floor(Math.max(0, s) / 60)).padStart(2, '0') + ':' + String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0');
     const pieceColor = (ch) => (!ch ? null : ch === ch.toUpperCase() ? 'w' : 'b');
     const myColor = () => (!currentGame ? null : currentGame.white === myName ? 'w' : currentGame.black === myName ? 'b' : null);
@@ -356,11 +368,16 @@
     }
     function stopWatchOnly() {
       if (watchTimer) { clearInterval(watchTimer); watchTimer = null; }
+      if (watchCloseTimer) { clearTimeout(watchCloseTimer); watchCloseTimer = null; }
       watchGame = null;
+      watchPairKey = '';
       $('watchBoardWrap').style.display = 'none';
       $('watchChallengeBar').style.display = 'none';
       $('watchChallengeBar').textContent = '';
       if (watchGameId) { socket.emit('game:unwatch', { gameId: watchGameId }); watchGameId = null; }
+      if (!currentGame || currentGame.status !== 'active') {
+        $('lobbyPreviewBoardWrap').style.display = 'flex';
+      }
     }
     function toLobby() {
       selectedSq = null;
@@ -375,7 +392,7 @@
     function paintClocks() {
       if (!currentGame || currentGame.status !== 'active') return;
       const ply = Number(currentGame.plyCount || 0);
-      $('abortGameBtn').style.display = ply === 0 ? 'block' : 'none';
+      $('abortGameBtn').style.display = ply === 0 ? 'inline-block' : 'none';
       if (currentGame.tc && currentGame.tc.min === 0) {
         $('whiteClock').textContent = 'Beli: bez sata';
         $('blackClock').textContent = 'Crni: bez sata';
@@ -419,6 +436,19 @@
       const online = Array.isArray(data.online) ? data.online : new Array();
       const challenges = Array.isArray(data.challenges) ? data.challenges : new Array();
       const active = Array.isArray(data.activeGames) ? data.activeGames : new Array();
+      if (watchPairKey && (!currentGame || currentGame.status !== 'active')) {
+        const nextPairGame = active.find((g) => g && g.id !== watchGameId && pairKeyOf(g.white, g.black) === watchPairKey);
+        if (nextPairGame) {
+          if (watchCloseTimer) { clearTimeout(watchCloseTimer); watchCloseTimer = null; }
+          if (watchTimer) { clearInterval(watchTimer); watchTimer = null; }
+          if (watchGameId) socket.emit('game:unwatch', { gameId: watchGameId });
+          watchGameId = nextPairGame.id;
+          $('lobbyPreviewBoardWrap').style.display = 'none';
+          $('watchBoardWrap').style.display = 'block';
+          $('watchTitle').textContent = `${nextPairGame.white} – ${nextPairGame.black}`;
+          socket.emit('game:watch', { gameId: nextPairGame.id });
+        }
+      }
       $('onlinePlayersHeader').textContent = `Prijavljeni igrači (${online.length})`;
       if (online.length > prevCount && prevCount > 0) playJoinSound();
       prevCount = online.length;
@@ -505,8 +535,10 @@
             b.textContent = `${g.white} – ${g.black}`;
             b.onclick = () => {
               if (currentGame && currentGame.status === 'active') return;
+              if (watchCloseTimer) { clearTimeout(watchCloseTimer); watchCloseTimer = null; }
               liveGamesOpen = false;
               watchGameId = g.id;
+              watchPairKey = pairKeyOf(g.white, g.black);
               $('lobbyPreviewBoardWrap').style.display = 'none';
               $('watchBoardWrap').style.display = 'block';
               $('watchTitle').textContent = `${g.white} – ${g.black}`;
@@ -658,18 +690,30 @@
     socket.on('watch:state', (g) => {
       if (!g || g.id !== watchGameId) return;
       watchGame = g;
+      watchPairKey = pairKeyOf(g.white, g.black) || watchPairKey;
       watchWhiteSec = Math.max(0, Math.round((Number(g.whiteMs) || 0) / 1000));
       watchBlackSec = Math.max(0, Math.round((Number(g.blackMs) || 0) / 1000));
       renderBoard('watchBoard', g.fen, false, false);
       paintWatchClocks();
       if (watchTimer) { clearInterval(watchTimer); watchTimer = null; }
-      if (g.status === 'active' && g.tc && g.tc.min > 0) {
-        watchTimer = setInterval(() => {
-          if (!watchGame || watchGame.status !== 'active' || Number(watchGame.plyCount || 0) === 0) return;
-          if (watchGame.turn === 'w' && watchWhiteSec > 0) watchWhiteSec -= 1;
-          if (watchGame.turn === 'b' && watchBlackSec > 0) watchBlackSec -= 1;
-          paintWatchClocks();
-        }, 1000);
+      if (g.status === 'active') {
+        if (watchCloseTimer) { clearTimeout(watchCloseTimer); watchCloseTimer = null; }
+        $('watchTitle').textContent = `${g.white} – ${g.black}`;
+        if (g.tc && g.tc.min > 0) {
+          watchTimer = setInterval(() => {
+            if (!watchGame || watchGame.status !== 'active' || Number(watchGame.plyCount || 0) === 0) return;
+            if (watchGame.turn === 'w' && watchWhiteSec > 0) watchWhiteSec -= 1;
+            if (watchGame.turn === 'b' && watchBlackSec > 0) watchBlackSec -= 1;
+            paintWatchClocks();
+          }, 1000);
+        }
+      } else {
+        const resTxt = g.result ? `${g.result}${g.reason ? ' — ' + g.reason : ''}` : (g.reason || '');
+        $('watchTitle').textContent = `${g.white} – ${g.black}${resTxt ? ' | ' + resTxt : ''}`;
+        if (watchCloseTimer) clearTimeout(watchCloseTimer);
+        watchCloseTimer = setTimeout(() => {
+          stopWatchOnly();
+        }, 10000);
       }
     });
     $('stopWatchBtn').onclick = toLobby;
@@ -677,7 +721,7 @@
     $('resignBtn').onclick = () => { if (currentGame) socket.emit('game:resign', { gameId: currentGame.id }); };
     $('offerDrawBtn').onclick = () => { if (currentGame && myDrawOffersUsed < 2) socket.emit('game:offerDraw', { gameId: currentGame.id }); };
     $('acceptDrawBtn').onclick = () => { if (currentGame) socket.emit('game:acceptDraw', { gameId: currentGame.id }); };
-    $('closeBoardBtn').onclick = () => { socket.emit('game:closeBoard'); toLobby(); };
+    $('closeBoardBtn').onclick = () => { if (currentGame && currentGame.status === 'active') return; socket.emit('game:closeBoard'); toLobby(); };
     $('chatSendBtn').onclick = () => { if ($('chatInput').value.trim()) { socket.emit('chat:send', $('chatInput').value.trim()); $('chatInput').value = ''; } };
     socket.on('chat:message', (m) => { const d = document.createElement('div'); d.textContent = `[${m.time}] ${m.user}: ${m.text}`; $('chatLog').appendChild(d); });
     $('startTournamentBtn').onclick = () => socket.emit('admin:startTournament', { format: $('tFormat').value, tcId: $('tcSelect').value, totalRounds: $('tRounds').value });
