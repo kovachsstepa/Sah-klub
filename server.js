@@ -499,6 +499,8 @@ function startNextRound() {
 }
 io.on('connection', (socket) => {
   socket.emit('init:meta', { timeControls: TIME_CONTROLS });
+const sessionChat = [];
+let chatClearTimer = null;
 
   socket.on('auth:login', ({ name, password, deviceId }) => {
     const clean = normPlayerKey(name).slice(0, 32);
@@ -528,6 +530,10 @@ io.on('connection', (socket) => {
     user.isAdmin = isAdmin;
     users.set(clean, user);
     socketToUser.set(socket.id, clean);
+    try {
+      if (chatClearTimer) { clearTimeout(chatClearTimer); chatClearTimer = null; }
+      socket.emit('chat:history', sessionChat);
+    } catch (_) {}
 
     socket.emit('auth:ok', { name: clean, isAdmin });
     socket.emit('h2h:sync', getH2HForPlayer(clean));
@@ -599,13 +605,18 @@ io.on('connection', (socket) => {
       ? data.trim()
       : String((data && (data.text || data.message)) || '').trim();
     if (!text) return;
-
-    io.emit('chat:message', {
-      user: from || (data && data.user) || 'Igrač',
+    
+    const chatMsg = {
+      user: from || (data && data.user),
       text: text.slice(0, 300),
       time: new Date().toLocaleTimeString('sr-RS', { hour: '2-digit', minute: '2-digit' })
-    });
-  });
+    };
+    try {
+      if (chatClearTimer) { clearTimeout(chatClearTimer); chatClearTimer = null; }
+      sessionChat.push(chatMsg);
+      if (sessionChat.length > 200) sessionChat.shift();
+    } catch (_) {}
+    io.emit('chat:message', chatMsg);
 
   socket.on('challenge:accept', ({ id }) => {
     const me = socketToUser.get(socket.id);
@@ -867,6 +878,15 @@ io.on('connection', (socket) => {
   socket.on('disconnect', () => {
     const name = socketToUser.get(socket.id);
     socketToUser.delete(socket.id);
+        try {
+      if (socketToUser.size === 0 && !chatClearTimer) {
+        chatClearTimer = setTimeout(() => {
+          if (socketToUser.size === 0) sessionChat.length = 0;
+          chatClearTimer = null;
+        }, 20000);
+      }
+    } catch (_) {}
+
     if (!name) return;
     const u = users.get(name);
     if (u && u.socketId === socket.id) {
