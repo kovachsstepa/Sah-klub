@@ -562,8 +562,56 @@
         }
         live.appendChild(menu);
       }
-      const t = data.tournament;
-      $('tournamentInfo').textContent = t && t.active ? `Kolo ${t.round}/${t.totalRounds} (${t.format})` : 'Nema aktivnog turnira.';
+            const t = data.tournament;
+      const tEl = $('tournamentInfo');
+      tEl.textContent = '';
+      if (!t || (!t.active && (!Array.isArray(t.standings) || !t.standings.length))) {
+        tEl.textContent = 'Nema aktivnog turnira.';
+      } else {
+        const head = document.createElement('div');
+        head.style.cssText = 'font-weight:700;margin-bottom:6px;color:#fef08a;';
+        head.textContent = t.active ? `Kolo ${t.round}/${t.totalRounds} (${t.format === 'rr' ? 'Svako sa svakim' : 'Švajcarac'})` : 'Poslednji turnir';
+        tEl.appendChild(head);
+        const pairs = Array.isArray(t.pairings) ? t.pairings : [];
+        if (pairs.length) {
+          const pTitle = document.createElement('div');
+          pTitle.style.cssText = 'font-size:12px;color:#94a3b8;margin:4px 0 2px;';
+          pTitle.textContent = 'Parovi kola:';
+          tEl.appendChild(pTitle);
+          pairs.forEach((p) => {
+            const pr = document.createElement('div');
+            pr.className = 'row';
+            pr.style.fontSize = '13px';
+            pr.style.padding = '3px 0';
+            const left = document.createElement('span');
+            left.textContent = `${p.white} – ${p.black}`;
+            const right = document.createElement('strong');
+            right.textContent = p.result ? String(p.result) : 'u toku';
+            pr.append(left, right);
+            tEl.appendChild(pr);
+          });
+        }
+        const stList = Array.isArray(t.standings) ? t.standings : [];
+        if (stList.length) {
+          const sTitle = document.createElement('div');
+          sTitle.style.cssText = 'font-size:12px;color:#94a3b8;margin:8px 0 2px;';
+          sTitle.textContent = 'Tabela:';
+          tEl.appendChild(sTitle);
+          stList.forEach((s, idx) => {
+            const sr = document.createElement('div');
+            sr.className = 'row';
+            sr.style.fontSize = '13px';
+            sr.style.padding = '3px 0';
+            const left = document.createElement('span');
+            left.textContent = `${idx + 1}. ${s.name}`;
+            const right = document.createElement('strong');
+            right.textContent = `${s.score} (${s.played})`;
+            sr.append(left, right);
+            tEl.appendChild(sr);
+          });
+        }
+      }
+
     }
     $('loginBtn').onclick = () => {
       const clean = norm($('nameInput').value);
@@ -729,11 +777,37 @@
     });
     $('stopWatchBtn').onclick = toLobby;
     $('abortGameBtn').onclick = () => { if (currentGame && Number(currentGame.plyCount || 0) === 0) socket.emit('game:abort', { gameId: currentGame.id }); };
-    $('resignBtn').onclick = () => { if (currentGame) socket.emit('game:resign', { gameId: currentGame.id }); };
+        let resignConfirmTimer = null;
+    $('resignBtn').onclick = () => {
+      if (!currentGame || currentGame.status !== 'active') return;
+      if ($('resignBtn').dataset.confirm === '1') {
+        clearTimeout(resignConfirmTimer);
+        resignConfirmTimer = null;
+        $('resignBtn').dataset.confirm = '0';
+        $('resignBtn').textContent = 'Predaj partiju';
+        socket.emit('game:resign', { gameId: currentGame.id });
+      } else {
+        $('resignBtn').dataset.confirm = '1';
+        $('resignBtn').textContent = 'Sigurno?';
+        clearTimeout(resignConfirmTimer);
+        resignConfirmTimer = setTimeout(() => {
+          $('resignBtn').dataset.confirm = '0';
+          $('resignBtn').textContent = 'Predaj partiju';
+        }, 4000);
+      }
+    };
     $('offerDrawBtn').onclick = () => { if (currentGame && myDrawOffersUsed < 2) socket.emit('game:offerDraw', { gameId: currentGame.id }); };
     $('acceptDrawBtn').onclick = () => { if (currentGame) socket.emit('game:acceptDraw', { gameId: currentGame.id }); };
     $('closeBoardBtn').onclick = () => { if (currentGame && currentGame.status === 'active') return; socket.emit('game:closeBoard'); toLobby(); };
     $('chatSendBtn').onclick = () => { if ($('chatInput').value.trim()) { socket.emit('chat:send', $('chatInput').value.trim()); $('chatInput').value = ''; } };
+    $('chatInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        $('chatSendBtn').click();
+      }
+    });
+
+    
     socket.on('chat:message', (m) => { const d = document.createElement('div'); d.textContent = `[${m.time}] ${m.user}: ${m.text}`; $('chatLog').appendChild(d); });
     $('startTournamentBtn').onclick = () => socket.emit('admin:startTournament', { format: $('tFormat').value, tcId: $('tcSelect').value, totalRounds: $('tRounds').value });
     $('nextRoundBtn').onclick = () => socket.emit('admin:nextRound');
