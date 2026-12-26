@@ -65,7 +65,9 @@
       .club-crest { width: 48px; height: 48px; }
       .card, #lastGameOutcomeBar { max-width: 920px; }
       #lobbyPreviewBoardWrap { width: 100%; height: 155px; margin: 10px auto; border: 3px solid #d4af37; border-radius: 12px; overflow: hidden; background: #ebe0cc; display: flex; align-items: center; justify-content: center; }
-            body.logged-in:not(.playing-focus) #appWrap { max-width: 920px; margin: 0 auto; display: flex !important; flex-wrap: wrap; gap: 12px; align-items: flex-start; text-align: left; }
+                body:not(.logged-in) #appWrap { display: none !important; }
+ 
+          body.logged-in:not(.playing-focus) #appWrap { max-width: 920px; margin: 0 auto; display: flex !important; flex-wrap: wrap; gap: 12px; align-items: flex-start; text-align: left; }
 
       body:not(.playing-focus) #lobbyCard { flex: 0 0 310px; max-width: 310px; margin: 0; }
       body:not(.playing-focus) #chatCard { flex: 1 1 0; min-width: 0; max-width: none; margin: 0; }
@@ -79,17 +81,6 @@
       body.playing-focus #playBoard { width: min(520px, calc(100vh - 155px)); max-width: 520px; margin: 4px auto; }
       body.playing-focus #chatCard { flex: 0 0 280px; width: 280px; max-width: 280px; height: 100%; margin: 0; padding: 10px; display: flex !important; flex-direction: column; overflow: hidden; }
       body.playing-focus #chatLog { flex: 1 1 auto; max-height: none; overflow-y: auto; }
-    }
-
-      body:not(.playing-focus) #appWrap { max-width: 920px; margin: 0 auto; display: flex !important; flex-wrap: wrap; gap: 12px; align-items: flex-start; text-align: left; }
-
-      body:not(.playing-focus) #lobbyCard { flex: 0 0 310px; max-width: 310px; margin: 0; }
-      body:not(.playing-focus) #chatCard { flex: 1 1 0; min-width: 0; max-width: none; margin: 0; }
-      body:not(.playing-focus) #gameCard,
-      body:not(.playing-focus) #watchBoardWrap,
-      body:not(.playing-focus) #adminCard { flex: 0 0 100%; max-width: 920px; margin: 0; }
-      .board, body.playing-focus #playBoard { max-width: 520px; }
-      body.playing-focus #gameCard { max-width: 920px; }
     }
   </style>
 </head>
