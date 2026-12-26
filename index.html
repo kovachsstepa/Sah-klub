@@ -786,30 +786,66 @@
       (Array.isArray(list) ? list : new Array()).forEach((a) => { const d = document.createElement('div'); d.textContent = `[${a.time}] ${a.text}`; $('alertsLog').appendChild(d); });
     });
     document.addEventListener('visibilitychange', () => { if (myName) socket.emit('player:visibility', { state: document.visibilityState }); });
-      (function addClubCrestIcon() {
+      
+    (function addClubCrestIcon() {
       const crestUrl = 'https://raw.' + 'githubusercontent' + '.com/kovachsstepa/Sah-klub/main/grb.png';
       document.querySelectorAll('img.club-crest').forEach((img) => {
         img.src = crestUrl;
       });
-      new Array('icon', 'shortcut icon', 'apple-touch-icon').forEach((rel) => {
-        const l = document.createElement('link');
-        l.rel = rel;
-        l.sizes = '192x192';
-        l.href = crestUrl;
-        document.head.appendChild(l);
-      });
-      const m = document.createElement('link');
-      m.rel = 'manifest';
-      m.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify({
-        name: 'Šah klub Živojin Brajić Vojvoda Stepa',
-        short_name: 'Šah klub',
-        start_url: '/',
-        display: 'standalone',
-        background_color: '#0f172a',
-        theme_color: '#0f172a',
-        icons: new Array({ src: crestUrl, sizes: '192x192', type: 'image/png' })
-      }));
-      document.head.appendChild(m);
+      function applyIcons(u192, u512) {
+        new Array('icon', 'shortcut icon', 'apple-touch-icon').forEach((rel) => {
+          const l = document.createElement('link');
+          l.rel = rel;
+          l.sizes = '192x192';
+          l.href = u192;
+          document.head.appendChild(l);
+        });
+        const m = document.createElement('link');
+        m.rel = 'manifest';
+        m.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify({
+          id: '/?v=grb1',
+          name: 'Šah klub Živojin Brajić Vojvoda Stepa',
+          short_name: 'Šah klub',
+          start_url: '/?v=grb1',
+          scope: '/',
+          display: 'standalone',
+          background_color: '#0f172a',
+          theme_color: '#0f172a',
+          icons: new Array(
+            { src: u192, sizes: '192x192', type: 'image/png', purpose: 'any' },
+            { src: u512, sizes: '512x512', type: 'image/png', purpose: 'any' }
+          )
+        }));
+        document.head.appendChild(m);
+      }
+      function renderSize(img, size) {
+        const c = document.createElement('canvas');
+        c.width = size;
+        c.height = size;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, size, size);
+        const pad = Math.round(size * 0.04);
+        const box = size - pad * 2;
+        const scale = Math.min(box / img.naturalWidth, box / img.naturalHeight);
+        const w = img.naturalWidth * scale;
+        const h = img.naturalHeight * scale;
+        ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+        return c.toDataURL('image/png');
+      }
+      const probe = new Image();
+      probe.crossOrigin = 'anonymous';
+      probe.onload = function () {
+        try {
+          applyIcons(renderSize(probe, 192), renderSize(probe, 512));
+        } catch (_) {
+          applyIcons(crestUrl, crestUrl);
+        }
+      };
+      probe.onerror = function () {
+        applyIcons(crestUrl, crestUrl);
+      };
+      probe.src = crestUrl + '?v=grb1';
     })();
 
   </script>
