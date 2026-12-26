@@ -822,7 +822,10 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var KEY = 'sahKlubAiNextColor';
-  var PDIR = (typeof PIECE_DIR === 'string' && PIECE_DIR) ? PIECE_DIR : 'https://lichess1.org';
+  var PDIR = (typeof PIECE_DIR === 'string' && PIECE_DIR)
+    ? PIECE_DIR
+    : 'https://lichess1.org';
+  var CHESS_CDN = 'https://cloudflare.com';
   var BOOK = [
     'e4 e5 Nf3 Nc6 Bc4 Bc5',
     'e4 e5 Nf3 Nc6 Bb5 a6',
@@ -836,7 +839,22 @@
   ];
   var ctx, chess = null, me = 'w', on = false, sel = null, last = null;
   var wMs = 300000, bMs = 300000, inc = 0, timed = true, tmr = null, aiTmr = null, prev = 0;
+  var lastCount = null;
 
+  function loadChess(cb) {
+    if (typeof window.Chess === 'function') return cb(true);
+    var existing = document.getElementById('aiChessLib');
+    if (existing) {
+      existing.addEventListener('load', function () { cb(typeof window.Chess === 'function'); });
+      return;
+    }
+    var sc = document.createElement('script');
+    sc.id = 'aiChessLib';
+    sc.src = CHESS_CDN;
+    sc.onload = function () { cb(typeof window.Chess === 'function'); };
+    sc.onerror = function () { cb(false); };
+    document.head.appendChild(sc);
+  }
   function tone(f, off, d, tp, v) {
     var C = window.AudioContext || window.webkitAudioContext;
     if (!C) return;
@@ -913,18 +931,15 @@
       });
     });
   }
-
   var V = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
   var CTR = { d4: 22, e4: 22, d5: 22, e5: 22, c3: 10, f3: 10, c6: 10, f6: 10, c4: 12, f4: 8, c5: 12, f5: 8 };
   function ev(g) {
-    var s = 0, brd = g.board(), fl = 'abcdefgh';
-    var plies = g.history().length;
+    var s = 0, brd = g.board(), fl = 'abcdefgh', plies = g.history().length;
     for (var i = 0; i < 8; i++) {
       for (var j = 0; j < 8; j++) {
         var p = brd.at(i).at(j);
         if (!p) continue;
-        var sq = fl.charAt(j) + (8 - i);
-        var val = V[p.type] + (CTR[sq] || 0);
+        var sq = fl.charAt(j) + (8 - i), val = V[p.type] + (CTR[sq] || 0);
         if (plies < 16) {
           var home = p.color === 'w' ? i === 7 : i === 0;
           if ((p.type === 'n' || p.type === 'b') && !home) val += 18;
@@ -936,29 +951,21 @@
     }
     return s;
   }
-
   function bookMove(lvl) {
-    var hist = chess.history();
-    var maxPlies = lvl === 1 ? 2 : (lvl === 2 ? 4 : 6);
+    var hist = chess.history(), maxPlies = lvl === 1 ? 2 : (lvl === 2 ? 4 : 6), cands = [];
     if (hist.length >= maxPlies) return null;
-    var cands = [];
     BOOK.forEach(function (str) {
       var line = str.split(' ');
       if (line.length <= hist.length) return;
-      for (var i = 0; i < hist.length; i++) {
-        if (line.at(i) !== hist.at(i)) return;
-      }
+      for (var i = 0; i < hist.length; i++) if (line.at(i) !== hist.at(i)) return;
       cands.push(line.at(hist.length));
     });
     if (!cands.length) return null;
     var san = cands.at(Math.floor(Math.random() * cands.length));
     var legal = chess.moves({ verbose: true });
-    for (var k = 0; k < legal.length; k++) {
-      if (legal.at(k).san === san) return legal.at(k);
-    }
+    for (var k = 0; k < legal.length; k++) if (legal.at(k).san === san) return legal.at(k);
     return null;
   }
-
   function mm(g, d, a, b, mx) {
     if (!d || g.game_over()) return ev(g);
     var ms = g.moves(), best = mx ? -1e9 : 1e9;
@@ -972,10 +979,8 @@
     }
     return best;
   }
-
   function pick() {
-    var lvl = +$('aiLvl').value || 2;
-    var bm = bookMove(lvl);
+    var lvl = +$('aiLvl').value || 2, bm = bookMove(lvl);
     if (bm) return bm;
     var ms = chess.moves({ verbose: true });
     if (!ms.length) return null;
@@ -990,15 +995,9 @@
     });
     return best;
   }
-
-  function aiDelay() {
-    return 320 + Math.floor(Math.random() * 480);
-  }
-
+  function aiDelay() { return 320 + Math.floor(Math.random() * 480); }
   function after(who) {
-    if (timed && chess.history().length >= 2) {
-      if (who === 'w') wMs += inc; else bMs += inc;
-    }
+    if (timed && chess.history().length >= 2) { if (who === 'w') wMs += inc; else bMs += inc; }
     clk(); btns(); draw();
     if (chess.in_checkmate()) return finish(who === me ? 'Šah-mat! Pobedio si.' : 'Šah-mat! Računar je pobedio.');
     if (chess.in_draw() || chess.in_stalemate() || chess.in_threefold_repetition() || chess.insufficient_material()) return finish('Remi.');
@@ -1011,73 +1010,55 @@
       }, aiDelay());
     }
   }
-
   function clickSq(sq) {
     if (!on || !chess || chess.turn() !== me) return;
     var p = chess.get(sq);
-    if (!sel || (p && p.color === me && sel !== sq)) {
-      sel = (p && p.color === me) ? sq : null;
-      return draw();
-    }
+    if (!sel || (p && p.color === me && sel !== sq)) { sel = (p && p.color === me) ? sq : null; return draw(); }
     if (sel === sq) { sel = null; return draw(); }
     var mv = chess.move({ from: sel, to: sq, promotion: 'q' });
     sel = null;
     if (!mv) return draw();
-    last = mv;
-    after(me);
+    last = mv; after(me);
   }
-
   $('aiStartBtn').onclick = function () {
-    if (typeof Chess !== 'function') { $('aiSt').textContent = 'chess.js nije učitan.'; return; }
-    stop();
-    me = localStorage.getItem(KEY) === 'b' ? 'b' : 'w';
-    localStorage.setItem(KEY, me === 'w' ? 'b' : 'w');
-    var tv = $('aiTempo').value;
-    timed = tv !== 'none';
-    if (timed) {
-      var pt = tv.split('+');
-      wMs = bMs = +pt.at(0) * 60000;
-      inc = (+pt.at(1) || 0) * 1000;
-    } else {
-      wMs = bMs = inc = 0;
-    }
-    chess = new Chess();
-    sel = last = null;
-    on = true;
-    $('aiTopL').textContent = me === 'w' ? 'Računar (Crni)' : 'Računar (Beli)';
-    $('aiBotL').textContent = me === 'w' ? 'Ti (Beli)' : 'Ti (Crni)';
-    $('aiSt').textContent = me === 'w' ? 'Igraš belim. Ti si na potezu.' : 'Igraš crnim. Računar počinje...';
-    clk(); btns(); draw(); sStart();
-    prev = Date.now();
-    tmr = setInterval(function () {
-      if (!on || !timed) return;
-      var now = Date.now(), dt = now - prev;
-      prev = now;
-      if (!chess.history().length) return;
-      if (chess.turn() === 'w') {
-        wMs -= dt;
-        if (wMs <= 0) { wMs = 0; clk(); finish('Isteklo vreme belom.'); }
-      } else {
-        bMs -= dt;
-        if (bMs <= 0) { bMs = 0; clk(); finish('Isteklo vreme crnom.'); }
+    $('aiSt').textContent = 'Učitavam figure...';
+    loadChess(function (ok) {
+      if (!ok) { $('aiSt').textContent = 'Ne mogu da učitam figure.'; return; }
+      stop();
+      me = localStorage.getItem(KEY) === 'b' ? 'b' : 'w';
+      localStorage.setItem(KEY, me === 'w' ? 'b' : 'w');
+      var tv = $('aiTempo').value;
+      timed = tv !== 'none';
+      if (timed) { var pt = tv.split('+'); wMs = bMs = +pt.at(0) * 60000; inc = (+pt.at(1) || 0) * 1000; }
+      else { wMs = bMs = inc = 0; }
+      chess = new window.Chess(); sel = last = null; on = true;
+      $('aiTopL').textContent = me === 'w' ? 'Računar (Crni)' : 'Računar (Beli)';
+      $('aiBotL').textContent = me === 'w' ? 'Ti (Beli)' : 'Ti (Crni)';
+      $('aiSt').textContent = me === 'w' ? 'Igraš belim. Ti si na potezu.' : 'Igraš crnim. Računar počinje...';
+      clk(); btns(); draw(); sStart(); prev = Date.now();
+      tmr = setInterval(function () {
+        if (!on || !timed) return;
+        var now = Date.now(), dt = now - prev; prev = now;
+        if (!chess.history().length) return;
+        if (chess.turn() === 'w') { wMs -= dt; if (wMs <= 0) { wMs = 0; clk(); finish('Isteklo vreme belom.'); } }
+        else { bMs -= dt; if (bMs <= 0) { bMs = 0; clk(); finish('Isteklo vreme crnom.'); } }
+        clk();
+      }, 250);
+      if (me === 'b') {
+        aiTmr = setTimeout(function () {
+          if (!on || chess.turn() === me) return;
+          var m = pick(); if (m) { last = chess.move(m); after('w'); }
+        }, aiDelay());
       }
-      clk();
-    }, 250);
-    if (me === 'b') {
-      aiTmr = setTimeout(function () {
-        if (!on || chess.turn() === me) return;
-        var m = pick();
-        if (m) { last = chess.move(m); after('w'); }
-      }, aiDelay());
-    }
+    });
   };
-
+  function closeAi() { $('aiOverlay').classList.remove('open'); $('aiAlert').classList.remove('show'); }
   $('aiSideBtn').onclick = function () {
     $('aiOverlay').classList.add('open');
-    if (!chess && typeof Chess === 'function') chess = new Chess();
-    draw();
+    loadChess(function (ok) { if (ok && !chess) chess = new window.Chess(); draw(); });
   };
-  $('aiCloseX').onclick = function () { $('aiOverlay').classList.remove('open'); };
+  $('aiCloseX').onclick = closeAi;
+  $('aiAlertBtn').onclick = closeAi;
   $('aiAbort').onclick = function () {
     if (on && chess && !chess.history().length) finish('Partija prekinuta pre prvog poteza (0-0). Sledeća daje drugu boju.');
   };
@@ -1087,19 +1068,37 @@
     if ((me === 'w' ? -ev(chess) : ev(chess)) <= 80) finish('Računar je prihvatio remi.');
     else $('aiSt').textContent = 'Računar je odbio remi.';
   };
-  $('aiResign').onclick = function () {
-    if (on) finish('Predao si partiju. Sledeća daje drugu boju.');
-  };
-    function syncBtn() {
+  $('aiResign').onclick = function () { if (on) finish('Predao si partiju. Sledeća daje drugu boju.'); };
+  function syncClub() {
     var disc = document.getElementById('autoDisconnectBtn');
-    var logged = !!(disc && disc.offsetParent !== null);
-    $('aiSideBtn').style.display = logged ? 'inline-block' : 'none';
+    $('aiSideBtn').style.display = (disc && disc.offsetParent !== null) ? 'inline-block' : 'none';
+    var txt = document.body.innerText || '';
+    var m = txt.match(/Prijavljeni igrači\s*\((\d+)\)/);
+    if (m) {
+      var cnt = +m.at(1);
+      if (lastCount !== null && cnt > lastCount && $('aiOverlay').classList.contains('open')) {
+        $('aiAlertTxt').textContent = 'Novi igrač u klubu (' + cnt + ')!';
+        $('aiAlert').classList.add('show');
+      }
+      lastCount = cnt;
+    }
+    if ($('aiOverlay').classList.contains('open') && /prihvati/i.test(txt)) {
+      var btnsAll = document.querySelectorAll('button');
+      for (var i = 0; i < btnsAll.length; i++) {
+        var b = btnsAll.at(i);
+        if (b.offsetParent !== null && !b.closest('#aiOverlay') && /prihvati/i.test(b.textContent || '') && !/remi/i.test(b.textContent || '')) {
+          $('aiAlertTxt').textContent = 'Stigao je izazov u klubu!';
+          $('aiAlert').classList.add('show');
+          break;
+        }
+      }
+    }
   }
-  syncBtn();
-  setInterval(syncBtn, 500);
-
+  syncClub();
+  setInterval(syncClub, 700);
 })();
 </script>
+
 
 
 
