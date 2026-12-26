@@ -777,7 +777,7 @@
     })();
   </script>
 <style>
-#aiSideBtn{position:fixed;right:12px;top:50%;transform:translateY(-50%);z-index:9990;background:#0f2e36;color:#e6fffb;border:2px solid #2dd4bf;border-radius:10px;padding:10px 12px;font:700 14px system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+#aiSideBtn{position:fixed;right:10px;bottom:10px;z-index:9990;background:#0f2e36;color:#e6fffb;border:2px solid #2dd4bf;border-radius:10px;padding:7px 10px;font:700 12px system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.45)}
 #aiOverlay{display:none;position:fixed;inset:0;z-index:9995;background:rgba(2,6,23,.86);align-items:center;justify-content:center;padding:12px;box-sizing:border-box;font-family:system-ui,sans-serif}
 #aiOverlay.open{display:flex}
 #aiCard{width:100%;max-width:420px;background:#0f2e36;color:#f0fdfa;border:2px solid #2dd4bf;border-radius:14px;padding:14px;box-sizing:border-box}
@@ -824,15 +824,15 @@
   var KEY = 'sahKlubAiNextColor';
   var PDIR = (typeof PIECE_DIR === 'string' && PIECE_DIR) ? PIECE_DIR : 'https://lichess1.org';
   var BOOK = [
-    ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5'],
-    ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6'],
-    ['e4', 'c5', 'Nf3', 'd6', 'd4', 'cxd4'],
-    ['e4', 'e6', 'd4', 'd5', 'Nc3', 'Nf6'],
-    ['e4', 'c6', 'd4', 'd5', 'Nc3', 'dxe4'],
-    ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6'],
-    ['d4', 'Nf6', 'c4', 'g6', 'Nc3', 'Bg7'],
-    ['c4', 'e5', 'Nc3', 'Nf6', 'g3', 'd5'],
-    ['Nf3', 'd5', 'g3', 'Nf6', 'Bg2', 'c6']
+    'e4 e5 Nf3 Nc6 Bc4 Bc5',
+    'e4 e5 Nf3 Nc6 Bb5 a6',
+    'e4 c5 Nf3 d6 d4 cxd4',
+    'e4 e6 d4 d5 Nc3 Nf6',
+    'e4 c6 d4 d5 Nc3 dxe4',
+    'd4 d5 c4 e6 Nc3 Nf6',
+    'd4 Nf6 c4 g6 Nc3 Bg7',
+    'c4 e5 Nc3 Nf6 g3 d5',
+    'Nf3 d5 g3 Nf6 Bg2 c6'
   ];
   var ctx, chess = null, me = 'w', on = false, sel = null, last = null;
   var wMs = 300000, bMs = 300000, inc = 0, timed = true, tmr = null, aiTmr = null, prev = 0;
@@ -889,11 +889,13 @@
   }
 
   function draw() {
-    var b = $('aiBoard'), fl = 'abcdefgh'.split('');
-    var rk = me === 'w' ? [8, 7, 6, 5, 4, 3, 2, 1] :;
+    var b = $('aiBoard');
+    var fl = 'abcdefgh'.split('');
+    var rk = (me === 'w' ? '87654321' : '12345678').split('');
     var fs = me === 'w' ? fl : fl.slice().reverse();
     b.innerHTML = '';
-    rk.forEach(function (r) {
+    rk.forEach(function (rStr) {
+      var r = +rStr;
       fs.forEach(function (f) {
         var sq = f + r, el = document.createElement('div');
         el.className = 'aiSq ' + ((fl.indexOf(f) + r) % 2 ? 'l' : 'd') +
@@ -919,7 +921,7 @@
     var plies = g.history().length;
     for (var i = 0; i < 8; i++) {
       for (var j = 0; j < 8; j++) {
-        var p = brd[i][j];
+        var p = brd.at(i).at(j);
         if (!p) continue;
         var sq = fl.charAt(j) + (8 - i);
         var val = V[p.type] + (CTR[sq] || 0);
@@ -940,18 +942,19 @@
     var maxPlies = lvl === 1 ? 2 : (lvl === 2 ? 4 : 6);
     if (hist.length >= maxPlies) return null;
     var cands = [];
-    BOOK.forEach(function (line) {
+    BOOK.forEach(function (str) {
+      var line = str.split(' ');
       if (line.length <= hist.length) return;
       for (var i = 0; i < hist.length; i++) {
-        if (line[i] !== hist[i]) return;
+        if (line.at(i) !== hist.at(i)) return;
       }
-      cands.push(line[hist.length]);
+      cands.push(line.at(hist.length));
     });
     if (!cands.length) return null;
-    var san = cands[Math.floor(Math.random() * cands.length)];
+    var san = cands.at(Math.floor(Math.random() * cands.length));
     var legal = chess.moves({ verbose: true });
     for (var k = 0; k < legal.length; k++) {
-      if (legal[k].san === san) return legal[k];
+      if (legal.at(k).san === san) return legal.at(k);
     }
     return null;
   }
@@ -960,7 +963,7 @@
     if (!d || g.game_over()) return ev(g);
     var ms = g.moves(), best = mx ? -1e9 : 1e9;
     for (var i = 0; i < ms.length; i++) {
-      g.move(ms[i]);
+      g.move(ms.at(i));
       var v = mm(g, d - 1, a, b, !mx);
       g.undo();
       if (mx) { if (v > best) best = v; if (v > a) a = v; }
@@ -976,8 +979,8 @@
     if (bm) return bm;
     var ms = chess.moves({ verbose: true });
     if (!ms.length) return null;
-    if (lvl === 1 && Math.random() < 0.35) return ms[Math.floor(Math.random() * ms.length)];
-    var w = chess.turn() === 'w', best = ms[0], bs = w ? -1e9 : 1e9, d = lvl >= 3 ? 2 : 1;
+    if (lvl === 1 && Math.random() < 0.35) return ms.at(Math.floor(Math.random() * ms.length));
+    var w = chess.turn() === 'w', best = ms.at(0), bs = w ? -1e9 : 1e9, d = lvl >= 3 ? 2 : 1;
     var noise = lvl === 1 ? 55 : (lvl === 2 ? 22 : 10);
     ms.forEach(function (m) {
       chess.move(m);
@@ -1033,8 +1036,8 @@
     timed = tv !== 'none';
     if (timed) {
       var pt = tv.split('+');
-      wMs = bMs = +pt[0] * 60000;
-      inc = (+pt[1] || 0) * 1000;
+      wMs = bMs = +pt.at(0) * 60000;
+      inc = (+pt.at(1) || 0) * 1000;
     } else {
       wMs = bMs = inc = 0;
     }
@@ -1087,8 +1090,18 @@
   $('aiResign').onclick = function () {
     if (on) finish('Predao si partiju. Sledeća daje drugu boju.');
   };
+    function syncBtn() {
+    var disc = document.getElementById('autoDisconnectBtn');
+    var logged = !!(disc && disc.offsetParent !== null);
+    $('aiSideBtn').style.display = logged ? 'inline-block' : 'none';
+  }
+  syncBtn();
+  setInterval(syncBtn, 500);
+
 })();
 </script>
+
+
 
 </body>
 </html>
