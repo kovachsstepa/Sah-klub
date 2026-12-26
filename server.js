@@ -216,12 +216,11 @@ function gamePayload(g) {
     status: g.status,
     result: g.result,
     reason: g.reason,
-        drawOfferBy: g.drawOfferBy || null,
+    fenHistory: Array.isArray(g.fenHistory) ? g.fenHistory : [g.fen],
+    drawOfferBy: g.drawOfferBy || null,
     legalMoves: g.status === 'active' ? new Chess(g.fen).moves({ verbose: true }).map((m) => m.from + m.to) : []
-
   };
 }
-
 function createGame(white, black, tcId, isTournament) {
   const chess = new Chess();
   const tc = getTc(tcId);
@@ -232,6 +231,7 @@ function createGame(white, black, tcId, isTournament) {
     white,
     black,
     fen: chess.fen(),
+    fenHistory: [chess.fen()],
     turn: 'w',
     tc,
     initialWhiteMs: startMs,
@@ -246,6 +246,21 @@ function createGame(white, black, tcId, isTournament) {
     reason: null
   };
   games.set(g.id, g);
+  for (const activeG of games.values()) {
+    if (!activeG || !activeG.watchers) continue;
+    let changed = false;
+    if (activeG.watchers.delete(white)) changed = true;
+    if (activeG.watchers.delete(black)) changed = true;
+    if (changed) {
+      const list = Array.from(activeG.watchers);
+      for (const n of [activeG.white, activeG.black]) {
+        const usr = users.get(n);
+        if (usr && usr.socketId) {
+          io.to(usr.socketId).emit('game:watchers', { gameId: activeG.id, watchers: list });
+        }
+      }
+    }
+  }
   if (users.get(white)) users.get(white).gameId = g.id;
   if (users.get(black)) users.get(black).gameId = g.id;
 
@@ -482,7 +497,6 @@ function startNextRound() {
   broadcastLobby();
   return null;
 }
-
 io.on('connection', (socket) => {
   socket.emit('init:meta', { timeControls: TIME_CONTROLS });
 
@@ -597,6 +611,9 @@ io.on('connection', (socket) => {
     const me = socketToUser.get(socket.id);
     const ch = challenges.get(id);
     if (!me || !ch || ch.to !== me) return;
+    const uMe = users.get(me);
+    const uFrom = users.get(ch.from);
+    if ((uMe && uMe.gameId && games.has(uMe.gameId)) || (uFrom && uFrom.gameId && games.has(uFrom.gameId))) return;
 
     for (const entry of Array.from(challenges.entries())) {
       const cid = entry.at(0);
@@ -673,6 +690,8 @@ io.on('connection', (socket) => {
     g.plyCount = (g.plyCount || 0) + 1;
     g.firstMoveDeadline = null;
     g.fen = chess.fen();
+    if (Array.isArray(g.fenHistory)) g.fenHistory.push(g.fen);
+    else g.fenHistory = [g.fen];
     g.turn = chess.turn();
     g.lastTick = now;
 
@@ -691,7 +710,7 @@ io.on('connection', (socket) => {
     io.to(`watch:${g.id}`).emit('watch:state', payload);
   });
 
-    function emitWatchers(g) {
+  function emitWatchers(g) {
     if (!g) return;
     const list = g.watchers ? Array.from(g.watchers) : [];
     for (const n of [g.white, g.black]) {
@@ -703,10 +722,12 @@ io.on('connection', (socket) => {
   }
 
   socket.on('game:watch', ({ gameId } = {}) => {
+    const me = socketToUser.get(socket.id);
+    const uMe = me ? users.get(me) : null;
+    if (uMe && uMe.gameId && games.has(uMe.gameId)) return;
     const g = games.get(gameId);
     if (!g) return;
     socket.join(`watch:${g.id}`);
-    const me = socketToUser.get(socket.id);
     if (me && me !== g.white && me !== g.black) {
       if (!g.watchers) g.watchers = new Set();
       g.watchers.add(me);
@@ -725,7 +746,6 @@ io.on('connection', (socket) => {
     }
   });
 
-
   socket.on('game:resign', ({ gameId }) => {
     const me = socketToUser.get(socket.id);
     const g = games.get(gameId);
@@ -733,6 +753,7 @@ io.on('connection', (socket) => {
     if (g.white === me) finishGame(g, '0-1', 'Predaja belog');
     else if (g.black === me) finishGame(g, '1-0', 'Predaja crnog');
   });
+
   socket.on('game:offerDraw', ({ gameId } = {}) => {
     const me = socketToUser.get(socket.id);
     const g = games.get(gameId);
@@ -775,14 +796,12 @@ io.on('connection', (socket) => {
     });
   });
 
-
-
   socket.on('game:acceptDraw', ({ gameId }) => {
     const me = socketToUser.get(socket.id);
     const g = games.get(gameId);
     if (!me || !g || g.status !== 'active') return;
     if (g.white !== me && g.black !== me) return;
-        if (!g.drawOfferBy || g.drawOfferBy === me) return;
+    if (!g.drawOfferBy || g.drawOfferBy === me) return;
     g.drawOfferBy = null;
 
     finishGame(g, '1/2-1/2', 'Remi dogovorom');
@@ -853,10 +872,9 @@ io.on('connection', (socket) => {
     if (u && u.socketId === socket.id) {
       u.socketId = null;
       pushAlert(`${name} se diskonektovao sa platforme.`);
-            for (const g of games.values()) {
+      for (const g of games.values()) {
         if (g.watchers && g.watchers.delete(name)) emitWatchers(g);
       }
-
       broadcastLobby();
     }
   });
@@ -891,4 +909,3 @@ io.on('connection', (sock) => {
     io.emit('tournament:dismissed');
   });
 });
-
