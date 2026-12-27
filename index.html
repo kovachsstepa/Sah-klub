@@ -27,8 +27,14 @@
     #duplicateNameNotice { color: #f87171; font-size: 13px; margin-top: 6px; min-height: 18px; }
     .board { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); border: 5px solid #d4af37; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 2px #0f172a, 0 0 18px rgba(212, 175, 55, 0.35); width: 100%; max-width: 360px; aspect-ratio: 1 / 1; margin: 10px auto; touch-action: none; user-select: none; }
     .sq { display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer; }
-    .sq.light { background: #f0d9b5; }
-    .sq.dark { background: #b58863; }
+    .sq.light { background: #e8e8e8; }
+.sq.dark { background: #8f8f8f; }
+.board { border: 4px solid #b8b8b8; outline: 2px solid #787878; }
+@media (min-width: 900px) {
+  body, #appWrap, #loginCard, #lastGameOutcomeBar { max-width: 960px !important; }
+  .board { max-width: 620px !important; width: 620px !important; margin-left: auto; margin-right: auto; }
+}
+
     .sq.sel { outline: 3px solid #d4af37; outline-offset: -3px; }
     .piece { width: 92%; height: 92%; display: flex; align-items: center; justify-content: center; pointer-events: none; font-size: 34px; line-height: 1; font-family: "DejaVu Sans", "Segoe UI Symbol", "Noto Sans Symbols 2", serif; }
     .piece img { width: 88%; height: 88%; }
@@ -204,7 +210,8 @@
     const FILES = 'abcdefgh'.split('');
     const R_DESC = new Array(8, 7, 6, 5, 4, 3, 2, 1);
     const R_ASC = new Array(1, 2, 3, 4, 5, 6, 7, 8);
-    const PIECE_DIR = '//raw.' + 'githubusercontent' + '.com/lichess-org/lila/master/public/piece/cburnett/';
+        const PIECE_DIR = '//raw.' + 'githubusercontent' + '.com/lichess-org/lila/master/public/piece/merida/';
+
 
     const boardStateMap = {};
     let myName = '', isAdmin = false, currentGame = null, lastToken = '', lastGameId = '';
