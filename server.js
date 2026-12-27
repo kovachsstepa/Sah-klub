@@ -573,9 +573,10 @@ io.on('connection', (socket) => {
 
     if (existing && existing.socketId && existing.socketId !== socket.id) {
       const activeSock = io.sockets.sockets.get(existing.socketId);
-      if (activeSock && activeSock.connected && !sameDevice) {
-        return socket.emit('auth:error', 'jedno isto ime ulogovano, dodajte vaše prezime');
+            if (activeSock && activeSock.connected) {
+        activeSock.disconnect(true);
       }
+
       socketToUser.delete(existing.socketId);
       if (activeSock && activeSock.connected && sameDevice) {
         activeSock.disconnect(true);
