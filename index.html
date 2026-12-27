@@ -662,7 +662,8 @@
         if (s && s.name && s.password) {
           const validName = validateClientFullName(s.name);
           if (validName) {
-            socket.emit('auth:login', { name: validName, password: s.password, deviceId: getDeviceId() });
+                        socket.emit('auth:login', { name: validName, password: s.password, deviceId: devId() });
+
           }
         }
       } catch (_) {}
