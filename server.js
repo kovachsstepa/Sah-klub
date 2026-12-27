@@ -212,7 +212,8 @@ function gamePayload(g) {
     blackMs: g.blackMs,
     plyCount: g.plyCount || 0,
     firstMoveLeftMs: isFirst && g.firstMoveDeadline ? Math.max(0, g.firstMoveDeadline - now) : 0,
-    hasFirstMoveLimit: Boolean(isFirst && !g.tournament && g.firstMoveDeadline),
+        hasFirstMoveLimit: Boolean(isFirst && g.firstMoveDeadline),
+
     tournament: g.tournament,
     status: g.status,
     result: g.result,
@@ -240,7 +241,8 @@ function createGame(white, black, tcId, isTournament) {
     blackMs: startMs,
     lastTick: now,
     plyCount: 0,
-    firstMoveDeadline: isTournament ? null : now + 40000,
+        firstMoveDeadline: now + 40000,
+
     tournament: isTournament,
     status: 'active',
     result: null,
@@ -337,17 +339,22 @@ setInterval(() => {
   const now = Date.now();
   for (const g of Array.from(games.values())) {
     if (!g || g.status !== 'active') continue;
-
-    if ((g.plyCount || 0) === 0) {
+    if ((g.plyCount || 0) === 0 && (!g.tournament || g.firstMoveDeadline)) {
       g.lastTick = now;
       if (typeof g.initialWhiteMs === 'number') {
         g.whiteMs = g.initialWhiteMs;
       }
-      if (!g.tournament && g.firstMoveDeadline && now >= g.firstMoveDeadline) {
-        finishGame(g, '0-0', 'Isteklo 40 sekundi za prvi potez (0-0)');
+      if (g.firstMoveDeadline && now >= g.firstMoveDeadline) {
+        if (g.tournament) {
+          g.firstMoveDeadline = null;
+          g.lastTick = now;
+        } else {
+          finishGame(g, '0-0', 'Isteklo 40 sekundi za prvi potez (0-0)');
+        }
       }
       continue;
     }
+
 
     if (g.tc.min === 0) continue;
     const elapsed = now - g.lastTick;
@@ -551,6 +558,8 @@ io.on('connection', (socket) => {
     const from = socketToUser.get(socket.id);
     const cleanTo = normPlayerKey(to);
     if (!from || !cleanTo || from === cleanTo) return;
+        if (tournament.active && (tournament.players[from] || tournament.players[cleanTo])) return;
+
     const uFrom = users.get(from);
     const uTo = users.get(cleanTo);
     if (uFrom) uFrom.mustCloseBoard = false;
@@ -626,6 +635,8 @@ io.on('connection', (socket) => {
     const me = socketToUser.get(socket.id);
     const ch = challenges.get(id);
     if (!me || !ch || ch.to !== me) return;
+        if (tournament.active && (tournament.players[me] || tournament.players[ch.from])) return;
+
     const uMe = users.get(me);
     const uFrom = users.get(ch.from);
     if ((uMe && uMe.gameId && games.has(uMe.gameId)) || (uFrom && uFrom.gameId && games.has(uFrom.gameId))) return;
@@ -687,7 +698,7 @@ io.on('connection', (socket) => {
 
     const now = Date.now();
     const isFirstPly = (g.plyCount || 0) === 0;
-    if (g.tc.min > 0 && !isFirstPly) {
+        if (g.tc.min > 0 && (!isFirstPly || (g.tournament && !g.firstMoveDeadline))) {
       const elapsed = now - g.lastTick;
       if (isWhiteTurn) {
         g.whiteMs = Math.max(0, g.whiteMs - elapsed);
@@ -701,6 +712,7 @@ io.on('connection', (socket) => {
     } else if (g.tc.min > 0 && isFirstPly && isWhiteTurn) {
       g.whiteMs += g.tc.inc * 1000;
     }
+
 
     g.plyCount = (g.plyCount || 0) + 1;
     g.firstMoveDeadline = null;
