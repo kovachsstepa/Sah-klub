@@ -1,1163 +1,944 @@
 <!DOCTYPE html>
-<html lang="sr" translate="no">
+<html lang="sr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Šah klub Živojin Brajić Vojvoda Stepa</title>
-  
-
   <style>
-    * { box-sizing: border-box; }
-    body { margin: 0; padding: 12px; font-family: system-ui, sans-serif; background: #0b1220; color: #f1f5f9; text-align: center; }
-    h1, h2, h3, h4 { margin: 8px 0; color: #f8fafc; }
-    .site-title { display: inline-flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
-    .club-crest { width: 40px; height: 40px; object-fit: contain; border-radius: 8px; border: 2px solid #d4af37; background: #0f172a; flex-shrink: 0; }
-    .ver { font-size: 11px; color: #d4af37; font-weight: 400; }
-    .card { max-width: 500px; margin: 10px auto; padding: 12px; background: #0f172a; border: 1px solid #1e293b; border-radius: 10px; text-align: left; }
-    input, select, button { font-size: 15px; padding: 8px 10px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; }
-    button { cursor: pointer; background: #1d4ed8; border: none; font-weight: 600; color: #fff; }
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --gold: #d4af37;
+      --accent: #38bdf8;
+      --danger: #ef4444;
+      --ok: #22c55e;
+      --sq-light: #e2e8f0;
+      --sq-dark: #475569;
+      --sq-sel: #facc15;
+      --sq-legal: rgba(34, 197, 94, 0.45);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 10px;
+      max-width: 720px;
+      margin-inline: auto;
+    }
+    .hidden { display: none !important; }
+    .card {
+      background: var(--panel);
+      border: 1px solid rgba(212, 175, 55, 0.25);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    h1, h2, h3 { margin: 0 0 8px; }
+    h1 { font-size: 1.15rem; color: var(--gold); }
+    h2 { font-size: 1rem; color: var(--gold); }
+    .muted { color: var(--muted); font-size: 0.88rem; }
+    input, select, button {
+      font: inherit;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      padding: 9px 11px;
+      background: var(--panel2);
+      color: var(--text);
+    }
+    input, select { width: 100%; margin-bottom: 8px; }
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      background: #1d4ed8;
+      border-color: #2563eb;
+    }
+    button.gold { background: var(--gold); color: #0f172a; border-color: var(--gold); }
+    button.danger { background: var(--danger); border-color: #dc2626; }
+    button.ok { background: var(--ok); color: #052e16; border-color: #16a34a; }
+    button.ghost { background: #334155; border-color: #475569; }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
-    button.danger { background: #dc2626; }
-    button.secondary { background: #475569; }
-    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 0; border-bottom: 1px solid #1e293b; flex-wrap: nowrap; }
-    #onlineList { height: 190px; overflow-y: auto; border: 1px solid #1e293b; border-radius: 8px; padding: 2px 6px; background: #020617; }
-    #onlineList .row { padding: 4px 0; font-size: 14px; }
-    .player-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .h2h-badges { flex-shrink: 0; font-size: 12px; padding: 2px 6px; border-radius: 4px; background: #1e293b; color: #cbd5e1; white-space: nowrap; }
-    #duplicateNameNotice { color: #f87171; font-size: 13px; margin-top: 6px; min-height: 18px; }
-    .board { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); border: 5px solid #d4af37; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 2px #0f172a, 0 0 18px rgba(212, 175, 55, 0.35); width: 100%; max-width: 360px; aspect-ratio: 1 / 1; margin: 10px auto; touch-action: none; user-select: none; }
-    .sq { display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer; }
-    .sq.light { background: #f0d9b5; }
-    .sq.dark { background: #b58863; }
-    .sq.sel { outline: 3px solid #d4af37; outline-offset: -3px; }
-    .piece { width: 92%; height: 92%; display: flex; align-items: center; justify-content: center; pointer-events: none; font-size: 34px; line-height: 1; font-family: "DejaVu Sans", "Segoe UI Symbol", "Noto Sans Symbols 2", serif; }
-    .piece img:not([src$="K.svg"]) { width: 88%; height: 88%; }
-    .piece.wp { color: #ffffff; text-shadow: 0 0 2px #000, 0 1px 2px #000, 1px 0 1px #000, -1px 0 1px #000, 0 -1px 1px #000; }
-    .piece.bp { color: #111827; text-shadow: 0 0 2px #f8fafc, 0 1px 1px #f8fafc; }
-    .ghost-piece { position: fixed; z-index: 9999; pointer-events: none; width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; transform: translate(-50%, -50%); }
-    #lastGameOutcomeBar { max-width: 500px; margin: 8px auto; padding: 8px 12px; border-radius: 6px; display: none; font-weight: 600; }
-    #gameHeader { font-size: 13px; font-weight: 600; color: #e2e8f0; }
-    .color-tag { font-size: 10px; font-weight: 400; color: #94a3b8; }
-    .clocks { display: flex; justify-content: space-between; font-weight: 700; font-size: 16px; margin: 6px 0; }
-    .controls { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    #abortGameBtn { font-size: 11px; padding: 3px 8px; font-weight: 400; color: #cbd5e1; background: #334155; margin: 2px 0 6px; display: none; }
-    #replayBar { display: none; align-items: center; justify-content: center; gap: 12px; margin: 6px 0; }
-    #replayBar button { padding: 6px 16px; font-size: 16px; }
-    #replayInfo { font-size: 12px; color: #cbd5e1; min-width: 58px; text-align: center; }
-    #liveGamesToggle { font-size: 13px; padding: 6px 10px; margin-top: 8px; display: inline-block; }
-    #liveGamesMenu { display: none; margin-top: 6px; padding: 6px; background: #020617; border: 1px solid #334155; border-radius: 8px; }
-    #watchChallengeBar { display: none; margin: 6px 0; padding: 6px 8px; border: 1px solid #d4af37; border-radius: 6px; background: #1e293b; font-size: 13px; }
-        #tournamentCard { display: none; }
-
-    body.playing-focus > h1,
-    body.playing-focus #lastGameOutcomeBar,
-    body.playing-focus #lobbyCard,
-    body.playing-focus #watchBoardWrap,
-    body.playing-focus #tournamentCard,
-    body.playing-focus #closeBoardBtn,
-    body.playing-focus #autoDisconnectBtn,
-    body.playing-focus #authorCreditLine { display: none !important; }
-    body.playing-focus #gameCard { max-width: min(96vw, 490px); padding: 10px; }
-    body.playing-focus #playBoard { max-width: min(92vw, 460px); }
-    #chatLog, #alertsLog { max-height: 190px; overflow-y: auto; font-size: 13px; background: #020617; padding: 8px; border-radius: 6px; margin-bottom: 8px; }
-    #autoDisconnectBtn { font-size: 13px; padding: 6px 14px; max-width: 220px; margin: 16px auto 4px; display: inline-block; }
-    #authorCreditLine { font-size: 12px; color: #94a3b8; margin-bottom: 12px; }
-        @media (min-width: 900px) {
-      .club-crest { width: 48px; height: 48px; }
-      .card, #lastGameOutcomeBar { max-width: 920px; }
-      #lobbyPreviewBoardWrap { width: 100%; height: 155px; margin: 10px auto; border: 3px solid #d4af37; border-radius: 12px; overflow: hidden; background: #ebe0cc; display: flex; align-items: center; justify-content: center; }
-                body:not(.logged-in) #appWrap { display: none !important; }
- 
-          body.logged-in:not(.playing-focus) #appWrap { max-width: 920px; margin: 0 auto; display: flex !important; flex-wrap: wrap; gap: 12px; align-items: flex-start; text-align: left; }
-
-      body:not(.playing-focus) #lobbyCard { flex: 0 0 310px; max-width: 310px; margin: 0; }
-      body:not(.playing-focus) #chatCard { flex: 1 1 0; min-width: 0; max-width: none; margin: 0; }
-      body:not(.playing-focus) #gameCard,
-      body:not(.playing-focus) #watchBoardWrap,
-      body:not(.playing-focus) #adminCard { flex: 0 0 100%; max-width: 920px; margin: 0; }
-      .board { max-width: 520px; }
-      body.playing-focus { overflow: hidden; height: 100vh; padding: 6px; }
-      body.playing-focus #appWrap { max-width: 1100px; height: 100%; margin: 0 auto; display: flex !important; flex-wrap: nowrap; gap: 12px; align-items: stretch; justify-content: center; text-align: left; }
-      body.playing-focus #gameCard { flex: 1 1 auto; min-width: 0; max-width: 800px; height: 100%; margin: 0; padding: 8px 12px; display: flex !important; flex-direction: column; justify-content: center; overflow: hidden; }
-      body.playing-focus #playBoard { width: min(520px, calc(100vh - 155px)); max-width: 520px; margin: 4px auto; }
-      body.playing-focus #chatCard { flex: 0 0 280px; width: 280px; max-width: 280px; height: 100%; margin: 0; padding: 10px; display: flex !important; flex-direction: column; overflow: hidden; }
-      body.playing-focus #chatLog { flex: 1 1 auto; max-height: none; overflow-y: auto; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .row > * { flex: 1 1 auto; }
+    .err { color: #fca5a5; font-size: 0.9rem; margin-top: 4px; min-height: 1.1em; }
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      background: #334155;
+      color: var(--text);
     }
-  </style>
-</head>
-<body class="notranslate">
-  <h1 class="site-title"><img src="/grb.png" alt="Grb kluba" class="club-crest" /><span>Šah klub Živojin Brajić Vojvoda Stepa <span class="ver">v11</span></span></h1>
-  <div id="lastGameOutcomeBar"></div>
-  <div id="loginCard" class="card">
-    <h2>Šah klub — prijava</h2>
-    <div class="controls">
-      <input id="nameInput" type="text" placeholder="ime i prezime" style="flex:1;" />
-      <input id="passInput" type="password" placeholder="Šifra" style="width:125px;" />
-      <button id="loginBtn" type="button">Uđi</button>
-    </div>
-    <div id="duplicateNameNotice"></div>
-  </div>
-  <div id="appWrap" style="display:none;">
-    <div id="lobbyCard" class="card">
-      <h3 id="onlinePlayersHeader">Prijavljeni igrači (0)</h3>
-      <div style="margin-bottom:8px;">
-        <label for="tcSelect">Tempo: </label>
-        <select id="tcSelect">
-                <option value="5+0">5+0</option><option value="5+3" selected>5+3</option><option value="10+0">10+0</option>
-          <option value="10+3">10+3</option><option value="15+3">15+3</option><option value="25+0">25+0</option>
-          <option value="60+30">60+30</option><option value="none">Bez sata</option>
-
-
-        </select>
-      </div>
-      <div id="challengesWrap"></div>
-      <div id="onlineList"></div>
-            <div id="lobbyPreviewBoardWrap">
-        <svg viewBox="0 0 600 185" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" xmlns="http://w3.org" aria-label="Kafanski sto, šešir, kafa i šah">
-          <defs>
-            <pattern id="paleChessBg" width="44" height="44" patternUnits="userSpaceOnUse">
-              <rect width="44" height="44" fill="#f3ead8"/>
-              <rect width="22" height="22" fill="#dfd0b4"/>
-              <rect x="22" y="22" width="22" height="22" fill="#dfd0b4"/>
-            </pattern>
-          </defs>
-          <rect width="600" height="185" fill="url(#paleChessBg)"/>
-          <g transform="translate(212, -10) scale(0.9)">
-            <ellipse cx="98" cy="142" rx="84" ry="38" fill="#5c3317" stroke="#d4af37" stroke-width="2.5"/>
-            <ellipse cx="98" cy="136" rx="78" ry="32" fill="#7c4722"/>
-            <polygon points="56,126 116,118 134,144 68,154" fill="#f0d9b5" stroke="#29180c" stroke-width="2"/>
-            <polygon points="71,124 86,122 90,131 75,133" fill="#b58863"/>
-            <polygon points="101,120 116,118 121,127 106,129" fill="#b58863"/>
-            <polygon points="62,135 77,133 82,142 66,144" fill="#b58863"/>
-            <polygon points="92,131 107,129 112,138 96,140" fill="#b58863"/>
-            <polygon points="81,142 96,140 101,149 85,151" fill="#b58863"/>
-            <polygon points="112,138 127,136 132,144 117,146" fill="#b58863"/>
-            <ellipse cx="64" cy="96" rx="32" ry="11" fill="#1e293b" stroke="#d4af37" stroke-width="1.5"/>
-            <path d="M44 95 C45 69, 83 69, 84 95 Z" fill="#0b1220" stroke="#475569" stroke-width="1.2"/>
-            <rect x="44" y="87" width="40" height="5" rx="2" fill="#d4af37"/>
-            <ellipse cx="144" cy="112" rx="18" ry="6" fill="#cbd5e1"/>
-            <path d="M131 94 H157 V108 C157 113 131 113 131 108 Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2"/>
-            <path d="M157 97 C164 97 164 106 157 106" fill="none" stroke="#f8fafc" stroke-width="2.5"/>
-            <ellipse cx="144" cy="94" rx="13" ry="3.5" fill="#451a03"/>
-            <path d="M138 87 C135 80, 141 74, 138 66" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
-            <path d="M145 86 C142 78, 148 71, 145 62" fill="none" stroke="#92400e" stroke-width="2" stroke-linecap="round" opacity="0.7"/>
-            <path d="M151 87 C149 81, 154 75, 151 68" fill="none" stroke="#64748b" stroke-width="1.8" stroke-linecap="round" opacity="0.7"/>
-            <text x="98" y="34" text-anchor="middle" fill="#78350f" font-family="serif" font-size="16" font-weight="700">ŠAH KLUB</text>
-          </g>
-        </svg>
-      </div>
-
-      <div id="liveGamesWrap"></div>
-    </div>
-    <div id="gameCard" class="card" style="display:none;">
-      <div id="gameHeader"></div>
-      <div id="firstMoveNotice" style="color:#d4af37;font-size:14px;font-weight:600;margin:4px 0;min-height:18px;"></div>
-      <button id="abortGameBtn" type="button" class="secondary">Prekini partiju</button>
-      <div class="clocks"><span id="whiteClock">Beli: 05:00</span><span id="blackClock">Crni: 05:00</span></div>
-      <div id="playBoard" class="board"></div>
-      <div id="replayBar">
-        <button id="replayPrevBtn" type="button" class="secondary">◀</button>
-        <span id="replayInfo">0 / 0</span>
-        <button id="replayNextBtn" type="button" class="secondary">▶</button>
-      </div>
-      <div id="gameStatus" style="font-size:14px;margin-top:4px;"></div>
-      <div id="watchersNotice" style="font-size:11px;color:#94a3b8;margin-top:2px;"></div>
-      <div class="controls">
-        <button id="resignBtn" type="button" class="danger">Predaj partiju</button>
-        <button id="offerDrawBtn" type="button" class="secondary">Ponudi remi (2/2)</button>
-        <button id="acceptDrawBtn" type="button" style="display:none;">Prihvati remi</button>
-        <button id="closeBoardBtn" type="button" class="secondary">Zatvori tablu</button>
-      </div>
-    </div>
-    <div id="watchBoardWrap" class="card" style="display:none;">
-      <div class="row"><strong id="watchTitle">Prenos uživo</strong><button id="stopWatchBtn" type="button" class="secondary">Zatvori prenos</button></div>
-      <div id="watchChallengeBar"></div>
-      <div class="clocks"><span id="watchWhiteClock">Beli: 05:00</span><span id="watchBlackClock">Crni: 05:00</span></div>
-      <div id="watchBoard" class="board"></div>
-    </div>
-    <div id="tournamentCard" class="card"><h3>Turnir</h3><div id="tournamentInfo">Nema aktivnog turnira.</div></div>
-    <div id="chatCard" class="card">
-      <h3>Grupni čet</h3>
-      <div id="chatLog"></div>
-      <div class="controls"><input id="chatInput" type="text" placeholder="Poruka..." style="flex:1;" /><button id="chatSendBtn" type="button">Pošalji</button></div>
-    </div>
-    <div id="adminCard" class="card" style="display:none;">
-      <h3>Admin panel</h3>
-      <div class="controls">
-        <select id="tFormat"><option value="swiss">Švajcarac</option><option value="rr">Svako sa svakim</option></select>
-        <input id="tRounds" type="number" min="1" max="15" value="5" style="width:70px;" />
-        <button id="startTournamentBtn" type="button">Pokreni turnir</button>
-        <button id="nextRoundBtn" type="button" class="secondary">Sledeće kolo</button>
-      </div>
-      <h4>Dojave</h4>
-      <div id="alertsLog"></div>
-    </div>
-  </div>
-  <button id="autoDisconnectBtn" type="button" class="secondary" style="display:none;">Odjavi se</button>
-  <div id="authorCreditLine">by Kovach</div>
-  <script src="/socket.io/socket.io.js"></script>
-  <script>
-    const socket = io();
-    const $ = (id) => document.getElementById(id);
-    const FILES = 'abcdefgh'.split('');
-    const R_DESC = new Array(8, 7, 6, 5, 4, 3, 2, 1);
-    const R_ASC = new Array(1, 2, 3, 4, 5, 6, 7, 8);
-    const PIECE_DIR = '//raw.' + 'githubusercontent' + '.com/lichess-org/lila/master/public/piece/cburnett/';
-
-    const boardStateMap = {};
-    let myName = '', isAdmin = false, currentGame = null, lastToken = '', lastGameId = '';
-    let whiteSec = 0, blackSec = 0, firstSec = 40, watchGameId = null, selectedSq = null;
-    let prevCount = 0, audioCtx = null, h2hMap = {}, lastLobby = null, secTimer = null, myDrawOffersUsed = 0;
-    let liveGamesOpen = false, replayFens = [], replayIdx = 0;
-    let watchGame = null, watchWhiteSec = 0, watchBlackSec = 0, watchTimer = null;
-    let watchPairKey = '', watchCloseTimer = null;
-
-    const norm = (s) => String(s || '').toLocaleLowerCase('sr').replace(/[^\p{L}\s]/gu, '').replace(/\s+/g, ' ').trim();
-    const pairKeyOf = (a, b) => {
-      const x = norm(a), y = norm(b);
-      return x && y ? (x < y ? `${x}||${y}` : `${y}||${x}`) : '';
-    };
-    const fmt = (s) => String(Math.floor(Math.max(0, s) / 60)).padStart(2, '0') + ':' + String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0');
-    const pieceColor = (ch) => (!ch ? null : ch === ch.toUpperCase() ? 'w' : 'b');
-    const myColor = () => (!currentGame ? null : currentGame.white === myName ? 'w' : currentGame.black === myName ? 'b' : null);
-    const isMyTurn = () => Boolean(currentGame && currentGame.status === 'active' && myColor() && currentGame.turn === myColor());
-    const canGrab = (ch) => Boolean(isMyTurn() && pieceColor(ch) === myColor());
-    const devId = () => {
-      let id = localStorage.getItem('sahKlubDeviceId');
-      if (!id) { id = 'dev_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); localStorage.setItem('sahKlubDeviceId', id); }
-      return id;
-    };
-    const unlockAudio = () => {
-      try {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (!Ctx) return;
-        if (!audioCtx) audioCtx = new Ctx();
-        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-      } catch (_) {}
-    };
-    document.addEventListener('pointerdown', unlockAudio, { passive: true });
-    function playTone(freqs, dur = 0.14, vol = 0.12) {
-      try {
-        unlockAudio();
-        if (!audioCtx) return;
-        const base = audioCtx.currentTime + 0.01;
-        freqs.forEach((f, i) => {
-          const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-          o.type = 'triangle';
-          o.frequency.setValueAtTime(f, base + i * (dur + 0.04));
-          g.gain.setValueAtTime(vol, base + i * (dur + 0.04));
-          g.gain.exponentialRampToValueAtTime(0.001, base + i * (dur + 0.04) + dur);
-          o.connect(g); g.connect(audioCtx.destination);
-          o.start(base + i * (dur + 0.04));
-          o.stop(base + i * (dur + 0.04) + dur + 0.02);
-        });
-      } catch (_) {}
-    }
-    const playJoinSound = () => playTone(new Array(520), 0.14, 0.08);
-    const playDrawOfferSound = () => playTone(new Array(620, 620), 0.15, 0.16);
-    function updateDrawBtn() {
-      const left = Math.max(0, 2 - myDrawOffersUsed);
-      $('offerDrawBtn').textContent = `Ponudi remi (${left}/2)`;
-      $('offerDrawBtn').disabled = !currentGame || currentGame.status !== 'active' || left === 0;
-    }
-    function fenMap(fen) {
-      const m = {};
-      (String(fen || '').split(' ').at(0) || '').split('/').forEach((row, r) => {
-        let c = 0;
-        for (const ch of row) {
-          if (/\d/.test(ch)) c += Number(ch);
-          else m[FILES.at(c++) + (8 - r)] = ch;
-        }
-      });
-      return m;
-    }
-    function makePieceEl(ch) {
-      const sp = document.createElement('span');
-      sp.className = 'piece';
-      const img = document.createElement('img');
-      img.src = PIECE_DIR + (ch === ch.toUpperCase() ? 'w' : 'b') + ch.toUpperCase() + '.svg';
-      img.alt = '';
-      img.draggable = false;
-      sp.appendChild(img);
-      return sp;
-    }
-    function renderBoard(id, fen, flipped, interactive) {
-      const wrap = $(id);
-      const map = fenMap(fen);
-      const ranks = flipped ? R_ASC : R_DESC;
-      const files = flipped ? FILES.slice().reverse() : FILES;
-      const key = `${flipped ? 1 : 0}:${interactive ? 1 : 0}`;
-      let st = boardStateMap[id];
-      if (!st || st.key !== key || wrap.children.length !== 64) {
-        wrap.textContent = '';
-        st = { key, cells: {} };
-        for (const r of ranks) {
-          for (const f of files) {
-            const sq = f + r;
-            const cell = document.createElement('div');
-            cell.className = 'sq ' + ((r + FILES.indexOf(f)) % 2 === 0 ? 'light' : 'dark');
-            cell.dataset.square = sq;
-            st.cells[sq] = { el: cell, ch: '' };
-            if (interactive) bindSquare(cell, sq, () => st.cells[sq].ch || null);
-            wrap.appendChild(cell);
-          }
-        }
-        boardStateMap[id] = st;
-      }
-      for (const sq in st.cells) {
-        const entry = st.cells[sq];
-        const nextCh = map[sq] || '';
-        entry.el.classList.toggle('sel', Boolean(interactive && selectedSq === sq));
-        if (entry.ch !== nextCh) {
-          entry.ch = nextCh;
-          entry.el.textContent = '';
-          if (nextCh) entry.el.appendChild(makePieceEl(nextCh));
-        }
-      }
-    }
-    function sendMove(from, to) {
-      if (!isMyTurn() || from === to) return;
-      const map = fenMap(currentGame.fen);
-      const moved = map[from];
-      if (!canGrab(moved)) return;
-      const legal = Array.isArray(currentGame.legalMoves) ? currentGame.legalMoves : null;
-      if (legal && legal.length && !legal.includes(from + to)) {
-        selectedSq = null;
-        renderBoard('playBoard', currentGame.fen, myColor() === 'b', true);
-        return;
-      }
-      const st = boardStateMap.playBoard;
-      if (st && st.cells[from] && st.cells[to]) {
-        st.cells[from].ch = '';
-        st.cells[from].el.textContent = '';
-        st.cells[to].ch = moved;
-        st.cells[to].el.textContent = '';
-        st.cells[to].el.appendChild(makePieceEl(moved));
-        const rook = { e1g1: new Array('h1', 'f1'), e1c1: new Array('a1', 'd1'), e8g8: new Array('h8', 'f8'), e8c8: new Array('a8', 'd8') }[from + to];
-        if (rook && st.cells[rook.at(0)] && st.cells[rook.at(1)]) {
-          const rCh = st.cells[rook.at(0)].ch;
-          st.cells[rook.at(0)].ch = '';
-          st.cells[rook.at(0)].el.textContent = '';
-          st.cells[rook.at(1)].ch = rCh;
-          st.cells[rook.at(1)].el.textContent = '';
-          if (rCh) st.cells[rook.at(1)].el.appendChild(makePieceEl(rCh));
-        }
-      }
-      selectedSq = null;
-      socket.emit('game:move', { gameId: currentGame.id, from, to, promotion: 'q' });
-    }
-    function bindSquare(cell, sq, getCh) {
-      cell.addEventListener('pointerdown', (e) => {
-        if (!isMyTurn()) return;
-        const ch = getCh();
-        if (selectedSq) {
-          if (selectedSq === sq) { selectedSq = null; renderBoard('playBoard', currentGame.fen, myColor() === 'b', true); return; }
-          if (canGrab(ch)) { selectedSq = sq; renderBoard('playBoard', currentGame.fen, myColor() === 'b', true); return; }
-          sendMove(selectedSq, sq);
-          return;
-        }
-        if (!canGrab(ch)) return;
-        const pc = cell.querySelector('.piece');
-        const sx = e.clientX, sy = e.clientY;
-        let drag = false, ghost = null;
-        const onMove = (ev) => {
-          if (!pc) return;
-          if (!drag && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 5) {
-            drag = true;
-            pc.style.visibility = 'hidden';
-            ghost = document.createElement('div');
-            ghost.className = 'ghost-piece';
-            ghost.appendChild(pc.cloneNode(true));
-            ghost.firstChild.style.visibility = 'visible';
-            document.body.appendChild(ghost);
-          }
-          if (ghost) { ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px'; }
-        };
-        const onUp = (ev) => {
-          window.removeEventListener('pointermove', onMove);
-          window.removeEventListener('pointerup', onUp);
-          if (ghost) ghost.remove();
-          if (pc) pc.style.visibility = 'visible';
-          if (drag) {
-            const hit = document.elementFromPoint(ev.clientX, ev.clientY);
-            const dst = hit && hit.closest ? hit.closest('#playBoard .sq') : null;
-            if (dst && dst.dataset.square !== sq) sendMove(sq, dst.dataset.square);
-          } else {
-            selectedSq = sq;
-            renderBoard('playBoard', currentGame.fen, myColor() === 'b', true);
-          }
-        };
-        window.addEventListener('pointermove', onMove);
-        window.addEventListener('pointerup', onUp);
-      });
-    }
-    function paintWatchClocks() {
-      if (!watchGame) return;
-      if (watchGame.tc && watchGame.tc.min === 0) {
-        $('watchWhiteClock').textContent = 'Beli: bez sata';
-        $('watchBlackClock').textContent = 'Crni: bez sata';
-        return;
-      }
-      $('watchWhiteClock').textContent = 'Beli: ' + fmt(watchWhiteSec);
-      $('watchBlackClock').textContent = 'Crni: ' + fmt(watchBlackSec);
-    }
-    function stopWatchOnly() {
-      if (watchTimer) { clearInterval(watchTimer); watchTimer = null; }
-      if (watchCloseTimer) { clearTimeout(watchCloseTimer); watchCloseTimer = null; }
-      watchGame = null;
-      watchPairKey = '';
-      $('watchBoardWrap').style.display = 'none';
-      $('watchChallengeBar').style.display = 'none';
-      $('watchChallengeBar').textContent = '';
-      if (watchGameId) { socket.emit('game:unwatch', { gameId: watchGameId }); watchGameId = null; }
-    }
-    function toLobby() {
-      selectedSq = null;
-      document.body.classList.remove('playing-focus');
-      if (secTimer) { clearInterval(secTimer); secTimer = null; }
-      $('gameCard').style.display = 'none';
-      $('replayBar').style.display = 'none';
-      $('abortGameBtn').style.display = 'none';
-      stopWatchOnly();
-    }
-    function paintClocks() {
-      if (!currentGame || currentGame.status !== 'active') return;
-      const ply = Number(currentGame.plyCount || 0);
-      $('abortGameBtn').style.display = ply === 0 ? 'inline-block' : 'none';
-      if (currentGame.tc && currentGame.tc.min === 0) {
-        $('whiteClock').textContent = 'Beli: bez sata';
-        $('blackClock').textContent = 'Crni: bez sata';
-        $('firstMoveNotice').textContent = '';
-        return;
-      }
-      $('whiteClock').textContent = 'Beli: ' + fmt(whiteSec);
-      $('blackClock').textContent = 'Crni: ' + fmt(blackSec);
-      $('firstMoveNotice').textContent = ply === 0 && currentGame.hasFirstMoveLimit ? 'Prvi potez belog: ' + firstSec + ' s' : '';
-    }
-    function renderWatchChallenge(challenges) {
-      const bar = $('watchChallengeBar');
-      if (!watchGameId) { bar.style.display = 'none'; bar.textContent = ''; return; }
-      const inc = challenges.find((c) => c && c.to === myName);
-      if (!inc) { bar.style.display = 'none'; bar.textContent = ''; return; }
-      bar.textContent = '';
-      bar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:6px;margin:6px 0;padding:6px 8px;border:1px solid #d4af37;border-radius:6px;background:#1e293b;font-size:13px;';
-      const lbl = document.createElement('span');
-      lbl.textContent = `Izazov: ${inc.from} (${inc.tcId})`;
-      const btns = document.createElement('div');
-      btns.style.cssText = 'display:flex;gap:4px;';
-      const acc = document.createElement('button');
-      acc.textContent = 'Prihvati';
-      acc.style.cssText = 'padding:4px 8px;font-size:12px;';
-      acc.onclick = () => {
-        stopWatchOnly();
-        socket.emit('challenge:accept', { id: inc.id });
-      };
-      const dec = document.createElement('button');
-      dec.className = 'danger';
-      dec.textContent = 'Odbij';
-      dec.style.cssText = 'padding:4px 8px;font-size:12px;';
-      dec.onclick = () => socket.emit('challenge:decline', { id: inc.id, from: inc.from });
-      btns.append(acc, dec);
-      bar.append(lbl, btns);
-    }
-    function renderLobby(data) {
-      if (!data) return;
-      lastLobby = data;
-      if (data.h2h) h2hMap = data.h2h;
-      const online = Array.isArray(data.online) ? data.online : new Array();
-      const challenges = Array.isArray(data.challenges) ? data.challenges : new Array();
-      const active = Array.isArray(data.activeGames) ? data.activeGames : new Array();
-      if (watchPairKey && (!currentGame || currentGame.status !== 'active')) {
-        const nextPairGame = active.find((g) => g && g.id !== watchGameId && pairKeyOf(g.white, g.black) === watchPairKey);
-        if (nextPairGame) {
-          if (watchCloseTimer) { clearTimeout(watchCloseTimer); watchCloseTimer = null; }
-          if (watchTimer) { clearInterval(watchTimer); watchTimer = null; }
-          if (watchGameId) socket.emit('game:unwatch', { gameId: watchGameId });
-          watchGameId = nextPairGame.id;
-          $('watchBoardWrap').style.display = 'block';
-          $('watchTitle').textContent = `${nextPairGame.white} – ${nextPairGame.black}`;
-          socket.emit('game:watch', { gameId: nextPairGame.id });
-        }
-      }
-      $('onlinePlayersHeader').textContent = `Prijavljeni igrači (${online.length})`;
-      if (online.length > prevCount && prevCount > 0) playJoinSound();
-      prevCount = online.length;
-      renderWatchChallenge(challenges);
-      const chWrap = $('challengesWrap');
-      chWrap.textContent = '';
-      challenges.forEach((ch) => {
-        if (ch.to !== myName && ch.from !== myName) return;
-        const inc = ch.to === myName;
-        const row = document.createElement('div');
-        row.className = 'row';
-        const lbl = document.createElement('span');
-        lbl.textContent = (inc ? 'Izazov: ' + ch.from : 'Poslat: ' + ch.to) + ` (${ch.tcId})`;
-        const box = document.createElement('div');
-        box.style.cssText = 'display:flex;gap:6px;';
-        if (inc) {
-          const acc = document.createElement('button');
-          acc.textContent = 'Prihvati';
-          acc.onclick = () => { stopWatchOnly(); socket.emit('challenge:accept', { id: ch.id }); };
-          box.appendChild(acc);
-        }
-        const dec = document.createElement('button');
-        dec.className = 'danger';
-        dec.textContent = 'Odbij';
-        dec.onclick = () => { socket.emit('challenge:decline', { id: ch.id, from: inc ? ch.from : ch.to }); toLobby(); };
-        box.appendChild(dec);
-        row.append(lbl, box);
-        chWrap.appendChild(row);
-      });
-      const list = $('onlineList');
-      list.textContent = '';
-      online.forEach((u) => {
-        const row = document.createElement('div');
-        row.className = 'row';
-        const nm = document.createElement('span');
-        nm.className = 'player-name';
-        nm.textContent = u.name;
-        const rt = document.createElement('div');
-        rt.style.cssText = 'display:flex;align-items:center;gap:6px;';
-        const st = h2hMap[norm(u.name)];
-        if (st && u.name !== myName) {
-          const b = document.createElement('span');
-          b.className = 'h2h-badges';
-          b.textContent = `${st.wins}-${st.draws}-${st.losses}`;
-          rt.appendChild(b);
-        }
-                const tActive = Boolean(data.tournament && data.tournament.active);
-        const meInT = online.some((x) => x.name === myName && x.inTournament);
-        if (u.name !== myName && !u.inGame && !(tActive && (meInT || u.inTournament))) {
-
-          const btn = document.createElement('button');
-          btn.textContent = 'Izazovi';
-          btn.onclick = () => socket.emit('challenge:send', { to: u.name, tcId: $('tcSelect').value });
-          rt.appendChild(btn);
-        }
-        row.append(nm, rt);
-        list.appendChild(row);
-      });
-      const live = $('liveGamesWrap');
-      live.textContent = '';
-      if (!active.length) liveGamesOpen = false;
-      const toggle = document.createElement('button');
-      toggle.id = 'liveGamesToggle';
-      toggle.type = 'button';
-      toggle.className = 'secondary';
-      toggle.textContent = `Partije uživo (${active.length}) ${liveGamesOpen ? '▲' : '▼'}`;
-      toggle.onclick = () => {
-        liveGamesOpen = !liveGamesOpen;
-        renderLobby(lastLobby);
-      };
-      live.appendChild(toggle);
-      if (liveGamesOpen) {
-        const menu = document.createElement('div');
-        menu.id = 'liveGamesMenu';
-        menu.style.display = 'block';
-        if (!active.length) {
-          const empty = document.createElement('div');
-          empty.style.cssText = 'font-size:12px;color:#94a3b8;padding:4px;';
-          empty.textContent = 'Nema aktivnih partija.';
-          menu.appendChild(empty);
-        } else {
-          active.forEach((g) => {
-            const b = document.createElement('button');
-            b.type = 'button';
-            b.className = 'secondary';
-            b.style.cssText = 'display:block;width:100%;text-align:left;margin:4px 0;font-size:13px;padding:6px 8px;';
-            b.textContent = `${g.white} – ${g.black}`;
-            b.onclick = () => {
-              if (currentGame && currentGame.status === 'active') return;
-              if (watchCloseTimer) { clearTimeout(watchCloseTimer); watchCloseTimer = null; }
-              liveGamesOpen = false;
-                            if (watchGameId && watchGameId !== g.id) socket.emit('game:unwatch', { gameId: watchGameId });
-
-              watchGameId = g.id;
-              watchPairKey = pairKeyOf(g.white, g.black);
-              $('watchBoardWrap').style.display = 'block';
-              $('watchTitle').textContent = `${g.white} – ${g.black}`;
-              renderWatchChallenge(challenges);
-              socket.emit('game:watch', { gameId: g.id });
-              renderLobby(lastLobby);
-            };
-            menu.appendChild(b);
-          });
-        }
-        live.appendChild(menu);
-      }
-            const t = data.tournament;
-      const tCard = $('tournamentCard');
-      const tInfo = $('tournamentInfo');
-      if (t && t.active) {
-        tCard.style.display = 'block';
-        tInfo.textContent = '';
-        const fmtLabel = t.format === 'rr' ? 'Svako sa svakim' : 'Švajcarac';
-        const head = document.createElement('div');
-        head.style.cssText = 'font-weight:700;color:#d4af37;margin-bottom:6px;';
-        head.textContent = `Kolo ${t.round} / ${t.totalRounds} · ${fmtLabel} · Tempo ${t.tcId}`;
-        tInfo.appendChild(head);
-        if (Array.isArray(t.pairings) && t.pairings.length) {
-          const pTitle = document.createElement('div');
-          pTitle.style.cssText = 'font-size:13px;font-weight:600;margin:4px 0;';
-          pTitle.textContent = 'Parovi trenutnog kola:';
-          tInfo.appendChild(pTitle);
-          t.pairings.forEach((p) => {
-            const pr = document.createElement('div');
-            pr.className = 'row';
-            pr.style.fontSize = '13px';
-            const left = document.createElement('span');
-            left.textContent = `${p.white} – ${p.black}`;
-            const right = document.createElement('span');
-            right.textContent = p.result ? p.result : 'U toku';
-            pr.append(left, right);
-            tInfo.appendChild(pr);
-          });
-        }
-        if (Array.isArray(t.standings) && t.standings.length) {
-          const sTitle = document.createElement('div');
-          sTitle.style.cssText = 'font-size:13px;font-weight:600;margin:8px 0 4px;';
-          sTitle.textContent = 'Tabela (bodovi / Buholc / pobede):';
-          tInfo.appendChild(sTitle);
-          t.standings.forEach((s, idx) => {
-            const sr = document.createElement('div');
-            sr.className = 'row';
-            sr.style.fontSize = '13px';
-            const left = document.createElement('span');
-            left.textContent = `${idx + 1}. ${s.name}`;
-            const right = document.createElement('span');
-            right.textContent = `${s.score} (${s.buchholzCut1} / ${s.wins})`;
-            sr.append(left, right);
-            tInfo.appendChild(sr);
-          });
-        }
-      } else {
-        tCard.style.display = 'none';
-      }
-
-    }
-    $('loginBtn').onclick = () => {
-      const clean = norm($('nameInput').value);
-      if (clean.split(' ').length < 2) { $('duplicateNameNotice').textContent = 'upišite svoje ime i prezime malim slovima'; return; }
-      $('duplicateNameNotice').textContent = '';
-      $('nameInput').value = clean;
-      socket.emit('auth:login', { name: clean, password: $('passInput').value, deviceId: devId() });
-    };
-    $('autoDisconnectBtn').onclick = () => { localStorage.removeItem('sahKlubAutoLogin'); location.reload(); };
-    socket.on('connect', () => {
-      try {
-        const s = JSON.parse(localStorage.getItem('sahKlubAutoLogin') || 'null');
-        if (s && s.name && s.password) socket.emit('auth:login', { name: s.name, password: s.password, deviceId: devId() });
-      } catch (_) {}
-    });
-    socket.on('auth:error', (m) => { $('duplicateNameNotice').textContent = m; });
-    socket.on('auth:ok', (d) => {
-      myName = d.name;
-      isAdmin = Boolean(d.isAdmin);
-      if ($('passInput').value) localStorage.setItem('sahKlubAutoLogin', JSON.stringify({ name: d.name, password: $('passInput').value }));
-      $('duplicateNameNotice').textContent = '';
-            document.body.classList.add('logged-in');
-      $('loginCard').style.display = 'none';
-      $('appWrap').style.display = 'block';
-
-      $('autoDisconnectBtn').style.display = 'inline-block';
-      $('adminCard').style.display = isAdmin ? 'block' : 'none';
-    });
-    socket.on('h2h:sync', (m) => { if (m) { h2hMap = m; if (lastLobby) renderLobby(Object.assign({}, lastLobby, { h2h: m })); } });
-    socket.on('challenge:closed', toLobby);
-    socket.on('lobby:update', renderLobby);
-    function renderGameHeader(white, black) {
-      const hdr = $('gameHeader');
-      hdr.textContent = '';
-      hdr.appendChild(document.createTextNode(white + ' '));
-      const wt = document.createElement('span');
-      wt.className = 'color-tag';
-      wt.textContent = '(B)';
-      hdr.appendChild(wt);
-      hdr.appendChild(document.createTextNode(' – ' + black + ' '));
-      const bt = document.createElement('span');
-      bt.className = 'color-tag';
-      bt.textContent = '(C)';
-      hdr.appendChild(bt);
-    }
-    function updateReplayView() {
-      if (!replayFens.length) return;
-      replayIdx = Math.max(0, Math.min(replayFens.length - 1, replayIdx));
-      renderBoard('playBoard', replayFens[replayIdx], Boolean(currentGame && currentGame.black === myName), false);
-      $('replayInfo').textContent = `${replayIdx} / ${replayFens.length - 1}`;
-      $('replayPrevBtn').disabled = replayIdx <= 0;
-      $('replayNextBtn').disabled = replayIdx >= replayFens.length - 1;
-    }
-    $('replayPrevBtn').onclick = () => {
-      if (replayIdx > 0) { replayIdx -= 1; updateReplayView(); }
-    };
-    $('replayNextBtn').onclick = () => {
-      if (replayIdx < replayFens.length - 1) { replayIdx += 1; updateReplayView(); }
-    };
-    socket.on('game:state', (g) => {
-      if (g.id !== lastGameId) { lastGameId = g.id; myDrawOffersUsed = 0; $('acceptDrawBtn').style.display = 'none'; }
-      const ply = Number(g.plyCount || 0), tok = `${g.id}:${ply}:${g.status}`;
-      if (tok !== lastToken && ply > 0) {
-        try {
-          unlockAudio();
-          if (audioCtx) {
-            const t = audioCtx.currentTime;
-            const o = audioCtx.createOscillator();
-            const gn = audioCtx.createGain();
-            o.type = 'triangle';
-            o.frequency.setValueAtTime(210, t);
-            o.frequency.exponentialRampToValueAtTime(75, t + 0.055);
-            gn.gain.setValueAtTime(0.24, t);
-            gn.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
-            o.connect(gn);
-            gn.connect(audioCtx.destination);
-            o.start(t);
-            o.stop(t + 0.065);
-          }
-        } catch (_) {}
-      }
-      if (tok !== lastToken) {
-        lastToken = tok;
-        whiteSec = Math.max(0, Math.round((Number(g.whiteMs) || 0) / 1000));
-        blackSec = Math.max(0, Math.round((Number(g.blackMs) || 0) / 1000));
-        firstSec = Math.max(0, Math.min(40, Math.round((Number(g.firstMoveLeftMs) || 0) / 1000)));
-      }
-      currentGame = g;
-      selectedSq = null;
-      $('gameCard').style.display = 'block';
-      renderGameHeader(g.white, g.black);
-      paintClocks();
-      updateDrawBtn();
-      if (secTimer) { clearInterval(secTimer); secTimer = null; }
-      if (g.status === 'active') {
-        stopWatchOnly();
-        document.body.classList.add('playing-focus');
-        $('replayBar').style.display = 'none';
-        renderBoard('playBoard', g.fen, g.black === myName, true);
-        $('gameStatus').textContent = isMyTurn() ? 'Vi ste na potezu.' : 'Protivnik je na potezu.';
-        secTimer = setInterval(() => {
-          if (Number(currentGame.plyCount || 0) === 0) {
-            if (currentGame.hasFirstMoveLimit && firstSec > 0) firstSec -= 1;
-          } else if (currentGame.tc && currentGame.tc.min > 0) {
-            if (currentGame.turn === 'w' && whiteSec > 0) whiteSec -= 1;
-            if (currentGame.turn === 'b' && blackSec > 0) blackSec -= 1;
-          }
-          paintClocks();
-        }, 1000);
-      } else {
-        document.body.classList.remove('playing-focus');
-        $('abortGameBtn').style.display = 'none';
-        $('acceptDrawBtn').style.display = 'none';
-        $('firstMoveNotice').textContent = '';
-        $('gameStatus').textContent = `${g.result} — ${g.reason || ''}`;
-        replayFens = Array.isArray(g.fenHistory) && g.fenHistory.length ? g.fenHistory.slice() : [g.fen];
-        replayIdx = replayFens.length - 1;
-        $('replayBar').style.display = 'flex';
-        updateReplayView();
-        const bar = $('lastGameOutcomeBar');
-        bar.style.display = 'block';
-        if (g.result === '0-0') { bar.style.background = '#64748b'; bar.textContent = g.reason || 'Partija prekinuta (0-0)'; toLobby(); }
-        else if (g.result === '1/2-1/2') { bar.style.background = '#64748b'; bar.textContent = `Remi: ${g.white} – ${g.black}`; }
-        else {
-          const won = (g.result === '1-0' && g.white === myName) || (g.result === '0-1' && g.black === myName);
-          bar.style.background = won ? '#1d4ed8' : '#dc2626';
-          bar.textContent = `${won ? 'Pobeda' : 'Poraz'}: ${g.result}`;
-        }
-      }
-    });
-    socket.on('game:drawOffered', () => { playDrawOfferSound(); $('acceptDrawBtn').style.display = 'inline-block'; $('gameStatus').textContent = 'Protivnik nudi remi.'; });
-    socket.on('game:drawOfferSent', (d) => { myDrawOffersUsed = Number((d && d.used) || myDrawOffersUsed + 1); updateDrawBtn(); });
-    socket.on('game:drawLimitReached', () => { myDrawOffersUsed = 2; updateDrawBtn(); $('gameStatus').textContent = 'Iskoristili ste obe ponude remija.'; });
-    socket.on('game:drawOfferCleared', () => { $('acceptDrawBtn').style.display = 'none'; });
-    socket.on('game:watchers', (d) => { const list = d && Array.isArray(d.watchers) ? d.watchers : []; $('watchersNotice').textContent = list.length ? 'Gleda: ' + list.join(', ') : ''; });
-    socket.on('watch:state', (g) => {
-      if (!g || g.id !== watchGameId) return;
-      watchGame = g;
-      watchPairKey = pairKeyOf(g.white, g.black) || watchPairKey;
-      watchWhiteSec = Math.max(0, Math.round((Number(g.whiteMs) || 0) / 1000));
-      watchBlackSec = Math.max(0, Math.round((Number(g.blackMs) || 0) / 1000));
-      renderBoard('watchBoard', g.fen, false, false);
-      paintWatchClocks();
-      if (watchTimer) { clearInterval(watchTimer); watchTimer = null; }
-      if (g.status === 'active') {
-        if (watchCloseTimer) { clearTimeout(watchCloseTimer); watchCloseTimer = null; }
-        $('watchTitle').textContent = `${g.white} – ${g.black}`;
-        if (g.tc && g.tc.min > 0) {
-          watchTimer = setInterval(() => {
-            if (!watchGame || watchGame.status !== 'active' || Number(watchGame.plyCount || 0) === 0) return;
-            if (watchGame.turn === 'w' && watchWhiteSec > 0) watchWhiteSec -= 1;
-            if (watchGame.turn === 'b' && watchBlackSec > 0) watchBlackSec -= 1;
-            paintWatchClocks();
-          }, 1000);
-        }
-      } else {
-        const resTxt = g.result ? `${g.result}${g.reason ? ' — ' + g.reason : ''}` : (g.reason || '');
-        $('watchTitle').textContent = `${g.white} – ${g.black}${resTxt ? ' | ' + resTxt : ''}`;
-        if (watchCloseTimer) clearTimeout(watchCloseTimer);
-        watchCloseTimer = setTimeout(() => {
-          stopWatchOnly();
-        }, 10000);
-      }
-    });
-    $('stopWatchBtn').onclick = toLobby;
-    $('abortGameBtn').onclick = () => { if (currentGame && Number(currentGame.plyCount || 0) === 0) socket.emit('game:abort', { gameId: currentGame.id }); };
-    let resignConfirmTimer = null;
-    $('resignBtn').onclick = () => {
-      if (!currentGame || currentGame.status !== 'active') return;
-      if ($('resignBtn').dataset.confirm === '1') {
-        clearTimeout(resignConfirmTimer);
-        resignConfirmTimer = null;
-        $('resignBtn').dataset.confirm = '0';
-        $('resignBtn').textContent = 'Predaj partiju';
-        socket.emit('game:resign', { gameId: currentGame.id });
-      } else {
-        $('resignBtn').dataset.confirm = '1';
-        $('resignBtn').textContent = 'Sigurno?';
-        clearTimeout(resignConfirmTimer);
-        resignConfirmTimer = setTimeout(() => {
-          $('resignBtn').dataset.confirm = '0';
-          $('resignBtn').textContent = 'Predaj partiju';
-        }, 4000);
-      }
-    };
-    $('offerDrawBtn').onclick = () => { if (currentGame && myDrawOffersUsed < 2) socket.emit('game:offerDraw', { gameId: currentGame.id }); };
-    $('acceptDrawBtn').onclick = () => { if (currentGame) socket.emit('game:acceptDraw', { gameId: currentGame.id }); };
-    $('closeBoardBtn').onclick = () => { if (currentGame && currentGame.status === 'active') return; socket.emit('game:closeBoard'); toLobby(); };
-    $('chatSendBtn').onclick = () => { if ($('chatInput').value.trim()) { socket.emit('chat:send', $('chatInput').value.trim()); $('chatInput').value = ''; } };
-    $('chatInput').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        $('chatSendBtn').click();
-      }
-    });
-        socket.on('chat:message', (m) => { const d = document.createElement('div'); d.textContent = `[${m.time}] ${m.user}: ${m.text}`; $('chatLog').appendChild(d); });
-    socket.on('chat:history', (list) => {
-      $('chatLog').textContent = '';
-      (Array.isArray(list) ? list : []).forEach((m) => {
-        if (!m) return;
-        const d = document.createElement('div');
-        d.textContent = `[${m.time}] ${m.user}: ${m.text}`;
-        $('chatLog').appendChild(d);
-      });
-    });
-
-
-    $('startTournamentBtn').onclick = () => socket.emit('admin:startTournament', { format: $('tFormat').value, tcId: $('tcSelect').value, totalRounds: $('tRounds').value });
-    $('nextRoundBtn').onclick = () => socket.emit('admin:nextRound');
-    socket.on('admin:alerts', (list) => {
-      $('alertsLog').textContent = '';
-      (Array.isArray(list) ? list : new Array()).forEach((a) => { const d = document.createElement('div'); d.textContent = `[${a.time}] ${a.text}`; $('alertsLog').appendChild(d); });
-    });
-    document.addEventListener('visibilitychange', () => { if (myName) socket.emit('player:visibility', { state: document.visibilityState }); });
-      
-        (function addClubCrestIcon() {
-      const crestUrl = 'https://raw.' + 'githubusercontent' + '.com/kovachsstepa/Sah-klub/main/grb.png';
-      document.querySelectorAll('img.club-crest').forEach((img) => {
-        img.src = crestUrl;
-      });
-      function applyIcons(u192, u512) {
-        document.querySelectorAll('link[data-club-icon="1"]').forEach((el) => el.remove());
-        new Array('icon', 'shortcut icon', 'apple-touch-icon').forEach((rel) => {
-          const l = document.createElement('link');
-          l.rel = rel;
-          l.sizes = '192x192';
-          l.href = u192;
-          l.dataset.clubIcon = '1';
-          document.head.appendChild(l);
-        });
-        const m = document.createElement('link');
-        m.rel = 'manifest';
-        m.dataset.clubIcon = '1';
-        m.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify({
-          name: 'Šah klub Živojin Brajić Vojvoda Stepa',
-          short_name: 'Šah klub',
-          start_url: '/',
-          scope: '/',
-          display: 'standalone',
-          background_color: '#0f172a',
-          theme_color: '#0f172a',
-          icons: new Array(
-            { src: u192, sizes: '192x192', type: 'image/png' },
-            { src: u512, sizes: '512x512', type: 'image/png' }
-          )
-        }));
-        document.head.appendChild(m);
-      }
-      function renderSize(img, size) {
-        const c = document.createElement('canvas');
-        c.width = size;
-        c.height = size;
-        const ctx = c.getContext('2d');
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(0, 0, size, size);
-        const pad = Math.round(size * 0.04);
-        const box = size - pad * 2;
-        const scale = Math.min(box / img.naturalWidth, box / img.naturalHeight);
-        const w = img.naturalWidth * scale;
-        const h = img.naturalHeight * scale;
-        ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
-        return c.toDataURL('image/png');
-      }
-      applyIcons(crestUrl, crestUrl);
-      const probe = new Image();
-      probe.crossOrigin = 'anonymous';
-      probe.onload = function () {
-        try {
-          applyIcons(renderSize(probe, 192), renderSize(probe, 512));
-        } catch (_) {}
-      };
-      probe.src = crestUrl + '?v=grb2';
-    })();
-
-  </script>
-  <script>
-(function () {
-  try {
-    let ctx = null;
-    let lastChallengeIds = new Set();
-    let startedGameIds = new Set();
-    let endedGameIds = new Set();
-
-    function unlock() {
-      try {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (!Ctx) return;
-        if (!ctx) ctx = new Ctx();
-        if (ctx.state === 'suspended') ctx.resume().catch(function () {});
-      } catch (_) {}
-    }
-    document.addEventListener('pointerdown', unlock, { passive: true });
-    document.addEventListener('touchstart', unlock, { passive: true });
-
-    function playSeq(notes) {
-      try {
-        unlock();
-        if (!ctx) return;
-        const t0 = ctx.currentTime + 0.01;
-        notes.forEach(function (n) {
-          const o = ctx.createOscillator();
-          const g = ctx.createGain();
-          o.type = n.type || 'triangle';
-          o.frequency.setValueAtTime(n.f, t0 + n.at);
-          g.gain.setValueAtTime(0.001, t0 + n.at);
-          g.gain.linearRampToValueAtTime(n.v || 0.16, t0 + n.at + 0.015);
-          g.gain.exponentialRampToValueAtTime(0.001, t0 + n.at + n.d);
-          o.connect(g);
-          g.connect(ctx.destination);
-          o.start(t0 + n.at);
-          o.stop(t0 + n.at + n.d + 0.02);
-        });
-      } catch (_) {}
-    }
-
-    function playPaperRustle() {
-      try {
-        unlock();
-        if (!ctx) return;
-        const dur = 0.16;
-        const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
-        const ch = buf.getChannelData(0);
-        for (let i = 0; i < ch.length; i++) {
-          const p = i / ch.length;
-          const crinkle = (p < 0.42 ? Math.sin(p / 0.42 * Math.PI) : p > 0.5 ? Math.sin((p - 0.5) / 0.5 * Math.PI) * 0.75 : 0.15);
-          ch[i] = (Math.random() * 2 - 1) * crinkle;
-        }
-        const src = ctx.createBufferSource();
-        src.buffer = buf;
-        const filter = ctx.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.frequency.value = 2400;
-        filter.Q.value = 1.6;
-        const g = ctx.createGain();
-        g.gain.value = 0.09;
-        src.connect(filter);
-        filter.connect(g);
-        g.connect(ctx.destination);
-        src.start(ctx.currentTime + 0.01);
-      } catch (_) {}
-    }
-
-    function handleGameSound(g) {
-      if (!g || !g.id) return;
-      if (g.status === 'active' && !startedGameIds.has(g.id)) {
-        startedGameIds.add(g.id);
-        playSeq(new Array(
-          { f: 523.25, at: 0, d: 0.12, v: 0.17 },
-          { f: 659.25, at: 0.13, d: 0.12, v: 0.17 },
-          { f: 783.99, at: 0.26, d: 0.18, v: 0.18 }
-        ));
-      } else if (g.status !== 'active' && !endedGameIds.has(g.id)) {
-        endedGameIds.add(g.id);
-        playSeq(new Array(
-          { f: 587.33, at: 0, d: 0.15, v: 0.17 },
-          { f: 440, at: 0.17, d: 0.28, v: 0.17 }
-        ));
-      }
-    }
-
-    if (typeof socket !== 'undefined' && socket && typeof socket.on === 'function') {
-      socket.on('lobby:update', function (data) {
-        try {
-          const list = data && Array.isArray(data.challenges) ? data.challenges : new Array();
-          const next = new Set();
-          let hasNewChallenge = false;
-          list.forEach(function (ch) {
-            if (ch) {
-              const key = String(ch.id || (ch.from + ':' + ch.to + ':' + ch.tcId));
-              next.add(key);
-              if (!lastChallengeIds.has(key)) hasNewChallenge = true;
-            }
-          });
-          lastChallengeIds = next;
-          if (hasNewChallenge) {
-            playSeq(new Array(
-              { f: 660, at: 0, d: 0.14, v: 0.18, type: 'sine' },
-              { f: 880, at: 0.16, d: 0.22, v: 0.18, type: 'sine' }
-            ));
-          }
-        } catch (_) {}
-      });
-
-      socket.on('game:state', function (g) { try { handleGameSound(g); } catch (_) {} });
-      socket.on('watch:state', function (g) { try { handleGameSound(g); } catch (_) {} });
-
-      socket.on('chat:message', function (m) {
-        try {
-          if (m && m.user !== myName) playPaperRustle();
-        } catch (_) {}
-      });
-    }
-  } catch (_) {}
-})();
-  </script>
-  <style>
-    @keyframes goldPulseBorder {
-      0% { border-color: #d4af37; box-shadow: 0 0 18px rgba(212, 175, 55, 0.75); }
-      50% { border-color: #fef08a; box-shadow: 0 0 32px rgba(254, 240, 138, 0.95); }
-      100% { border-color: #d97706; box-shadow: 0 0 22px rgba(217, 119, 6, 0.85); }
-    }
-    #tournamentFinalOverlay {
-      position: fixed;
-      inset: 0;
-      z-index: 99999;
-      background: rgba(2, 6, 23, 0.94);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-    #tournamentFinalCard {
-      width: 100%;
-      max-width: 440px;
-      max-height: 88vh;
-      overflow-y: auto;
-      background: #0f172a;
-      border: 5px solid #d4af37;
-      border-radius: 24px;
-      padding: 18px 16px;
-      color: #f8fafc;
-      text-align: center;
-      animation: goldPulseBorder 1.8s ease-in-out infinite alternate;
-    }
-    .tf-row {
+    .badge.gold { background: rgba(212, 175, 55, 0.22); color: var(--gold); border: 1px solid var(--gold); }
+    .list { display: flex; flex-direction: column; gap: 6px; }
+    .item {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 8px 6px;
-      border-bottom: 1px solid #1e293b;
-      font-size: 16px;
+      gap: 8px;
+      background: var(--panel2);
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 8px;
+      flex-wrap: wrap;
     }
-    .tf-cup-1 { filter: drop-shadow(0 0 4px #facc15); }
-    .tf-cup-2 { filter: grayscale(1) brightness(1.25); }
-    .tf-cup-3 { filter: sepia(1) saturate(2.2) hue-rotate(-15deg) brightness(0.92); }
+    .board-wrap {
+      width: 100%;
+      max-width: 420px;
+      margin: 8px auto;
+      border: 2px solid var(--gold);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      user-select: none;
+    }
+    .sq {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(22px, 7.6vw, 38px);
+      line-height: 1;
+      position: relative;
+      cursor: pointer;
+    }
+    .sq.light { background: var(--sq-light); color: #0f172a; }
+    .sq.dark { background: var(--sq-dark); color: #0f172a; }
+    .sq.sel { background: var(--sq-sel) !important; }
+    .sq.legal::after {
+      content: '';
+      position: absolute;
+      width: 34%;
+      height: 34%;
+      border-radius: 50%;
+      background: var(--sq-legal);
+      pointer-events: none;
+    }
+    .clock-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--panel2);
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-variant-numeric: tabular-nums;
+      margin: 4px 0;
+    }
+    .clock-bar.active { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+    .chat-box {
+      max-height: 180px;
+      overflow-y: auto;
+      background: var(--panel2);
+      border-radius: 8px;
+      padding: 8px;
+      margin-bottom: 8px;
+      font-size: 0.9rem;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td {
+      padding: 6px 5px;
+      border-bottom: 1px solid #334155;
+      text-align: left;
+    }
+    th { color: var(--gold); font-weight: 600; }
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(15, 23, 42, 0.97);
+      overflow-y: auto;
+      padding: 16px 12px 28px;
+    }
+    .overlay-inner {
+      max-width: 640px;
+      margin: 0 auto;
+      background: var(--panel);
+      border: 2px solid var(--gold);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .podium {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 10px 0 14px;
+    }
+    .podium-slot {
+      background: var(--panel2);
+      border: 1px solid var(--gold);
+      border-radius: 10px;
+      padding: 10px 6px;
+      text-align: center;
+    }
   </style>
-  <div id="tournamentFinalOverlay">
-    <div id="tournamentFinalCard">
-      <h2 style="margin:0 0 10px;color:#fef08a;">Konačni poredak turnira</h2>
-      <div id="tournamentFinalList"></div>
-      <button id="tournamentDismissBtn" type="button" style="display:none;margin-top:14px;width:100%;">Zatvori tabelu (dozvoli igru)</button>
+</head>
+<body>
+  <div id="loginCard" class="card">
+    <h1>♞ Šah klub Živojin Brajić Vojvoda Stepa</h1>
+    <p class="muted">Prijavite se imenom i klupskom šifrom.</p>
+    <input id="loginName" type="text" placeholder="Ime (i prezime ako je zauzeto)" maxlength="32" />
+    <input id="loginPass" type="password" placeholder="Šifra" />
+    <button id="loginBtn" class="gold" style="width:100%">Uđi u klub</button>
+    <div id="loginErr" class="err"></div>
+  </div>
+
+  <div id="appWrap" class="hidden">
+    <div class="card row" style="justify-content:space-between">
+      <div>
+        <strong id="meLabel"></strong>
+        <span id="adminBadge" class="badge gold hidden">Admin</span>
+      </div>
+      <div class="muted" id="lobbyStatus">U lobiju</div>
+    </div>
+
+    <div id="gameCard" class="card hidden">
+      <div class="row" style="justify-content:space-between;margin-bottom:6px">
+        <strong id="gameTitle">Partija</strong>
+        <span id="gameBadge" class="badge"></span>
+      </div>
+      <div id="topClock" class="clock-bar">
+        <span id="topName">Crni</span>
+        <strong id="topTime">00:00</strong>
+      </div>
+      <div class="board-wrap">
+        <div id="board" class="board"></div>
+      </div>
+      <div id="botClock" class="clock-bar">
+        <span id="botName">Beli</span>
+        <strong id="botTime">00:00</strong>
+      </div>
+      <div id="gameStatus" class="muted" style="margin:6px 0"></div>
+      <div id="drawBanner" class="item hidden">
+        <span>Protivnik nudi remi.</span>
+        <button id="acceptDrawBtn" class="ok">Prihvati remi</button>
+      </div>
+      <div id="gameControls" class="row" style="margin-top:6px">
+        <button id="offerDrawBtn" class="ghost">Ponudi remi</button>
+        <button id="abortBtn" class="ghost">Prekini (0-0)</button>
+        <button id="resignBtn" class="danger">Predaj</button>
+        <button id="closeBoardBtn" class="gold hidden">Zatvori tablu</button>
+      </div>
+    </div>
+
+    <div id="watchCard" class="card hidden">
+      <div class="row" style="justify-content:space-between;margin-bottom:6px">
+        <strong id="watchTitle">Prenos uživo</strong>
+        <button id="unwatchBtn" class="ghost">Zatvori prenos</button>
+      </div>
+      <div class="board-wrap">
+        <div id="watchBoard" class="board"></div>
+      </div>
+      <div id="watchStatus" class="muted"></div>
+    </div>
+
+    <div id="lobbyWrap">
+      <div class="card">
+        <h2>Izazovi i tempo</h2>
+        <select id="tcSelect"></select>
+        <div id="challengeList" class="list"></div>
+      </div>
+
+      <div class="card">
+        <h2>Prisutni igrači</h2>
+        <div id="onlineList" class="list"></div>
+      </div>
+
+      <div id="activeGamesCard" class="card hidden">
+        <h2>Aktivne partije</h2>
+        <div id="activeGamesList" class="list"></div>
+      </div>
+
+      <div id="tournamentCard" class="card hidden">
+        <h2 id="tTitle">Turnir</h2>
+        <div id="tMeta" class="muted" style="margin-bottom:6px"></div>
+        <div id="tStandings"></div>
+        <div id="tPairings" class="list" style="margin-top:8px"></div>
+      </div>
+
+      <div id="adminCard" class="card hidden">
+        <h2>Admin panel</h2>
+        <div class="row">
+          <select id="tFormat">
+            <option value="swiss">Švajcarski sistem</option>
+            <option value="rr">Svako sa svakim (dvokružni)</option>
+          </select>
+          <select id="tTcSelect"></select>
+          <input id="tRounds" type="number" min="1" max="15" value="5" placeholder="Kola" />
+        </div>
+        <div class="row" style="margin-top:4px">
+          <button id="startTBtn" class="gold">Pokreni turnir</button>
+          <button id="nextRBtn" class="ok">Sledeće kolo</button>
+        </div>
+        <div id="adminMsg" class="muted" style="margin-top:6px"></div>
+        <div id="alertsList" class="list" style="margin-top:8px;max-height:140px;overflow-y:auto"></div>
+      </div>
+
+      <div class="card">
+        <h2>Klupski čet</h2>
+        <div id="chatBox" class="chat-box"></div>
+        <div class="row">
+          <input id="chatInput" type="text" placeholder="Napiši poruku..." maxlength="300" style="margin:0" />
+          <button id="chatSendBtn" style="flex:0 0 auto">Pošalji</button>
+        </div>
+      </div>
     </div>
   </div>
+  <div id="finishOverlay" class="overlay hidden">
+    <div class="overlay-inner">
+      <h1>Šah klub Živojin Brajić Vojvoda Stepa</h1>
+      <p id="finishMeta" class="muted"></p>
+      <div class="row" style="margin-bottom:10px">
+        <button id="anthemToggleBtn" class="gold">Pusti / utišaj himnu</button>
+        <button id="dismissStandingsBtn" class="danger hidden">Zatvori završni ekran</button>
+      </div>
+      <div id="finishPodium" class="podium"></div>
+      <h3>Konačna tabela</h3>
+      <div id="finishStandings"></div>
+      <h3 style="margin-top:14px">Rezultati po kolima</h3>
+      <div id="finishRounds" class="list"></div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
   <script>
-    (function () {
-      let lastPlayedEnd = 0;
+    const socket = io();
+    const ANTHEM_URL =
+      'https://wikimedia.org';
+    const anthemAudio = new Audio(ANTHEM_URL);
+    anthemAudio.preload = 'auto';
+    let anthemTouchBound = false;
 
-      function playAnthem() {
-        try {
-          const Ctx = window.AudioContext || window.webkitAudioContext;
-          if (!Ctx) return;
-          const ctx = new Ctx();
-          if (ctx.state === 'suspended') ctx.resume().catch(function () {});
-          const notes = [
-            [392.00, 0.55], [392.00, 0.30], [440.00, 0.55], [493.88, 0.55],
-            [523.25, 0.85], [493.88, 0.45], [440.00, 0.55], [392.00, 0.85],
-            [440.00, 0.55], [493.88, 0.55], [523.25, 0.55], [587.33, 0.85],
-            [523.25, 0.45], [493.88, 0.55], [440.00, 0.85], [392.00, 1.00]
-          ];
-          let t = ctx.currentTime + 0.05;
-          notes.forEach(function (pair) {
-            const o = ctx.createOscillator();
-            const g = ctx.createGain();
-            o.type = 'triangle';
-            o.frequency.setValueAtTime(pair[0], t);
-            g.gain.setValueAtTime(0.001, t);
-            g.gain.linearRampToValueAtTime(0.18, t + 0.03);
-            g.gain.exponentialRampToValueAtTime(0.001, t + pair[1]);
-            o.connect(g);
-            g.connect(ctx.destination);
-            o.start(t);
-            o.stop(t + pair[1] + 0.02);
-            t += pair[1] + 0.02;
+    function unlockAnthemOnLogin() {
+      try {
+        anthemAudio.muted = true;
+        const p = anthemAudio.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            anthemAudio.pause();
+            anthemAudio.currentTime = 0;
+            anthemAudio.muted = false;
+          }).catch(() => {
+            anthemAudio.muted = false;
           });
-        } catch (_) {}
+        } else {
+          anthemAudio.pause();
+          anthemAudio.currentTime = 0;
+          anthemAudio.muted = false;
+        }
+      } catch (_) {
+        anthemAudio.muted = false;
       }
+    }
 
-      if (typeof socket !== 'undefined' && socket && typeof socket.on === 'function') {
-        socket.on('tournament:finished', function (d) {
-          const overlay = document.getElementById('tournamentFinalOverlay');
-          const listEl = document.getElementById('tournamentFinalList');
-          const btn = document.getElementById('tournamentDismissBtn');
-          if (!overlay || !listEl || !btn) return;
-          listEl.textContent = '';
-          const rows = d && Array.isArray(d.standings) ? d.standings : [];
-          rows.forEach(function (p, i) {
-            const row = document.createElement('div');
-            row.className = 'tf-row';
-            const left = document.createElement('span');
-            if (i < 3) {
-              const cup = document.createElement('span');
-              cup.className = 'tf-cup-' + (i + 1);
-              cup.textContent = '\uD83C\uDFC6 ';
-              left.appendChild(cup);
-            }
-            left.appendChild(document.createTextNode((i + 1) + '. ' + p.name));
-            const right = document.createElement('strong');
-            right.textContent = String(p.score);
-            row.appendChild(left);
-            row.appendChild(right);
-            listEl.appendChild(row);
+    function playAnthem() {
+      try {
+        anthemAudio.muted = false;
+        anthemAudio.currentTime = 0;
+        const p = anthemAudio.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => {
+            if (anthemTouchBound) return;
+            anthemTouchBound = true;
+            document.addEventListener(
+              'pointerdown',
+              () => {
+                anthemTouchBound = false;
+                if (!$('finishOverlay').classList.contains('hidden')) {
+                  anthemAudio.play().catch(() => {});
+                }
+              },
+              { once: true }
+            );
           });
-          btn.style.display = typeof isAdmin !== 'undefined' && isAdmin ? 'inline-block' : 'none';
-          overlay.style.display = 'flex';
-          const stamp = Number((d && d.endedAt) || 1);
-          if (stamp !== lastPlayedEnd) {
-            lastPlayedEnd = stamp;
-            playAnthem();
+        }
+      } catch (_) {}
+    }
+
+    function stopAnthem() {
+      try {
+        anthemAudio.pause();
+        anthemAudio.currentTime = 0;
+      } catch (_) {}
+    }
+    const $ = (id) => document.getElementById(id);
+
+    const PIECES = {
+      K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘', P: '♙',
+      k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟'
+    };
+
+    const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+
+    let me = '';
+    let isAdmin = false;
+    let currentGame = null;
+    let selectedSq = null;
+    let watchGameId = null;
+    let h2hMap = {};
+    let clockInterval = null;
+    let lastGameSyncAt = 0;
+
+    function getDeviceId() {
+      try {
+        let id = localStorage.getItem('sah_club_dev_id');
+        if (!id) {
+          id = 'dev_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+          localStorage.setItem('sah_club_dev_id', id);
+        }
+        return id;
+      } catch (_) {
+        return 'dev_' + Math.random().toString(36).slice(2);
+      }
+    }
+
+    function esc(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function fmtMs(ms) {
+      const totalSec = Math.max(0, Math.ceil((Number(ms) || 0) / 1000));
+      const m = Math.floor(totalSec / 60);
+      const s = totalSec % 60;
+      return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    }
+
+    function parseFenBoard(fen) {
+      const rows = String(fen || '').split(' ').at(0).split('/');
+      const grid = new Array();
+      for (let r = 0; r < 8; r++) {
+        const line = rows.at(r) || '';
+        const out = new Array();
+        for (const ch of line) {
+          if (ch >= '1' && ch <= '8') {
+            const count = Number(ch);
+            for (let i = 0; i < count; i++) out.push('');
+          } else {
+            out.push(ch);
           }
-        });
+        }
+        grid.push(out);
+      }
+      return grid;
+    }
 
-        socket.on('tournament:dismissed', function () {
-          const overlay = document.getElementById('tournamentFinalOverlay');
-          if (overlay) overlay.style.display = 'none';
-        });
-
-        const dismissBtn = document.getElementById('tournamentDismissBtn');
-        if (dismissBtn) {
-          dismissBtn.onclick = function () {
-            socket.emit('admin:dismissStandings');
-          };
+    function renderStandingsTable(list) {
+      if (!Array.isArray(list) || !list.length) {
+        return '<div class="muted">Nema unetih igrača.</div>';
+      }
+      let html =
+        '<table><thead><tr><th>#</th><th>Igrač</th><th>Poeni</th><th>Pob.</th><th>Bh-1</th><th>Bh</th></tr></thead><tbody>';
+      list.forEach((p, idx) => {
+        html +=
+          '<tr><td>' +
+          (idx + 1) +
+          '</td><td>' +
+          esc(p.name) +
+          '</td><td><strong>' +
+          esc(p.score) +
+          '</strong></td><td>' +
+          esc(p.wins) +
+          '</td><td>' +
+          esc(p.buchholzCut1) +
+          '</td><td>' +
+          esc(p.buchholz) +
+          '</td></tr>';
+      });
+      html += '</tbody></table>';
+      return html;
+    }
+    function renderBoardInto(containerId, fen, flipped, interactive) {
+      const el = $(containerId);
+      if (!el) return;
+      el.innerHTML = '';
+      const grid = parseFenBoard(fen);
+      const legalTargets = new Set();
+      if (interactive && currentGame && selectedSq && Array.isArray(currentGame.legalMoves)) {
+        for (const mv of currentGame.legalMoves) {
+          if (mv.startsWith(selectedSq)) legalTargets.add(mv.slice(2, 4));
         }
       }
-    })();
+      for (let vr = 0; vr < 8; vr++) {
+        for (let vc = 0; vc < 8; vc++) {
+          const r = flipped ? 7 - vr : vr;
+          const c = flipped ? 7 - vc : vc;
+          const sqName = FILES.at(c) + (8 - r);
+          const piece = grid.at(r).at(c);
+          const div = document.createElement('div');
+          div.className = 'sq ' + ((r + c) % 2 === 0 ? 'light' : 'dark');
+          if (interactive && selectedSq === sqName) div.classList.add('sel');
+          if (interactive && legalTargets.has(sqName)) div.classList.add('legal');
+          if (piece) div.textContent = PIECES[piece] || '';
+          if (interactive) {
+            div.addEventListener('click', () => onSquareClick(sqName, piece));
+          }
+          el.appendChild(div);
+        }
+      }
+    }
+
+    function onSquareClick(sqName, piece) {
+      if (!currentGame || currentGame.status !== 'active') return;
+      const myColor = currentGame.white === me ? 'w' : currentGame.black === me ? 'b' : null;
+      if (!myColor || currentGame.turn !== myColor) {
+        selectedSq = null;
+        return;
+      }
+      const isMine =
+        piece &&
+        ((myColor === 'w' && piece === piece.toUpperCase()) ||
+          (myColor === 'b' && piece === piece.toLowerCase()));
+      if (!selectedSq) {
+        if (isMine) {
+          selectedSq = sqName;
+          renderGame(currentGame);
+        }
+        return;
+      }
+      if (selectedSq === sqName) {
+        selectedSq = null;
+        renderGame(currentGame);
+        return;
+      }
+      if (isMine) {
+        selectedSq = sqName;
+        renderGame(currentGame);
+        return;
+      }
+      const from = selectedSq;
+      selectedSq = null;
+      socket.emit('game:move', { gameId: currentGame.id, from, to: sqName, promotion: 'q' });
+    }
+
+    function updateClocksUI() {
+      if (!currentGame) return;
+      const flipped = currentGame.black === me;
+      let wMs = currentGame.whiteMs;
+      let bMs = currentGame.blackMs;
+      if (
+        currentGame.status === 'active' &&
+        currentGame.tc &&
+        currentGame.tc.min > 0 &&
+        (currentGame.plyCount || 0) > 0
+      ) {
+        const elapsed = Date.now() - lastGameSyncAt;
+        if (currentGame.turn === 'w') wMs = Math.max(0, wMs - elapsed);
+        else bMs = Math.max(0, bMs - elapsed);
+      }
+      const unlimited = !currentGame.tc || currentGame.tc.min === 0;
+      const wText = unlimited ? '∞' : fmtMs(wMs);
+      const bText = unlimited ? '∞' : fmtMs(bMs);
+      $('topName').textContent = flipped ? currentGame.white + ' (Beli)' : currentGame.black + ' (Crni)';
+      $('botName').textContent = flipped ? currentGame.black + ' (Crni)' : currentGame.white + ' (Beli)';
+      $('topTime').textContent = flipped ? wText : bText;
+      $('botTime').textContent = flipped ? bText : wText;
+      const topTurn = flipped ? currentGame.turn === 'w' : currentGame.turn === 'b';
+      $('topClock').classList.toggle('active', currentGame.status === 'active' && topTurn);
+      $('botClock').classList.toggle('active', currentGame.status === 'active' && !topTurn);
+    }
+
+    function renderGame(g) {
+      currentGame = g;
+      lastGameSyncAt = Date.now();
+      if (!g) {
+        $('gameCard').classList.add('hidden');
+        return;
+      }
+      $('gameCard').classList.remove('hidden');
+      $('gameTitle').textContent = g.white + ' — ' + g.black;
+      $('gameBadge').textContent = g.tournament ? 'Turnir' : 'Slobodna';
+      const flipped = g.black === me;
+      renderBoardInto('board', g.fen, flipped, g.status === 'active');
+      updateClocksUI();
+      const isActive = g.status === 'active';
+      const myColor = g.white === me ? 'w' : 'b';
+      if (isActive) {
+        $('lobbyStatus').textContent = 'U partiji';
+        $('gameStatus').textContent =
+          g.turn === myColor ? 'Vi ste na potezu.' : 'Čeka se potez protivnika.';
+      } else {
+        $('lobbyStatus').textContent = g.tournament
+          ? 'Turnirska partija završena'
+          : 'Zatvorite tablu za novu partiju';
+        $('gameStatus').textContent =
+          'Kraj: ' + (g.result || '') + (g.reason ? ' — ' + g.reason : '');
+      }
+      const hasDrawOffer = Boolean(isActive && g.drawOfferBy && g.drawOfferBy !== me);
+      $('drawBanner').classList.toggle('hidden', !hasDrawOffer);
+      $('offerDrawBtn').classList.toggle('hidden', !isActive);
+      $('abortBtn').classList.toggle('hidden', !(isActive && (g.plyCount || 0) === 0));
+      $('resignBtn').classList.toggle('hidden', !isActive);
+      $('closeBoardBtn').classList.toggle('hidden', isActive);
+    }
+
+    function appendChatMessage(msg) {
+      if (!msg) return;
+      const box = $('chatBox');
+      const div = document.createElement('div');
+      div.style.marginBottom = '4px';
+      div.innerHTML =
+        '<span class="muted">[' +
+        esc(msg.time || '') +
+        ']</span> <strong>' +
+        esc(msg.user || '') +
+        ':</strong> ' +
+        esc(msg.text || '');
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function renderTournamentFinishOverlay(data) {
+      const overlay = $('finishOverlay');
+      if (!overlay) return;
+      const fmtLabel =
+        data && data.format === 'rr'
+          ? 'Svako sa svakim (dvokružni)'
+          : 'Švajcarski sistem';
+      const tcLabel = data && data.tcId ? data.tcId : '';
+      const roundsLabel = data && data.totalRounds ? data.totalRounds + ' kola' : '';
+      $('finishMeta').textContent = [fmtLabel, tcLabel, roundsLabel]
+        .filter(Boolean)
+        .join(' • ');
+      $('dismissStandingsBtn').classList.toggle('hidden', !isAdmin);
+
+      const standings = data && Array.isArray(data.standings) ? data.standings : new Array();
+      const medals = ['🥇 1.', '🥈 2.', '🥉 3.'];
+      const podiumEl = $('finishPodium');
+      podiumEl.innerHTML = '';
+      for (let i = 0; i < 3; i++) {
+        const p = standings.at(i);
+        const slot = document.createElement('div');
+        slot.className = 'podium-slot';
+        slot.innerHTML =
+          '<div style="font-size:1.1rem">' +
+          medals.at(i) +
+          '</div><div style="margin:4px 0;font-weight:700">' +
+          (p ? esc(p.name) : '—') +
+          '</div><div class="muted">' +
+          (p ? esc(p.score) + ' poena' : '') +
+          '</div>';
+        podiumEl.appendChild(slot);
+      }
+
+      $('finishStandings').innerHTML = renderStandingsTable(standings);
+
+      const roundsWrap = $('finishRounds');
+      roundsWrap.innerHTML = '';
+      const roundHistory =
+        data && Array.isArray(data.roundHistory) ? data.roundHistory : new Array();
+      roundHistory.forEach((r) => {
+        const item = document.createElement('div');
+        item.className = 'item';
+        item.style.flexDirection = 'column';
+        item.style.alignItems = 'stretch';
+        const lines = (Array.isArray(r.games) ? r.games : new Array())
+          .map(
+            (gm) =>
+              '<div class="muted">' +
+              esc(gm.white) +
+              ' — ' +
+              esc(gm.black) +
+              ': <strong>' +
+              esc(gm.result) +
+              '</strong></div>'
+          )
+          .join('');
+        item.innerHTML = '<strong>Kolo ' + esc(r.round) + '</strong>' + lines;
+        roundsWrap.appendChild(item);
+      });
+
+      overlay.classList.remove('hidden');
+      playAnthem();
+    }
+    $('loginBtn').addEventListener('click', () => {
+      const name = $('loginName').value.trim();
+      const password = $('loginPass').value;
+      $('loginErr').textContent = '';
+      unlockAnthemOnLogin();
+      socket.emit('auth:login', { name, password, deviceId: getDeviceId() });
+    });
+
+    $('offerDrawBtn').addEventListener('click', () => {
+      if (currentGame) socket.emit('game:offerDraw', { gameId: currentGame.id });
+    });
+
+    $('acceptDrawBtn').addEventListener('click', () => {
+      if (currentGame) socket.emit('game:acceptDraw', { gameId: currentGame.id });
+    });
+
+    $('abortBtn').addEventListener('click', () => {
+      if (currentGame) socket.emit('game:abort', { gameId: currentGame.id });
+    });
+
+    $('resignBtn').addEventListener('click', () => {
+      if (currentGame) socket.emit('game:resign', { gameId: currentGame.id });
+    });
+
+    $('closeBoardBtn').addEventListener('click', () => {
+      currentGame = null;
+      selectedSq = null;
+      $('gameCard').classList.add('hidden');
+      $('lobbyStatus').textContent = 'U lobiju';
+      socket.emit('game:closeBoard');
+    });
+
+    $('unwatchBtn').addEventListener('click', () => {
+      if (watchGameId) {
+        socket.emit('game:unwatch', { gameId: watchGameId });
+        watchGameId = null;
+      }
+      $('watchCard').classList.add('hidden');
+    });
+
+    $('chatSendBtn').addEventListener('click', () => {
+      const text = $('chatInput').value.trim();
+      if (!text) return;
+      socket.emit('chat:send', { text });
+      $('chatInput').value = '';
+    });
+
+    $('chatInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') $('chatSendBtn').click();
+    });
+
+    $('startTBtn').addEventListener('click', () => {
+      socket.emit('admin:startTournament', {
+        format: $('tFormat').value,
+        tcId: $('tTcSelect').value,
+        totalRounds: Number($('tRounds').value) || 5
+      });
+    });
+
+    $('nextRBtn').addEventListener('click', () => {
+      socket.emit('admin:nextRound');
+    });
+
+    $('anthemToggleBtn').addEventListener('click', () => {
+      if (anthemAudio.paused) {
+        anthemAudio.muted = false;
+        anthemAudio.play().catch(() => {});
+      } else {
+        anthemAudio.pause();
+      }
+    });
+
+    $('dismissStandingsBtn').addEventListener('click', () => {
+      socket.emit('admin:dismissStandings');
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (me) {
+        socket.emit('player:visibility', {
+          state: document.hidden ? 'hidden' : 'visible'
+        });
+      }
+    });
+    socket.on('init:meta', ({ timeControls }) => {
+      const list = Array.isArray(timeControls) ? timeControls : new Array();
+      const opts = list
+        .map((t) => '<option value="' + esc(t.id) + '">' + esc(t.label) + '</option>')
+        .join('');
+      $('tcSelect').innerHTML = opts;
+      $('tTcSelect').innerHTML = opts;
+      $('tcSelect').value = '5+3';
+      $('tTcSelect').value = '5+3';
+    });
+
+    socket.on('auth:error', (msg) => {
+      $('loginErr').textContent = String(msg || 'Greška pri prijavi.');
+    });
+
+    socket.on('auth:ok', (data) => {
+      me = data.name;
+      isAdmin = Boolean(data.isAdmin);
+      $('loginCard').classList.add('hidden');
+      $('appWrap').classList.remove('hidden');
+      $('meLabel').textContent = me;
+      $('adminBadge').classList.toggle('hidden', !isAdmin);
+      $('adminCard').classList.toggle('hidden', !isAdmin);
+      if (!clockInterval) {
+        clockInterval = setInterval(updateClocksUI, 250);
+      }
+    });
+
+    socket.on('h2h:sync', (data) => {
+      h2hMap = data || {};
+    });
+
+    socket.on('chat:history', (list) => {
+      $('chatBox').innerHTML = '';
+      (Array.isArray(list) ? list : new Array()).forEach(appendChatMessage);
+    });
+
+    socket.on('chat:message', appendChatMessage);
+
+    socket.on('game:state', (g) => {
+      renderGame(g);
+    });
+
+    socket.on('watch:state', (g) => {
+      if (!g) return;
+      watchGameId = g.id;
+      $('watchCard').classList.remove('hidden');
+      $('watchTitle').textContent = 'Prenos: ' + g.white + ' — ' + g.black;
+      renderBoardInto('watchBoard', g.fen, false, false);
+      $('watchStatus').textContent =
+        g.status === 'active'
+          ? 'Partija je u toku.'
+          : 'Kraj: ' + (g.result || '') + (g.reason ? ' — ' + g.reason : '');
+    });
+
+    socket.on('lobby:update', (data) => {
+      if (!data) return;
+      if (data.h2h) h2hMap = data.h2h;
+
+      const chWrap = $('challengeList');
+      chWrap.innerHTML = '';
+      (Array.isArray(data.challenges) ? data.challenges : new Array()).forEach((ch) => {
+        if (ch.to !== me && ch.from !== me) return;
+        const item = document.createElement('div');
+        item.className = 'item';
+        if (ch.to === me) {
+          item.innerHTML =
+            '<span><strong>' + esc(ch.from) + '</strong> vas izaziva (' + esc(ch.tcId) + ')</span>';
+          const btns = document.createElement('div');
+          btns.className = 'row';
+          const acc = document.createElement('button');
+          acc.className = 'ok';
+          acc.textContent = 'Prihvati';
+          acc.addEventListener('click', () => socket.emit('challenge:accept', { id: ch.id }));
+          const dec = document.createElement('button');
+          dec.className = 'ghost';
+          dec.textContent = 'Odbij';
+          dec.addEventListener('click', () =>
+            socket.emit('challenge:decline', { id: ch.id, from: ch.from })
+          );
+          btns.appendChild(acc);
+          btns.appendChild(dec);
+          item.appendChild(btns);
+        } else {
+          item.innerHTML =
+            '<span class="muted">Poslat izazov za ' +
+            esc(ch.to) +
+            ' (' +
+            esc(ch.tcId) +
+            ')</span>';
+          const cancel = document.createElement('button');
+          cancel.className = 'ghost';
+          cancel.textContent = 'Otkaži';
+          cancel.addEventListener('click', () =>
+            socket.emit('challenge:decline', { id: ch.id, from: ch.from })
+          );
+          item.appendChild(cancel);
+        }
+        chWrap.appendChild(item);
+      });
+
+      const onWrap = $('onlineList');
+      onWrap.innerHTML = '';
+      (Array.isArray(data.online) ? data.online : new Array()).forEach((u) => {
+        if (u.name === me) return;
+        const item = document.createElement('div');
+        item.className = 'item';
+        const rec = h2hMap[u.name];
+        const h2hTxt = rec
+          ? ' (' + rec.wins + '-' + rec.draws + '-' + rec.losses + ')'
+          : '';
+        item.innerHTML =
+          '<span><strong>' +
+          esc(u.name) +
+          '</strong><span class="muted">' +
+          esc(h2hTxt) +
+          (u.inGame ? ' • u partiji' : '') +
+          '</span></span>';
+        const btn = document.createElement('button');
+        btn.textContent = 'Izazovi';
+        btn.disabled = Boolean(u.inGame);
+        btn.addEventListener('click', () => {
+          socket.emit('challenge:send', { to: u.name, tcId: $('tcSelect').value });
+        });
+        item.appendChild(btn);
+        onWrap.appendChild(item);
+      });
+
+      const actGames = Array.isArray(data.activeGames) ? data.activeGames : new Array();
+      $('activeGamesCard').classList.toggle('hidden', actGames.length === 0);
+      const actWrap = $('activeGamesList');
+      actWrap.innerHTML = '';
+      actGames.forEach((gm) => {
+        const item = document.createElement('div');
+        item.className = 'item';
+        item.innerHTML = '<span>' + esc(gm.white) + ' — ' + esc(gm.black) + '</span>';
+        const wBtn = document.createElement('button');
+        wBtn.className = 'ghost';
+        wBtn.textContent = 'Gledaj';
+        wBtn.addEventListener('click', () => socket.emit('game:watch', { gameId: gm.id }));
+        item.appendChild(wBtn);
+        actWrap.appendChild(item);
+      });
+
+      const t = data.tournament;
+      const showT = Boolean(t && (t.active || (t.standings && t.standings.length)));
+      $('tournamentCard').classList.toggle('hidden', !showT);
+      if (showT) {
+        $('tTitle').textContent =
+          t.format === 'rr' ? 'Turnir: Svako sa svakim' : 'Turnir: Švajcarski sistem';
+        $('tMeta').textContent =
+          'Kolo ' + (t.round || 0) + ' • Tempo ' + (t.tcId || '');
+        $('tStandings').innerHTML = renderStandingsTable(t.standings);
+        const pWrap = $('tPairings');
+        pWrap.innerHTML = '';
+        (Array.isArray(t.pairings) ? t.pairings : new Array()).forEach((pr) => {
+          const d = document.createElement('div');
+          d.className = 'item';
+          d.innerHTML =
+            '<span>' +
+            esc(pr.white) +
+            ' — ' +
+            esc(pr.black) +
+            '</span><strong>' +
+            esc(pr.result || 'U toku') +
+            '</strong>';
+          pWrap.appendChild(d);
+        });
+      }
+    });
+
+    socket.on('admin:msg', (msg) => {
+      $('adminMsg').textContent = String(msg || '');
+    });
+
+    socket.on('admin:alerts', (list) => {
+      const wrap = $('alertsList');
+      wrap.innerHTML = '';
+      (Array.isArray(list) ? list : new Array()).forEach((a) => {
+        const d = document.createElement('div');
+        d.className = 'muted';
+        d.textContent = '[' + (a.time || '') + '] ' + (a.text || '');
+        wrap.appendChild(d);
+      });
+    });
+
+    socket.on('tournament:finished', (data) => {
+      renderTournamentFinishOverlay(data);
+    });
+
+    socket.on('tournament:dismissed', () => {
+      stopAnthem();
+      $('finishOverlay').classList.add('hidden');
+    });
   </script>
 </body>
 </html>
