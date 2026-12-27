@@ -1647,6 +1647,26 @@
   }
 })();
 </script>
+<script>
+  document.addEventListener("contextmenu", (e) => {
+    if (e.target.tagName !== "INPUT" && e.target.tagName !== "TEXTAREA") {
+      e.preventDefault();
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    const key = e.key.toLowerCase();
+    const openDevTools =
+      e.key === "F12" ||
+      (e.ctrlKey && e.shiftKey && ["i", "j", "c"].includes(key)) ||
+      (e.metaKey && e.altKey && ["i", "j", "c"].includes(key)) ||
+      (e.ctrlKey && key === "u");
+
+    if (openDevTools) {
+      e.preventDefault();
+    }
+  });
+</script>
 
 </body>
 </html>
