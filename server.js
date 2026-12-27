@@ -477,9 +477,7 @@ function startNextRound() {
       }
     }
   } else {
-    if (tournament.round >= tournament.totalRounds) {
-      tournament.active = false;
-      tournament.endedAt = Date.now();
+    
       io.emit('tournament:finished', { endedAt: tournament.endedAt });
       return 'Dostignut je planirani broj kola.';
     }
@@ -558,7 +556,8 @@ io.on('connection', (socket) => {
     const from = socketToUser.get(socket.id);
     const cleanTo = normPlayerKey(to);
     if (!from || !cleanTo || from === cleanTo) return;
-        if (tournament.active && (tournament.players[from] || tournament.players[cleanTo])) return;
+               if ((tournament.active || tournament.lockedScreen) && (tournament.players[from] || tournament.players[cleanTo])) return;
+ 
 
     const uFrom = users.get(from);
     const uTo = users.get(cleanTo);
@@ -635,7 +634,8 @@ io.on('connection', (socket) => {
     const me = socketToUser.get(socket.id);
     const ch = challenges.get(id);
     if (!me || !ch || ch.to !== me) return;
-        if (tournament.active && (tournament.players[me] || tournament.players[ch.from])) return;
+                if ((tournament.active || tournament.lockedScreen) && (tournament.players[me] || tournament.players[ch.from])) return;
+
 
     const uMe = users.get(me);
     const uFrom = users.get(ch.from);
@@ -834,15 +834,35 @@ io.on('connection', (socket) => {
     finishGame(g, '1/2-1/2', 'Remi dogovorom');
   });
 
+    if (tournament && tournament.lockedScreen) {
+    socket.emit('tournament:finished', {
+      standings: computeStandings(),
+      endedAt: tournament.endedAt || Date.now(),
+      unlockAt: tournament.unlockAt || null
+    });
+  }
+
+  socket.on('admin:dismissStandings', () => {
+    const u = users.get(socketToUser.get(socket.id));
+    if (!u || !u.isAdmin) return;
+    tournament.lockedScreen = false;
+    tournament.unlockAt = null;
+    io.emit('tournament:dismissed');
+  });
+
   socket.on('player:visibility', ({ state }) => {
     const me = socketToUser.get(socket.id);
     if (!me) return;
+    const u = users.get(me);
+    const activeGame = u && u.gameId ? games.get(u.gameId) : null;
+    if (!activeGame || activeGame.status !== 'active') return;
     if (state === 'hidden') {
       pushAlert(`${me} je napustio ekran ili prebacio tab.`);
     } else if (state === 'visible') {
       pushAlert(`${me} se vratio na ekran.`);
     }
   });
+
 
   socket.on('admin:startTournament', ({ format, tcId, totalRounds }) => {
     const me = users.get(socketToUser.get(socket.id));
@@ -907,7 +927,7 @@ io.on('connection', (socket) => {
     const u = users.get(name);
     if (u && u.socketId === socket.id) {
       u.socketId = null;
-      pushAlert(`${name} se diskonektovao sa platforme.`);
+      
       for (const g of games.values()) {
         if (g.watchers && g.watchers.delete(name)) emitWatchers(g);
       }
@@ -922,7 +942,16 @@ server.listen(PORT, () => {
 });
 
 setInterval(() => {
-  if (!tournament || !tournament.active || tournament.lockedScreen) return;
+  if (!tournament) return;
+  if (tournament.lockedScreen) {
+    if (tournament.unlockAt && Date.now() >= tournament.unlockAt) {
+      tournament.lockedScreen = false;
+      tournament.unlockAt = null;
+      io.emit('tournament:dismissed');
+    }
+    return;
+  }
+  if (!tournament.active) return;
   const maxR = tournament.format === 'rr' ? tournament.rrSchedule.length : tournament.totalRounds;
   if (!maxR || tournament.round < maxR) return;
   for (const g of games.values()) {
@@ -931,17 +960,11 @@ setInterval(() => {
   tournament.active = false;
   tournament.lockedScreen = true;
   tournament.endedAt = Date.now();
-  io.emit('tournament:finished', { standings: computeStandings(), endedAt: tournament.endedAt });
+  tournament.unlockAt = tournament.endedAt + 120000;
+  io.emit('tournament:finished', {
+    standings: computeStandings(),
+    endedAt: tournament.endedAt,
+    unlockAt: tournament.unlockAt
+  });
 }, 1000);
 
-io.on('connection', (sock) => {
-  if (tournament && tournament.lockedScreen) {
-    sock.emit('tournament:finished', { standings: computeStandings(), endedAt: tournament.endedAt || Date.now() });
-  }
-  sock.on('admin:dismissStandings', () => {
-    const u = users.get(socketToUser.get(sock.id));
-    if (!u || !u.isAdmin) return;
-    tournament.lockedScreen = false;
-    io.emit('tournament:dismissed');
-  });
-});
