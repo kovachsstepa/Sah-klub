@@ -477,10 +477,10 @@ function startNextRound() {
       }
     }
   } else {
-    
-      io.emit('tournament:finished', { endedAt: tournament.endedAt });
+      if (tournament.round >= tournament.totalRounds) {
       return 'Dostignut je planirani broj kola.';
     }
+
     tournament.round += 1;
     tournament.pairings = generateSwissPairs();
   }
