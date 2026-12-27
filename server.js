@@ -20,6 +20,8 @@ const TIME_CONTROLS = new Array(
   { id: '25+0', label: '25+0', min: 25, inc: 0 },
   { id: '60+30', label: '60+30', min: 60, inc: 30 },
   { id: 'none', label: 'Bez sata', min: 0, inc: 0 }
+
+
 );
 
 const users = new Map();
@@ -28,13 +30,11 @@ const games = new Map();
 const challenges = new Map();
 const alerts = new Array();
 const clubH2HStore = new Map();
+
 let nextId = 1;
-let tournamentUnlockTimer = null;
 
 let tournament = {
   active: false,
-  lockedScreen: false,
-  endedAt: null,
   format: 'swiss',
   tcId: '5+3',
   round: 0,
@@ -44,6 +44,7 @@ let tournament = {
   rrSchedule: new Array(),
   roundHistory: new Array()
 };
+
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });
@@ -123,11 +124,16 @@ function computeStandings() {
       const oppScores = p.opponents
         .map((opp) => (tournament.players[opp] ? tournament.players[opp].score : 0))
         .sort((x, y) => x - y);
+
       const buchholz = oppScores.reduce((sum, s) => sum + s, 0);
-      const buchholzCut1 = oppScores.length > 1 ? buchholz - oppScores.at(0) : buchholz;
+      const buchholzCut1 =
+        oppScores.length > 1 ? buchholz - oppScores.at(0) : buchholz;
       const buchholzMedian =
-        oppScores.length > 2 ? buchholz - oppScores.at(0) - oppScores.at(oppScores.length - 1) : 0;
+        oppScores.length > 2
+          ? buchholz - oppScores.at(0) - oppScores.at(oppScores.length - 1)
+          : 0;
       const wins = p.wins || 0;
+
       return {
         name: p.name,
         score: p.score,
@@ -149,63 +155,6 @@ function computeStandings() {
     );
 }
 
-function canSeeTournamentFinish(u) {
-  if (!u) return false;
-  return Boolean(
-    u.isAdmin || (tournament.players && tournament.players[u.name])
-  );
-}
-
-function tournamentFinishedPayload() {
-  const total =
-    tournament.format === 'rr'
-      ? tournament.rrSchedule.length
-      : tournament.totalRounds;
-  return {
-    standings: computeStandings(),
-    roundHistory: Array.isArray(tournament.roundHistory)
-      ? tournament.roundHistory
-      : new Array(),
-    format: tournament.format,
-    tcId: tournament.tcId,
-    totalRounds: total,
-    endedAt: tournament.endedAt || Date.now()
-  };
-}
-
-function dismissTournamentStandings() {
-  if (tournamentUnlockTimer) {
-    clearTimeout(tournamentUnlockTimer);
-    tournamentUnlockTimer = null;
-  }
-  if (!tournament.lockedScreen) return;
-  tournament.lockedScreen = false;
-  for (const u of users.values()) {
-    if (u.socketId && canSeeTournamentFinish(u)) {
-      io.to(u.socketId).emit('tournament:dismissed');
-    }
-  }
-  broadcastLobby();
-}
-
-function finishTournament() {
-  if (tournament.lockedScreen) return;
-  tournament.active = false;
-  tournament.lockedScreen = true;
-  tournament.endedAt = Date.now();
-  const payload = tournamentFinishedPayload();
-  for (const u of users.values()) {
-    if (u.socketId && canSeeTournamentFinish(u)) {
-      io.to(u.socketId).emit('tournament:finished', payload);
-    }
-  }
-  if (tournamentUnlockTimer) clearTimeout(tournamentUnlockTimer);
-  tournamentUnlockTimer = setTimeout(() => {
-    tournamentUnlockTimer = null;
-    dismissTournamentStandings();
-  }, 120000);
-  broadcastLobby();
-}
 function broadcastLobby() {
   const online = Array.from(users.values())
     .filter((u) => u.socketId)
@@ -215,6 +164,7 @@ function broadcastLobby() {
       inTournament: Boolean(tournament.players[u.name])
     }))
     .sort((a, b) => a.name.localeCompare(b.name, 'sr'));
+
   const openChallenges = Array.from(challenges.values());
   const tSummary = {
     active: tournament.active,
@@ -224,13 +174,16 @@ function broadcastLobby() {
     totalRounds: tournament.totalRounds,
     standings: computeStandings(),
     pairings: tournament.pairings,
-    roundHistory: Array.isArray(tournament.roundHistory)
-      ? tournament.roundHistory
-      : new Array()
+    roundHistory: Array.isArray(tournament.roundHistory) ? tournament.roundHistory : new Array()
   };
   const activeGames = Array.from(games.values())
     .filter((g) => g && g.status === 'active')
-    .map((g) => ({ id: g.id, white: g.white, black: g.black }));
+    .map((g) => ({
+      id: g.id,
+      white: g.white,
+      black: g.black
+    }));
+
   for (const u of users.values()) {
     if (u.socketId) {
       io.to(u.socketId).emit('lobby:update', {
@@ -258,26 +211,18 @@ function gamePayload(g) {
     whiteMs: g.whiteMs,
     blackMs: g.blackMs,
     plyCount: g.plyCount || 0,
-    firstMoveLeftMs:
-      isFirst && g.firstMoveDeadline
-        ? Math.max(0, g.firstMoveDeadline - now)
-        : 0,
-    hasFirstMoveLimit: Boolean(isFirst && g.firstMoveDeadline),
+    firstMoveLeftMs: isFirst && g.firstMoveDeadline ? Math.max(0, g.firstMoveDeadline - now) : 0,
+        hasFirstMoveLimit: Boolean(isFirst && g.firstMoveDeadline),
+
     tournament: g.tournament,
     status: g.status,
     result: g.result,
     reason: g.reason,
     fenHistory: Array.isArray(g.fenHistory) ? g.fenHistory : [g.fen],
     drawOfferBy: g.drawOfferBy || null,
-    legalMoves:
-      g.status === 'active'
-        ? new Chess(g.fen)
-            .moves({ verbose: true })
-            .map((m) => m.from + m.to)
-        : []
+    legalMoves: g.status === 'active' ? new Chess(g.fen).moves({ verbose: true }).map((m) => m.from + m.to) : []
   };
 }
-
 function createGame(white, black, tcId, isTournament) {
   const chess = new Chess();
   const tc = getTc(tcId);
@@ -296,7 +241,8 @@ function createGame(white, black, tcId, isTournament) {
     blackMs: startMs,
     lastTick: now,
     plyCount: 0,
-    firstMoveDeadline: now + 40000,
+        firstMoveDeadline: now + 40000,
+
     tournament: isTournament,
     status: 'active',
     result: null,
@@ -313,16 +259,14 @@ function createGame(white, black, tcId, isTournament) {
       for (const n of [activeG.white, activeG.black]) {
         const usr = users.get(n);
         if (usr && usr.socketId) {
-          io.to(usr.socketId).emit('game:watchers', {
-            gameId: activeG.id,
-            watchers: list
-          });
+          io.to(usr.socketId).emit('game:watchers', { gameId: activeG.id, watchers: list });
         }
       }
     }
   }
   if (users.get(white)) users.get(white).gameId = g.id;
   if (users.get(black)) users.get(black).gameId = g.id;
+
   const payload = gamePayload(g);
   for (const name of new Array(white, black)) {
     const u = users.get(name);
@@ -350,6 +294,7 @@ function recordTournamentResult(white, black, result) {
   );
   if (pair) pair.result = result;
 }
+
 function finishGame(g, result, reason) {
   if (g.status !== 'active') return;
   g.status = 'ended';
@@ -357,9 +302,11 @@ function finishGame(g, result, reason) {
   g.reason = reason;
   g.firstMoveDeadline = null;
   io.to(`watch:${g.id}`).emit('watch:state', gamePayload(g));
+
   if (result !== '0-0') {
     recordClubH2H(g.white, g.black, result);
   }
+
   if (g.tournament) {
     recordTournamentResult(g.white, g.black, result);
     if (!Array.isArray(tournament.roundHistory)) tournament.roundHistory = new Array();
@@ -375,11 +322,12 @@ function finishGame(g, result, reason) {
     if (idx >= 0) bucket.games.splice(idx, 1, entry);
     else bucket.games.push(entry);
   }
+
   for (const name of new Array(g.white, g.black)) {
     const u = users.get(name);
     if (!u) continue;
     u.gameId = null;
-    u.mustCloseBoard = !g.tournament;
+    u.mustCloseBoard = false;
     if (u.socketId) io.to(u.socketId).emit('game:state', gamePayload(g));
     emitH2HSync(name);
   }
@@ -406,6 +354,8 @@ setInterval(() => {
       }
       continue;
     }
+
+
     if (g.tc.min === 0) continue;
     const elapsed = now - g.lastTick;
     const remaining = (g.turn === 'w' ? g.whiteMs : g.blackMs) - elapsed;
@@ -420,6 +370,7 @@ setInterval(() => {
     }
   }
 }, 250);
+
 function buildRoundRobin(names) {
   const list = names.slice();
   if (list.length % 2 === 1) list.push(null);
@@ -464,13 +415,9 @@ function generateSwissPairs() {
     const byePlayer = pool.splice(byeIdx, 1).at(0);
     tournament.players[byePlayer].hadBye = true;
     tournament.players[byePlayer].score += 1;
-    pairs.push({
-      white: byePlayer,
-      black: 'SLOBODAN',
-      result: '1-0 (bye)',
-      gameId: null
-    });
+    pairs.push({ white: byePlayer, black: 'SLOBODAN', result: '1-0 (bye)', gameId: null });
   }
+
   function backtrack(rem) {
     if (rem.length === 0) return new Array();
     const first = rem.at(0);
@@ -487,6 +434,7 @@ function generateSwissPairs() {
     const sub = backtrack(rest);
     return sub !== null ? new Array(new Array(first, fallback)).concat(sub) : null;
   }
+
   const matched = backtrack(pool) || new Array();
   for (const pairItem of matched) {
     const colors = pickColors(pairItem.at(0), pairItem.at(1));
@@ -500,6 +448,7 @@ function generateSwissPairs() {
   }
   return pairs;
 }
+
 function startNextRound() {
   for (const g of games.values()) {
     if (g.tournament && g.status === 'active') {
@@ -508,7 +457,6 @@ function startNextRound() {
   }
   if (tournament.format === 'rr') {
     if (tournament.round >= tournament.rrSchedule.length) {
-      finishTournament();
       return 'Sva kola su već odigrana.';
     }
     const raw = tournament.rrSchedule.at(tournament.round);
@@ -524,14 +472,15 @@ function startNextRound() {
       } else {
         tournament.players[a].opponents.push(b);
         tournament.players[b].opponents.push(a);
-        tournament.players[a].whites += 1;
         const g = createGame(a, b, tournament.tcId, true);
         tournament.pairings.push({ white: a, black: b, result: null, gameId: g.id });
       }
     }
   } else {
     if (tournament.round >= tournament.totalRounds) {
-      finishTournament();
+      tournament.active = false;
+      tournament.endedAt = Date.now();
+      io.emit('tournament:finished', { endedAt: tournament.endedAt });
       return 'Dostignut je planirani broj kola.';
     }
     tournament.round += 1;
@@ -552,15 +501,16 @@ function startNextRound() {
     tournament.roundHistory.push({ round: rNum, games: initialGames });
     tournament.roundHistory.sort((a, b) => a.round - b.round);
   }
+
   broadcastLobby();
   return null;
 }
-
-const sessionChat = new Array();
+const sessionChat = [];
 let chatClearTimer = null;
 
 io.on('connection', (socket) => {
   socket.emit('init:meta', { timeControls: TIME_CONTROLS });
+
 
   socket.on('auth:login', ({ name, password, deviceId }) => {
     const clean = normPlayerKey(name).slice(0, 32);
@@ -572,6 +522,7 @@ io.on('connection', (socket) => {
     const devId = String(deviceId || '').trim().slice(0, 80);
     const existing = users.get(clean);
     const sameDevice = Boolean(existing && devId && existing.deviceId === devId);
+
     if (existing && existing.socketId && existing.socketId !== socket.id) {
       const activeSock = io.sockets.sockets.get(existing.socketId);
       if (activeSock && activeSock.connected && !sameDevice) {
@@ -582,45 +533,38 @@ io.on('connection', (socket) => {
         activeSock.disconnect(true);
       }
     }
-    const user = existing || {
-      name: clean,
-      socketId: null,
-      deviceId: null,
-      isAdmin: false,
-      gameId: null,
-      mustCloseBoard: false
-    };
+
+    const user = existing || { name: clean, socketId: null, deviceId: null, isAdmin: false, gameId: null };
     user.socketId = socket.id;
     user.deviceId = devId || user.deviceId || socket.id;
     user.isAdmin = isAdmin;
     users.set(clean, user);
     socketToUser.set(socket.id, clean);
     try {
-      if (chatClearTimer) {
-        clearTimeout(chatClearTimer);
-        chatClearTimer = null;
-      }
+      if (chatClearTimer) { clearTimeout(chatClearTimer); chatClearTimer = null; }
       socket.emit('chat:history', sessionChat);
     } catch (_) {}
+
     socket.emit('auth:ok', { name: clean, isAdmin });
     socket.emit('h2h:sync', getH2HForPlayer(clean));
     if (isAdmin) socket.emit('admin:alerts', alerts);
     if (user.gameId && games.has(user.gameId)) {
       socket.emit('game:state', gamePayload(games.get(user.gameId)));
     }
-    if (tournament && tournament.lockedScreen && canSeeTournamentFinish(user)) {
-      socket.emit('tournament:finished', tournamentFinishedPayload());
-    }
     broadcastLobby();
   });
+
   socket.on('challenge:send', ({ to, tcId }) => {
     const from = socketToUser.get(socket.id);
     const cleanTo = normPlayerKey(to);
     if (!from || !cleanTo || from === cleanTo) return;
-    if (tournament.active && (tournament.players[from] || tournament.players[cleanTo])) return;
+        if (tournament.active && (tournament.players[from] || tournament.players[cleanTo])) return;
+
     const uFrom = users.get(from);
     const uTo = users.get(cleanTo);
-    if ((uFrom && uFrom.mustCloseBoard) || (uTo && uTo.mustCloseBoard)) return;
+    if (uFrom) uFrom.mustCloseBoard = false;
+    if (uTo) uTo.mustCloseBoard = false;
+
     for (const entry of Array.from(challenges.entries())) {
       const cid = entry.at(0);
       const ch = entry.at(1);
@@ -628,6 +572,7 @@ io.on('connection', (socket) => {
         challenges.delete(cid);
       }
     }
+
     const id = 'C' + nextId++;
     challenges.set(id, { id, from, to: cleanTo, tcId: getTc(tcId).id });
     broadcastLobby();
@@ -639,6 +584,7 @@ io.on('connection', (socket) => {
     const reqId = payload && typeof payload === 'object' ? payload.id : payload;
     const reqFrom = normPlayerKey(payload && typeof payload === 'object' ? payload.from : '');
     const notifyNames = new Set(new Array(me));
+
     for (const entry of Array.from(challenges.entries())) {
       const cid = entry.at(0);
       const ch = entry.at(1);
@@ -655,6 +601,7 @@ io.on('connection', (socket) => {
         challenges.delete(cid);
       }
     }
+
     for (const name of notifyNames) {
       const u = users.get(name);
       if (u && u.socketId) {
@@ -666,21 +613,18 @@ io.on('connection', (socket) => {
 
   socket.on('chat:send', (data) => {
     const from = socketToUser.get(socket.id);
-    const text =
-      typeof data === 'string'
-        ? data.trim()
-        : String((data && (data.text || data.message)) || '').trim();
+    const text = typeof data === 'string'
+      ? data.trim()
+      : String((data && (data.text || data.message)) || '').trim();
     if (!text) return;
+    
     const chatMsg = {
       user: from || (data && data.user),
       text: text.slice(0, 300),
       time: new Date().toLocaleTimeString('sr-RS', { hour: '2-digit', minute: '2-digit' })
     };
     try {
-      if (chatClearTimer) {
-        clearTimeout(chatClearTimer);
-        chatClearTimer = null;
-      }
+      if (chatClearTimer) { clearTimeout(chatClearTimer); chatClearTimer = null; }
       sessionChat.push(chatMsg);
       if (sessionChat.length > 200) sessionChat.shift();
     } catch (_) {}
@@ -691,22 +635,16 @@ io.on('connection', (socket) => {
     const me = socketToUser.get(socket.id);
     const ch = challenges.get(id);
     if (!me || !ch || ch.to !== me) return;
-    if (tournament.active && (tournament.players[me] || tournament.players[ch.from])) return;
+        if (tournament.active && (tournament.players[me] || tournament.players[ch.from])) return;
+
     const uMe = users.get(me);
     const uFrom = users.get(ch.from);
-    if ((uMe && uMe.mustCloseBoard) || (uFrom && uFrom.mustCloseBoard)) return;
-    if (
-      (uMe && uMe.gameId && games.has(uMe.gameId)) ||
-      (uFrom && uFrom.gameId && games.has(uFrom.gameId))
-    )
-      return;
+    if ((uMe && uMe.gameId && games.has(uMe.gameId)) || (uFrom && uFrom.gameId && games.has(uFrom.gameId))) return;
+
     for (const entry of Array.from(challenges.entries())) {
       const cid = entry.at(0);
       const item = entry.at(1);
-      if (
-        item &&
-        (item.from === ch.from || item.to === ch.from || item.from === ch.to || item.to === ch.to)
-      ) {
+      if (item && (item.from === ch.from || item.to === ch.from || item.from === ch.to || item.to === ch.to)) {
         challenges.delete(cid);
       }
     }
@@ -738,6 +676,7 @@ io.on('connection', (socket) => {
     if (!me || !g || g.status !== 'active') return;
     const isWhiteTurn = g.turn === 'w';
     if ((isWhiteTurn && g.white !== me) || (!isWhiteTurn && g.black !== me)) return;
+
     const chess = new Chess(g.fen);
     let move = null;
     try {
@@ -756,9 +695,10 @@ io.on('connection', (socket) => {
         if (usr && usr.socketId) io.to(usr.socketId).emit('game:drawOfferCleared');
       });
     }
+
     const now = Date.now();
     const isFirstPly = (g.plyCount || 0) === 0;
-    if (g.tc.min > 0 && (!isFirstPly || (g.tournament && !g.firstMoveDeadline))) {
+        if (g.tc.min > 0 && (!isFirstPly || (g.tournament && !g.firstMoveDeadline))) {
       const elapsed = now - g.lastTick;
       if (isWhiteTurn) {
         g.whiteMs = Math.max(0, g.whiteMs - elapsed);
@@ -772,6 +712,8 @@ io.on('connection', (socket) => {
     } else if (g.tc.min > 0 && isFirstPly && isWhiteTurn) {
       g.whiteMs += g.tc.inc * 1000;
     }
+
+
     g.plyCount = (g.plyCount || 0) + 1;
     g.firstMoveDeadline = null;
     g.fen = chess.fen();
@@ -779,12 +721,14 @@ io.on('connection', (socket) => {
     else g.fenHistory = [g.fen];
     g.turn = chess.turn();
     g.lastTick = now;
+
     if (chess.isCheckmate()) {
       return finishGame(g, isWhiteTurn ? '1-0' : '0-1', 'Mat');
     }
     if (chess.isDraw()) {
       return finishGame(g, '1/2-1/2', 'Remi');
     }
+
     const payload = gamePayload(g);
     for (const name of new Array(g.white, g.black)) {
       const u = users.get(name);
@@ -792,9 +736,10 @@ io.on('connection', (socket) => {
     }
     io.to(`watch:${g.id}`).emit('watch:state', payload);
   });
+
   function emitWatchers(g) {
     if (!g) return;
-    const list = g.watchers ? Array.from(g.watchers) : new Array();
+    const list = g.watchers ? Array.from(g.watchers) : [];
     for (const n of [g.white, g.black]) {
       const usr = users.get(n);
       if (usr && usr.socketId) {
@@ -841,23 +786,25 @@ io.on('connection', (socket) => {
     const g = games.get(gameId);
     if (!me || !g || g.status !== 'active') return;
     if (me !== g.white && me !== g.black) return;
-    const turn =
-      g.chess && typeof g.chess.turn === 'function'
-        ? g.chess.turn()
-        : typeof g.fen === 'string'
-        ? g.fen.split(' ').at(1)
-        : null;
+
+    const turn = g.chess && typeof g.chess.turn === 'function'
+      ? g.chess.turn()
+      : (typeof g.fen === 'string' ? g.fen.split(' ')[1] : null);
     const myColor = me === g.white ? 'w' : 'b';
     if (turn && turn !== myColor) return;
+
     if (!g.drawOfferCount) g.drawOfferCount = {};
     const used = g.drawOfferCount[me] || 0;
     if (used >= 2) {
       socket.emit('game:drawLimitReached', { used: 2, max: 2 });
       return;
     }
+
     if (g.drawOfferBy === me) return;
+
     g.drawOfferCount[me] = used + 1;
     g.drawOfferBy = me;
+
     const opponentName = me === g.white ? g.black : g.white;
     const opp = users.get(opponentName);
     if (opp && opp.socketId) {
@@ -865,13 +812,14 @@ io.on('connection', (socket) => {
         gameId: g.id,
         from: me,
         used: g.drawOfferCount[me],
-        max: 2
+        max: 2,
       });
     }
+
     socket.emit('game:drawOfferSent', {
       gameId: g.id,
       used: g.drawOfferCount[me],
-      max: 2
+      max: 2,
     });
   });
 
@@ -882,6 +830,7 @@ io.on('connection', (socket) => {
     if (g.white !== me && g.black !== me) return;
     if (!g.drawOfferBy || g.drawOfferBy === me) return;
     g.drawOfferBy = null;
+
     finishGame(g, '1/2-1/2', 'Remi dogovorom');
   });
 
@@ -904,14 +853,9 @@ io.on('connection', (socket) => {
     if (names.length < 2) {
       return socket.emit('admin:msg', 'Potrebna su bar 2 prijavljena igrača.');
     }
-    if (tournamentUnlockTimer) {
-      clearTimeout(tournamentUnlockTimer);
-      tournamentUnlockTimer = null;
-    }
+
     tournament = {
       active: true,
-      lockedScreen: false,
-      endedAt: null,
       format: format === 'rr' ? 'rr' : 'swiss',
       tcId: getTc(tcId).id,
       round: 0,
@@ -922,13 +866,7 @@ io.on('connection', (socket) => {
       roundHistory: new Array()
     };
     for (const n of names) {
-      tournament.players[n] = {
-        name: n,
-        score: 0,
-        opponents: new Array(),
-        whites: 0,
-        hadBye: false
-      };
+      tournament.players[n] = { name: n, score: 0, opponents: new Array(), whites: 0, hadBye: false };
     }
     const err = startNextRound();
     if (err) socket.emit('admin:msg', err);
@@ -939,12 +877,6 @@ io.on('connection', (socket) => {
     if (!me || !me.isAdmin || !tournament.active) return;
     const err = startNextRound();
     if (err) socket.emit('admin:msg', err);
-  });
-
-  socket.on('admin:dismissStandings', () => {
-    const u = users.get(socketToUser.get(socket.id));
-    if (!u || !u.isAdmin) return;
-    dismissTournamentStandings();
   });
 
   socket.on('admin:kickUser', ({ target }) => {
@@ -962,7 +894,7 @@ io.on('connection', (socket) => {
   socket.on('disconnect', () => {
     const name = socketToUser.get(socket.id);
     socketToUser.delete(socket.id);
-    try {
+        try {
       if (socketToUser.size === 0 && !chatClearTimer) {
         chatClearTimer = setTimeout(() => {
           if (socketToUser.size === 0) sessionChat.length = 0;
@@ -970,6 +902,7 @@ io.on('connection', (socket) => {
         }, 20000);
       }
     } catch (_) {}
+
     if (!name) return;
     const u = users.get(name);
     if (u && u.socketId === socket.id) {
@@ -990,13 +923,25 @@ server.listen(PORT, () => {
 
 setInterval(() => {
   if (!tournament || !tournament.active || tournament.lockedScreen) return;
-  const maxR =
-    tournament.format === 'rr'
-      ? tournament.rrSchedule.length
-      : tournament.totalRounds;
+  const maxR = tournament.format === 'rr' ? tournament.rrSchedule.length : tournament.totalRounds;
   if (!maxR || tournament.round < maxR) return;
   for (const g of games.values()) {
     if (g && g.tournament && g.status === 'active') return;
   }
-  finishTournament();
+  tournament.active = false;
+  tournament.lockedScreen = true;
+  tournament.endedAt = Date.now();
+  io.emit('tournament:finished', { standings: computeStandings(), endedAt: tournament.endedAt });
 }, 1000);
+
+io.on('connection', (sock) => {
+  if (tournament && tournament.lockedScreen) {
+    sock.emit('tournament:finished', { standings: computeStandings(), endedAt: tournament.endedAt || Date.now() });
+  }
+  sock.on('admin:dismissStandings', () => {
+    const u = users.get(socketToUser.get(sock.id));
+    if (!u || !u.isAdmin) return;
+    tournament.lockedScreen = false;
+    io.emit('tournament:dismissed');
+  });
+});
