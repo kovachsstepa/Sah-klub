@@ -47,7 +47,8 @@
     #liveGamesToggle { font-size: 13px; padding: 6px 10px; margin-top: 8px; display: inline-block; }
     #liveGamesMenu { display: none; margin-top: 6px; padding: 6px; background: #020617; border: 1px solid #334155; border-radius: 8px; }
     #watchChallengeBar { display: none; margin: 6px 0; padding: 6px 8px; border: 1px solid #d4af37; border-radius: 6px; background: #1e293b; font-size: 13px; }
-    #tournamentCard { display: none !important; }
+        #tournamentCard { display: none; }
+
     body.playing-focus > h1,
     body.playing-focus #lastGameOutcomeBar,
     body.playing-focus #lobbyCard,
@@ -524,7 +525,10 @@
           b.textContent = `${st.wins}-${st.draws}-${st.losses}`;
           rt.appendChild(b);
         }
-        if (u.name !== myName && !u.inGame) {
+                const tActive = Boolean(data.tournament && data.tournament.active);
+        const meInT = online.some((x) => x.name === myName && x.inTournament);
+        if (u.name !== myName && !u.inGame && !(tActive && (meInT || u.inTournament))) {
+
           const btn = document.createElement('button');
           btn.textContent = 'Izazovi';
           btn.onclick = () => socket.emit('challenge:send', { to: u.name, tcId: $('tcSelect').value });
@@ -566,6 +570,8 @@
               if (currentGame && currentGame.status === 'active') return;
               if (watchCloseTimer) { clearTimeout(watchCloseTimer); watchCloseTimer = null; }
               liveGamesOpen = false;
+                            if (watchGameId && watchGameId !== g.id) socket.emit('game:unwatch', { gameId: watchGameId });
+
               watchGameId = g.id;
               watchPairKey = pairKeyOf(g.white, g.black);
               $('watchBoardWrap').style.display = 'block';
@@ -579,6 +585,55 @@
         }
         live.appendChild(menu);
       }
+            const t = data.tournament;
+      const tCard = $('tournamentCard');
+      const tInfo = $('tournamentInfo');
+      if (t && t.active) {
+        tCard.style.display = 'block';
+        tInfo.textContent = '';
+        const fmtLabel = t.format === 'rr' ? 'Svako sa svakim' : 'Švajcarac';
+        const head = document.createElement('div');
+        head.style.cssText = 'font-weight:700;color:#d4af37;margin-bottom:6px;';
+        head.textContent = `Kolo ${t.round} / ${t.totalRounds} · ${fmtLabel} · Tempo ${t.tcId}`;
+        tInfo.appendChild(head);
+        if (Array.isArray(t.pairings) && t.pairings.length) {
+          const pTitle = document.createElement('div');
+          pTitle.style.cssText = 'font-size:13px;font-weight:600;margin:4px 0;';
+          pTitle.textContent = 'Parovi trenutnog kola:';
+          tInfo.appendChild(pTitle);
+          t.pairings.forEach((p) => {
+            const pr = document.createElement('div');
+            pr.className = 'row';
+            pr.style.fontSize = '13px';
+            const left = document.createElement('span');
+            left.textContent = `${p.white} – ${p.black}`;
+            const right = document.createElement('span');
+            right.textContent = p.result ? p.result : 'U toku';
+            pr.append(left, right);
+            tInfo.appendChild(pr);
+          });
+        }
+        if (Array.isArray(t.standings) && t.standings.length) {
+          const sTitle = document.createElement('div');
+          sTitle.style.cssText = 'font-size:13px;font-weight:600;margin:8px 0 4px;';
+          sTitle.textContent = 'Tabela (bodovi / Buholc / pobede):';
+          tInfo.appendChild(sTitle);
+          t.standings.forEach((s, idx) => {
+            const sr = document.createElement('div');
+            sr.className = 'row';
+            sr.style.fontSize = '13px';
+            const left = document.createElement('span');
+            left.textContent = `${idx + 1}. ${s.name}`;
+            const right = document.createElement('span');
+            right.textContent = `${s.score} (${s.buchholzCut1} / ${s.wins})`;
+            sr.append(left, right);
+            tInfo.appendChild(sr);
+          });
+        }
+      } else {
+        tCard.style.display = 'none';
+      }
+
     }
     $('loginBtn').onclick = () => {
       const clean = norm($('nameInput').value);
