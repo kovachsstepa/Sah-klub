@@ -31,7 +31,7 @@
     .sq.dark { background: #b58863; }
     .sq.sel { outline: 3px solid #d4af37; outline-offset: -3px; }
     .piece { width: 92%; height: 92%; display: flex; align-items: center; justify-content: center; pointer-events: none; font-size: 34px; line-height: 1; font-family: "DejaVu Sans", "Segoe UI Symbol", "Noto Sans Symbols 2", serif; }
-    .piece img:not([src$="K.svg"]) { width: 88%; height: 88%; }
+    .piece img { width: 88%; height: 88%; }
     .piece.wp { color: #ffffff; text-shadow: 0 0 2px #000, 0 1px 2px #000, 1px 0 1px #000, -1px 0 1px #000, 0 -1px 1px #000; }
     .piece.bp { color: #111827; text-shadow: 0 0 2px #f8fafc, 0 1px 1px #f8fafc; }
     .ghost-piece { position: fixed; z-index: 9999; pointer-events: none; width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; transform: translate(-50%, -50%); }
@@ -194,7 +194,8 @@
     </div>
   </div>
   <button id="autoDisconnectBtn" type="button" class="secondary" style="display:none;">Odjavi se</button>
-  <div id="authorCreditLine">by Kovach 2026</div>
+  <div id="authorCreditLine"><em style="font-style: italic;">by Kovach 2026</em></div>
+
 
   <script src="/socket.io/socket.io.js"></script>
   <script>
@@ -655,30 +656,35 @@
       socket.emit('auth:login', { name: clean, password: $('passInput').value, deviceId: devId() });
     };
     $('autoDisconnectBtn').onclick = () => { localStorage.removeItem('sahKlubAutoLogin'); location.reload(); };
-    socket.on('connect', () => {
+    function tryAutoReconnect() {
       try {
         const s = JSON.parse(localStorage.getItem('sahKlubAutoLogin') || 'null');
-              if (s && s.name && s.password) {
-        const validName = validateClientFullName(s.name);
-        if (validName) {
-          socket.emit('auth:login', { name: validName, password: s.password, deviceId: getDeviceId() });
-        } else {
-          localStorage.removeItem('sahKlubAutoLogin');
+        if (s && s.name && s.password) {
+          const validName = validateClientFullName(s.name);
+          if (validName) {
+            socket.emit('auth:login', { name: validName, password: s.password, deviceId: getDeviceId() });
+          }
         }
-      }
-
       } catch (_) {}
+    }
+    socket.on('connect', tryAutoReconnect);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && socket.connected && !myName) tryAutoReconnect();
     });
-    socket.on('auth:error', (m) => {try { localStorage.removeItem('sahKlubAutoLogin'); } catch (_) {} 
- $('duplicateNameNotice').textContent = m; });
+    socket.on('auth:error', (m) => { $('duplicateNameNotice').textContent = m; });
     socket.on('auth:ok', (d) => {
       myName = d.name;
       isAdmin = Boolean(d.isAdmin);
-      if ($('passInput').value) localStorage.setItem('sahKlubAutoLogin', JSON.stringify({ name: d.name, password: $('passInput').value }));
+      let savedPass = $('passInput').value;
+      if (!savedPass) {
+        try { savedPass = (JSON.parse(localStorage.getItem('sahKlubAutoLogin') || 'null') || {}).password || ''; } catch (_) {}
+      }
+      if (savedPass) localStorage.setItem('sahKlubAutoLogin', JSON.stringify({ name: d.name, password: savedPass }));
       $('duplicateNameNotice').textContent = '';
-            document.body.classList.add('logged-in');
+      document.body.classList.add('logged-in');
       $('loginCard').style.display = 'none';
       $('appWrap').style.display = 'block';
+
 
       $('autoDisconnectBtn').style.display = 'inline-block';
       $('adminCard').style.display = isAdmin ? 'block' : 'none';
