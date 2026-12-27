@@ -64,6 +64,46 @@ function normPlayerKey(name) {
     .replace(/\s+/g, ' ')
     .trim();
 }
+const LATIN_WORD_MIN3_RE = /^[a-zA-ZčćžšđČĆŽŠĐ]{3,}$/;
+
+function validateFullName(rawName) {
+  const parts = String(rawName || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parts.length < 2) return null;
+  if (!parts.every((p) => LATIN_WORD_MIN3_RE.test(p))) return null;
+  return parts
+    .map((p) => p.toLocaleLowerCase('sr'))
+    .join(' ');
+}
+
+const DISCONNECT_GRACE_MS = 60 * 1000;
+
+let tournamentReg = {
+  open: false,
+  title: '',
+  startAt: null,
+  tcId: '5+3',
+  format: 'swiss',
+  totalRounds: 5,
+  entries: new Map()
+};
+
+function getRegSummary() {
+  const list = Array.from(tournamentReg.entries.values())
+    .map((e) => e.name)
+    .sort((a, b) => a.localeCompare(b, 'sr'));
+  return {
+    open: tournamentReg.open,
+    title: tournamentReg.title,
+    startAt: tournamentReg.startAt,
+    tcId: tournamentReg.tcId,
+    format: tournamentReg.format,
+    totalRounds: tournamentReg.totalRounds,
+    players: list
+  };
+}
 
 function h2hPairKey(n1, n2) {
   const a = normPlayerKey(n1);
@@ -168,6 +208,8 @@ function broadcastLobby() {
   const openChallenges = Array.from(challenges.values());
   const tSummary = {
     active: tournament.active,
+        title: tournament.title || '',
+
     format: tournament.format,
     tcId: tournament.tcId,
     round: tournament.round,
@@ -190,6 +232,8 @@ function broadcastLobby() {
         online,
         challenges: openChallenges,
         tournament: tSummary,
+                tournamentReg: getRegSummary(),
+
         activeGames,
         h2h: getH2HForPlayer(u.name)
       });
@@ -511,8 +555,14 @@ io.on('connection', (socket) => {
 
 
   socket.on('auth:login', ({ name, password, deviceId }) => {
-    const clean = normPlayerKey(name).slice(0, 32);
-    if (!clean) return socket.emit('auth:error', 'Upiši ime.');
+        const clean = validateFullName(name);
+    if (!clean) {
+      return socket.emit(
+        'auth:error',
+        'Unesite puno ime i prezime latinicom (i ime i prezime moraju imati više od 2 slova).'
+      );
+    }
+
     const isAdmin = password === ADMIN_PASSWORD;
     if (!isAdmin && password !== CLUB_PASSWORD) {
       return socket.emit('auth:error', 'Pogrešna šifra.');
@@ -536,6 +586,11 @@ io.on('connection', (socket) => {
     user.socketId = socket.id;
     user.deviceId = devId || user.deviceId || socket.id;
     user.isAdmin = isAdmin;
+        user.lastSeen = Date.now();
+    if (tournamentReg.open && tournamentReg.entries.has(clean)) {
+      tournamentReg.entries.get(clean).lastSeen = Date.now();
+    }
+
     users.set(clean, user);
     socketToUser.set(socket.id, clean);
     try {
@@ -863,6 +918,129 @@ io.on('connection', (socket) => {
     }
   });
 
+function launchTournamentFromNames(names, { title, format, tcId, totalRounds }) {
+  const uniqueNames = Array.from(new Set(names));
+  if (uniqueNames.length < 2) {
+    return 'Potrebna su bar 2 prijavljena igrača.';
+  }
+
+  for (const g of Array.from(games.values())) {
+    if (g && g.status === 'active' && !g.tournament) {
+      if (uniqueNames.includes(g.white) || uniqueNames.includes(g.black)) {
+        finishGame(g, '0-0', 'Prekinuto zbog početka turnira');
+      }
+    }
+  }
+
+  const cleanTitle = String(title || '').trim().slice(0, 80);
+  tournamentReg.open = false;
+  tournamentReg.startAt = null;
+  tournamentReg.entries.clear();
+
+  const fmt = format === 'rr' ? 'rr' : 'swiss';
+  tournament = {
+    active: true,
+    title: cleanTitle,
+    format: fmt,
+    tcId: getTc(tcId).id,
+    round: 0,
+    totalRounds: Math.max(1, Math.min(15, Number(totalRounds) || 5)),
+    players: {},
+    pairings: new Array(),
+    rrSchedule: fmt === 'rr' ? buildRoundRobin(uniqueNames) : new Array(),
+    roundHistory: new Array()
+  };
+  for (const n of uniqueNames) {
+    tournament.players[n] = { name: n, score: 0, opponents: new Array(), whites: 0, hadBye: false };
+  }
+  return startNextRound();
+}
+
+function startRegisteredTournament() {
+  const now = Date.now();
+  const eligible = [];
+  for (const [name, entry] of Array.from(tournamentReg.entries.entries())) {
+    const u = users.get(name);
+    const isConnected = Boolean(u && u.socketId);
+    const seenRecently = now - (entry.lastSeen || 0) <= DISCONNECT_GRACE_MS;
+    if (isConnected || seenRecently) {
+      eligible.push(name);
+    } else {
+      tournamentReg.entries.delete(name);
+    }
+  }
+  return launchTournamentFromNames(eligible, {
+    title: tournamentReg.title,
+    format: tournamentReg.format,
+    tcId: tournamentReg.tcId,
+    totalRounds: tournamentReg.totalRounds
+  });
+}
+
+  socket.on('admin:openTournamentReg', ({ title, startAt, tcId, format, totalRounds } = {}) => {
+    const me = users.get(socketToUser.get(socket.id));
+    if (!me || !me.isAdmin) return;
+    const cleanTitle = String(title || '').trim().slice(0, 80);
+    const parsedStart = Number(startAt);
+    if (!cleanTitle) {
+      return socket.emit('admin:msg', 'Unesite naziv turnira.');
+    }
+    if (!Number.isFinite(parsedStart) || parsedStart <= Date.now() - 5000) {
+      return socket.emit('admin:msg', 'Unesite ispravno vreme početka turnira.');
+    }
+    tournamentReg = {
+      open: true,
+      title: cleanTitle,
+      startAt: parsedStart,
+      tcId: getTc(tcId).id,
+      format: format === 'rr' ? 'rr' : 'swiss',
+      totalRounds: Math.max(1, Math.min(15, Number(totalRounds) || 5)),
+      entries: new Map()
+    };
+    broadcastLobby();
+  });
+
+  socket.on('admin:cancelTournamentReg', () => {
+    const me = users.get(socketToUser.get(socket.id));
+    if (!me || !me.isAdmin) return;
+    tournamentReg.open = false;
+    tournamentReg.startAt = null;
+    tournamentReg.entries.clear();
+    broadcastLobby();
+  });
+
+  socket.on('admin:startTournamentNow', () => {
+    const me = users.get(socketToUser.get(socket.id));
+    if (!me || !me.isAdmin) return;
+    if (!tournamentReg.open) {
+      return socket.emit('admin:msg', 'Prijave za turnir nisu otvorene.');
+    }
+    const err = startRegisteredTournament();
+    if (err) {
+      socket.emit('admin:msg', err);
+      broadcastLobby();
+    }
+  });
+
+  socket.on('tournament:register', () => {
+    const me = socketToUser.get(socket.id);
+    if (!me || !tournamentReg.open) return;
+    if (!validateFullName(me)) {
+      return socket.emit(
+        'tournament:regError',
+        'Unesite puno ime i prezime latinicom (i ime i prezime moraju imati više od 2 slova).'
+      );
+    }
+    tournamentReg.entries.set(me, { name: me, lastSeen: Date.now() });
+    broadcastLobby();
+  });
+
+  socket.on('tournament:unregister', () => {
+    const me = socketToUser.get(socket.id);
+    if (!me || !tournamentReg.open) return;
+    tournamentReg.entries.delete(me);
+    broadcastLobby();
+  });
 
   socket.on('admin:startTournament', ({ format, tcId, totalRounds }) => {
     const me = users.get(socketToUser.get(socket.id));
@@ -927,6 +1105,11 @@ io.on('connection', (socket) => {
     const u = users.get(name);
     if (u && u.socketId === socket.id) {
       u.socketId = null;
+            u.lastSeen = Date.now();
+      if (tournamentReg.open && tournamentReg.entries.has(name)) {
+        tournamentReg.entries.get(name).lastSeen = Date.now();
+      }
+
       
       for (const g of games.values()) {
         if (g.watchers && g.watchers.delete(name)) emitWatchers(g);
@@ -943,6 +1126,18 @@ server.listen(PORT, () => {
 
 setInterval(() => {
   if (!tournament) return;
+    if (tournamentReg.open && tournamentReg.startAt && Date.now() >= tournamentReg.startAt) {
+    const err = startRegisteredTournament();
+    if (err) {
+      tournamentReg.open = false;
+      tournamentReg.startAt = null;
+      tournamentReg.entries.clear();
+      pushAlert(`Automatski start turnira nije uspeo: ${err}`);
+      broadcastLobby();
+    }
+    return;
+  }
+
   if (tournament.lockedScreen) {
     if (tournament.unlockAt && Date.now() >= tournament.unlockAt) {
       tournament.lockedScreen = false;
