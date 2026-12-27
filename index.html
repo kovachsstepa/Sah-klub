@@ -635,10 +635,21 @@
       }
 
     }
+      const LATIN_WORD_MIN3_RE = /^[a-zA-ZčćžšđČĆŽŠĐ]{3,}$/;
+  function validateClientFullName(raw) {
+    const parts = String(raw || '').trim().split(/\s+/).filter(Boolean);
+    if (parts.length < 2) return null;
+    if (!parts.every((p) => LATIN_WORD_MIN3_RE.test(p))) return null;
+    return parts.map((p) => p.toLocaleLowerCase('sr')).join(' ');
+  }
+
     $('loginBtn').onclick = () => {
-      const clean = norm($('nameInput').value);
-      if (clean.split(' ').length < 2) { $('duplicateNameNotice').textContent = 'upišite svoje ime i prezime malim slovima'; return; }
-      $('duplicateNameNotice').textContent = '';
+          const clean = validateClientFullName($('nameInput').value);
+    if (!clean) {
+      $('duplicateNameNotice').textContent = 'Unesite puno ime i prezime latinicom (i ime i prezime moraju imati više od 2 slova).';
+      return;
+    }
+
       $('nameInput').value = clean;
       socket.emit('auth:login', { name: clean, password: $('passInput').value, deviceId: devId() });
     };
@@ -646,10 +657,19 @@
     socket.on('connect', () => {
       try {
         const s = JSON.parse(localStorage.getItem('sahKlubAutoLogin') || 'null');
-        if (s && s.name && s.password) socket.emit('auth:login', { name: s.name, password: s.password, deviceId: devId() });
+              if (s && s.name && s.password) {
+        const validName = validateClientFullName(s.name);
+        if (validName) {
+          socket.emit('auth:login', { name: validName, password: s.password, deviceId: getDeviceId() });
+        } else {
+          localStorage.removeItem('sahKlubAutoLogin');
+        }
+      }
+
       } catch (_) {}
     });
-    socket.on('auth:error', (m) => { $('duplicateNameNotice').textContent = m; });
+    socket.on('auth:error', (m) => {try { localStorage.removeItem('sahKlubAutoLogin'); } catch (_) {} 
+ $('duplicateNameNotice').textContent = m; });
     socket.on('auth:ok', (d) => {
       myName = d.name;
       isAdmin = Boolean(d.isAdmin);
@@ -1159,5 +1179,372 @@
       }
     })();
   </script>
+  <style>
+  body.in-tournament-frame {
+    box-shadow: inset 0 0 0 4px #d4af37;
+    min-height: 100vh;
+  }
+  .sk-reg-card {
+    margin: 10px 0;
+    padding: 12px;
+    border-radius: 10px;
+    border: 2px solid #d4af37;
+    background: rgba(212, 175, 55, 0.12);
+    color: inherit;
+  }
+  .sk-reg-banner {
+    margin: 0 0 8px 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 2px solid #d4af37;
+    background: #2b2410;
+    color: #f8fafc;
+    font-size: 13px;
+  }
+  .sk-reg-btn {
+    margin-top: 6px;
+    padding: 7px 12px;
+    border-radius: 7px;
+    border: 1px solid #d4af37;
+    background: #d4af37;
+    color: #0f172a;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .sk-reg-btn.out {
+    background: transparent;
+    color: #f8fafc;
+  }
+  .sk-watch-tour-wrap {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    margin-left: 8px;
+    vertical-align: top;
+  }
+  .sk-watch-tour-btn {
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 2px solid #d4af37;
+    background: #d4af37;
+    color: #0f172a;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .sk-watch-tour-title {
+    margin-top: 3px;
+    font-size: 11px;
+    opacity: 0.65;
+    max-width: 140px;
+    text-align: center;
+    line-height: 1.15;
+  }
+  .sk-modal-bg {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.65);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 16px;
+  }
+  .sk-modal-box {
+    width: 100%;
+    max-width: 360px;
+    background: #0f172a;
+    color: #f8fafc;
+    border: 2px solid #d4af37;
+    border-radius: 12px;
+    padding: 14px;
+  }
+  .sk-pair-btn {
+    display: block;
+    width: 100%;
+    text-align: left;
+    margin: 6px 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid #d4af37;
+    background: #1e293b;
+    color: #f8fafc;
+    cursor: pointer;
+  }
+</style>
+<script>
+(() => {
+  if (typeof socket === 'undefined' || !socket) return;
+
+  let currentWatchingId = null;
+
+  function formatStartTime(ms) {
+    if (!ms) return '';
+    return new Date(ms).toLocaleTimeString('sr-RS', {
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  }
+
+  function toLocalStartMs(hhmm) {
+    const m = String(hhmm || '').trim().match(/^(\d{1,2}):(\d{2})$/);
+    if (!m) return NaN;
+    const now = new Date();
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), Number(m[1]), Number(m[2]), 0, 0);
+    if (d.getTime() <= Date.now() - 5000) {
+      d.setDate(d.getDate() + 1);
+    }
+    return d.getTime();
+  }
+
+  function makeEl(tag, cls, text) {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+
+  function ensureAdminRegPanel() {
+    if (typeof isAdmin === 'undefined' || !isAdmin) return;
+    if (document.getElementById('skAdminRegBox')) return;
+    const host = document.getElementById('adminCard') || document.getElementById('appWrap') || document.body;
+
+    const box = makeEl('div', 'sk-reg-card');
+    box.id = 'skAdminRegBox';
+
+    const heading = makeEl('div', '', 'Prijave za turnir (Admin)');
+    heading.style.fontWeight = '700';
+    heading.style.marginBottom = '6px';
+    box.appendChild(heading);
+
+    const titleInput = makeEl('input');
+    titleInput.id = 'skRegTitle';
+    titleInput.type = 'text';
+    titleInput.placeholder = 'Naziv turnira';
+    titleInput.style.cssText = 'width:100%;margin-bottom:6px;padding:6px;';
+    box.appendChild(titleInput);
+
+    const row = makeEl('div');
+    row.style.cssText = 'display:flex;gap:6px;margin-bottom:6px;';
+
+    const timeInput = makeEl('input');
+    timeInput.id = 'skRegTime';
+    timeInput.type = 'time';
+    timeInput.value = '20:00';
+    timeInput.style.cssText = 'flex:1;padding:6px;';
+    row.appendChild(timeInput);
+
+    const tcSelect = makeEl('select');
+    tcSelect.id = 'skRegTc';
+    tcSelect.style.cssText = 'flex:1;padding:6px;';
+    ['5+0', '5+3', '10+0', '10+3', '15+3', '25+0', '60+30', 'none'].forEach((id) => {
+      const opt = makeEl('option', '', id === 'none' ? 'Bez sata' : id);
+      opt.value = id;
+      if (id === '5+3') opt.selected = true;
+      tcSelect.appendChild(opt);
+    });
+    row.appendChild(tcSelect);
+    box.appendChild(row);
+
+    const btns = makeEl('div');
+    btns.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;';
+
+    const openBtn = makeEl('button', 'sk-reg-btn', 'Otvori prijave');
+    openBtn.type = 'button';
+    openBtn.onclick = () => {
+      const fmtEl = document.getElementById('tFormat');
+      const rndEl = document.getElementById('tRounds');
+      socket.emit('admin:openTournamentReg', {
+        title: titleInput.value.trim(),
+        startAt: toLocalStartMs(timeInput.value),
+        tcId: tcSelect.value,
+        format: fmtEl ? fmtEl.value : 'swiss',
+        totalRounds: rndEl ? Number(rndEl.value) || 5 : 5
+      });
+    };
+
+    const startNowBtn = makeEl('button', 'sk-reg-btn out', 'Pokreni odmah');
+    startNowBtn.type = 'button';
+    startNowBtn.onclick = () => socket.emit('admin:startTournamentNow');
+
+    const cancelBtn = makeEl('button', 'sk-reg-btn out', 'Otkaži prijave');
+    cancelBtn.type = 'button';
+    cancelBtn.onclick = () => socket.emit('admin:cancelTournamentReg');
+
+    btns.appendChild(openBtn);
+    btns.appendChild(startNowBtn);
+    btns.appendChild(cancelBtn);
+    box.appendChild(btns);
+    host.prepend(box);
+  }
+  function findChatContainer() {
+    return (
+      document.getElementById('chatBox') ||
+      document.getElementById('chatMessages') ||
+      document.getElementById('chatCard') ||
+      document.querySelector('[id*="chat" i]')
+    );
+  }
+
+  function findLiveGamesAnchor() {
+    const els = Array.from(document.querySelectorAll('button, div, span, a'));
+    return els.find(
+      (el) => el.children.length === 0 && /partije\s+uživo/i.test((el.textContent || '').trim())
+    );
+  }
+
+  function openWatchModal(tourn, activeGames) {
+    const old = document.getElementById('skWatchModal');
+    if (old) old.remove();
+
+    const activeIds = new Set((activeGames || []).map((g) => g.id));
+    const pairs = (tourn.pairings || []).filter((p) => p.gameId && activeIds.has(p.gameId));
+
+    const bg = makeEl('div', 'sk-modal-bg');
+    bg.id = 'skWatchModal';
+    const box = makeEl('div', 'sk-modal-box');
+
+    const title = makeEl('div', '', 'Gledaj turnir');
+    title.style.cssText = 'font-weight:700;margin-bottom:4px;';
+    box.appendChild(title);
+
+    const sub = makeEl('div', '', tourn.title || '');
+    sub.style.cssText = 'font-size:12px;opacity:0.75;margin-bottom:8px;';
+    box.appendChild(sub);
+
+    if (pairs.length === 0) {
+      const empty = makeEl('div', '', 'Trenutno nema aktivnih partija u ovom kolu.');
+      empty.style.fontSize = '13px';
+      box.appendChild(empty);
+    } else {
+      pairs.forEach((p) => {
+        const b = makeEl('button', 'sk-pair-btn', p.white + ' — ' + p.black);
+        b.type = 'button';
+        b.onclick = () => {
+          if (currentWatchingId && currentWatchingId !== p.gameId) {
+            socket.emit('game:unwatch', { gameId: currentWatchingId });
+          }
+          currentWatchingId = p.gameId;
+          socket.emit('game:watch', { gameId: p.gameId });
+          bg.remove();
+        };
+        box.appendChild(b);
+      });
+    }
+
+    const closeBtn = makeEl('button', 'sk-reg-btn out', 'Zatvori');
+    closeBtn.type = 'button';
+    closeBtn.onclick = () => bg.remove();
+    box.appendChild(closeBtn);
+
+    bg.appendChild(box);
+    document.body.appendChild(bg);
+  }
+
+  function buildRegBox(reg, me, isBanner) {
+    const players = reg.players || [];
+    const registered = players.includes(me);
+    const box = makeEl('div', isBanner ? 'sk-reg-banner' : 'sk-reg-card');
+    box.id = isBanner ? 'skChatRegBanner' : 'skLobbyRegCard';
+
+    const titleEl = makeEl('div', '', reg.title || '');
+    titleEl.style.fontWeight = '700';
+    box.appendChild(titleEl);
+
+    const infoEl = makeEl(
+      'div',
+      '',
+      'Početak: ' + formatStartTime(reg.startAt) + ' · Tempo: ' + (reg.tcId || '')
+    );
+    infoEl.style.fontSize = '12px';
+    box.appendChild(infoEl);
+
+    const noteEl = makeEl('div', '', 'Obavezno puno ime i prezime');
+    noteEl.style.cssText = 'font-size:11px;opacity:0.8;';
+    box.appendChild(noteEl);
+
+    const btn = makeEl(
+      'button',
+      'sk-reg-btn' + (registered ? ' out' : ''),
+      registered ? 'Odjavi se sa turnira' : 'Prijavi se na turnir'
+    );
+    btn.type = 'button';
+    btn.onclick = () => {
+      socket.emit(registered ? 'tournament:unregister' : 'tournament:register');
+    };
+    box.appendChild(btn);
+
+    if (registered) {
+      const listEl = makeEl(
+        'div',
+        '',
+        'Prijavljeni (' + players.length + '): ' + players.join(', ')
+      );
+      listEl.style.cssText = 'margin-top:6px;font-size:12px;';
+      box.appendChild(listEl);
+    }
+
+    return box;
+  }
+
+  function renderTournamentUI(data) {
+    if (!data) return;
+    ensureAdminRegPanel();
+
+    const me = typeof myName !== 'undefined' ? myName : '';
+    const onlineMe = (data.online || []).find((u) => u.name === me);
+    const inGame = Boolean(onlineMe && onlineMe.inGame);
+    const inTournament = Boolean(onlineMe && onlineMe.inTournament);
+    const t = data.tournament || {};
+    const reg = data.tournamentReg || { open: false, players: [] };
+
+    if (t.active && inTournament) {
+      document.body.classList.add('in-tournament-frame');
+    } else {
+      document.body.classList.remove('in-tournament-frame');
+    }
+
+    const oldCard = document.getElementById('skLobbyRegCard');
+    const oldBanner = document.getElementById('skChatRegBanner');
+    if (oldCard) oldCard.remove();
+    if (oldBanner) oldBanner.remove();
+
+    if (reg.open && !t.active) {
+      if (inGame) {
+        const chatEl = findChatContainer();
+        if (chatEl && chatEl.parentNode) {
+          chatEl.parentNode.insertBefore(buildRegBox(reg, me, true), chatEl);
+        }
+      } else {
+        const lobbyHost = document.getElementById('appWrap') || document.body;
+        lobbyHost.prepend(buildRegBox(reg, me, false));
+      }
+    }
+
+    const oldWatch = document.getElementById('skWatchTourWrap');
+    if (oldWatch) oldWatch.remove();
+
+    if (t.active && !inGame) {
+      const anchor = findLiveGamesAnchor();
+      if (anchor && anchor.parentNode) {
+        const wrap = makeEl('span', 'sk-watch-tour-wrap');
+        wrap.id = 'skWatchTourWrap';
+        const btn = makeEl('button', 'sk-watch-tour-btn', 'Gledaj turnir');
+        btn.type = 'button';
+        btn.onclick = () => openWatchModal(t, data.activeGames || []);
+        const titleEl = makeEl('span', 'sk-watch-tour-title', t.title || '');
+        wrap.appendChild(btn);
+        wrap.appendChild(titleEl);
+        anchor.parentNode.insertBefore(wrap, anchor.nextSibling);
+      }
+    }
+  }
+
+  socket.on('lobby:update', renderTournamentUI);
+  socket.on('tournament:regError', (msg) => {
+    alert(msg);
+  });
+})();
+</script>
+
 </body>
 </html>
