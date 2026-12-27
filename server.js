@@ -252,8 +252,9 @@ function gamePayload(g) {
     fen: g.fen,
     turn: g.turn,
     tc: g.tc,
-    whiteMs: g.whiteMs,
-    blackMs: g.blackMs,
+        whiteMs: g.status === 'active' && !isFirst && g.turn === 'w' ? Math.max(0, g.whiteMs - Math.max(0, now - (g.lastTick || now))) : g.whiteMs,
+    blackMs: g.status === 'active' && !isFirst && g.turn === 'b' ? Math.max(0, g.blackMs - Math.max(0, now - (g.lastTick || now))) : g.blackMs,
+
     plyCount: g.plyCount || 0,
     firstMoveLeftMs: isFirst && g.firstMoveDeadline ? Math.max(0, g.firstMoveDeadline - now) : 0,
         hasFirstMoveLimit: Boolean(isFirst && g.firstMoveDeadline),
