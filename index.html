@@ -4,8 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Šah klub Živojin Brajić Vojvoda Stepa</title>
-  
-
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; padding: 12px; font-family: system-ui, sans-serif; background: #0b1220; color: #f1f5f9; text-align: center; }
@@ -28,13 +26,12 @@
     .board { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); border: 5px solid #d4af37; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 2px #0f172a, 0 0 18px rgba(212, 175, 55, 0.35); width: 100%; max-width: 360px; aspect-ratio: 1 / 1; margin: 10px auto; touch-action: none; user-select: none; }
     .sq { display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer; }
     .sq.light { background: #e8e8e8; }
-.sq.dark { background: #8f8f8f; }
-.board { border: 4px solid #b8b8b8; outline: 2px solid #787878; }
-@media (min-width: 900px) {
-  body, #appWrap, #loginCard, #lastGameOutcomeBar { max-width: 960px !important; }
-  .board { max-width: 620px !important; width: 620px !important; margin-left: auto; margin-right: auto; }
-}
-
+    .sq.dark { background: #8f8f8f; }
+    .board { border: 4px solid #b8b8b8; outline: 2px solid #787878; }
+    @media (min-width: 900px) {
+      body, #appWrap, #loginCard, #lastGameOutcomeBar { max-width: 960px !important; }
+      .board { max-width: 620px !important; width: 620px !important; margin-left: auto; margin-right: auto; }
+    }
     .sq.sel { outline: 3px solid #d4af37; outline-offset: -3px; }
     .piece { width: 92%; height: 92%; display: flex; align-items: center; justify-content: center; pointer-events: none; font-size: 34px; line-height: 1; font-family: "DejaVu Sans", "Segoe UI Symbol", "Noto Sans Symbols 2", serif; }
     .piece img { width: 88%; height: 88%; }
@@ -53,8 +50,7 @@
     #liveGamesToggle { font-size: 13px; padding: 6px 10px; margin-top: 8px; display: inline-block; }
     #liveGamesMenu { display: none; margin-top: 6px; padding: 6px; background: #020617; border: 1px solid #334155; border-radius: 8px; }
     #watchChallengeBar { display: none; margin: 6px 0; padding: 6px 8px; border: 1px solid #d4af37; border-radius: 6px; background: #1e293b; font-size: 13px; }
-        #tournamentCard { display: none; }
-
+    #tournamentCard { display: none; }
     body.playing-focus > h1,
     body.playing-focus #lastGameOutcomeBar,
     body.playing-focus #lobbyCard,
@@ -68,14 +64,12 @@
     #chatLog, #alertsLog { max-height: 190px; overflow-y: auto; font-size: 13px; background: #020617; padding: 8px; border-radius: 6px; margin-bottom: 8px; }
     #autoDisconnectBtn { font-size: 13px; padding: 6px 14px; max-width: 220px; margin: 16px auto 4px; display: inline-block; }
     #authorCreditLine { font-size: 12px; color: #94a3b8; margin-bottom: 12px; }
-        @media (min-width: 900px) {
+    @media (min-width: 900px) {
       .club-crest { width: 48px; height: 48px; }
       .card, #lastGameOutcomeBar { max-width: 920px; }
       #lobbyPreviewBoardWrap { width: 100%; height: 155px; margin: 10px auto; border: 3px solid #d4af37; border-radius: 12px; overflow: hidden; background: #ebe0cc; display: flex; align-items: center; justify-content: center; }
-                body:not(.logged-in) #appWrap { display: none !important; }
- 
-          body.logged-in:not(.playing-focus) #appWrap { max-width: 920px; margin: 0 auto; display: flex !important; flex-wrap: wrap; gap: 12px; align-items: flex-start; text-align: left; }
-
+      body:not(.logged-in) #appWrap { display: none !important; }
+      body.logged-in:not(.playing-focus) #appWrap { max-width: 920px; margin: 0 auto; display: flex !important; flex-wrap: wrap; gap: 12px; align-items: flex-start; text-align: left; }
       body:not(.playing-focus) #lobbyCard { flex: 0 0 310px; max-width: 310px; margin: 0; }
       body:not(.playing-focus) #chatCard { flex: 1 1 0; min-width: 0; max-width: none; margin: 0; }
       body:not(.playing-focus) #gameCard,
@@ -109,16 +103,14 @@
       <div style="margin-bottom:8px;">
         <label for="tcSelect">Tempo: </label>
         <select id="tcSelect">
-                <option value="5+0">5+0</option><option value="5+3" selected>5+3</option><option value="10+0">10+0</option>
+          <option value="5+0">5+0</option><option value="5+3" selected>5+3</option><option value="10+0">10+0</option>
           <option value="10+3">10+3</option><option value="15+3">15+3</option><option value="25+0">25+0</option>
           <option value="60+30">60+30</option><option value="none">Bez sata</option>
-
-
         </select>
       </div>
       <div id="challengesWrap"></div>
       <div id="onlineList"></div>
-            <div id="lobbyPreviewBoardWrap">
+      <div id="lobbyPreviewBoardWrap">
         <svg viewBox="0 0 600 185" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" xmlns="http://w3.org" aria-label="Kafanski sto, šešir, kafa i šah">
           <defs>
             <pattern id="paleChessBg" width="44" height="44" patternUnits="userSpaceOnUse">
@@ -152,7 +144,6 @@
           </g>
         </svg>
       </div>
-
       <div id="liveGamesWrap"></div>
     </div>
     <div id="gameCard" class="card" style="display:none;">
@@ -201,8 +192,6 @@
   </div>
   <button id="autoDisconnectBtn" type="button" class="secondary" style="display:none;">Odjavi se</button>
   <div id="authorCreditLine"><em style="font-style: italic;">by Kovach 2026</em></div>
-
-
   <script src="/socket.io/socket.io.js"></script>
   <script>
     const socket = io();
@@ -210,8 +199,7 @@
     const FILES = 'abcdefgh'.split('');
     const R_DESC = new Array(8, 7, 6, 5, 4, 3, 2, 1);
     const R_ASC = new Array(1, 2, 3, 4, 5, 6, 7, 8);
-        const PIECE_DIR = '//raw.' + 'githubusercontent' + '.com/lichess-org/lila/master/public/piece/merida/';
-
+    const PIECE_DIR = '//raw.' + 'githubusercontent' + '.com/lichess-org/lila/master/public/piece/merida/';
 
     const boardStateMap = {};
     let myName = '', isAdmin = false, currentGame = null, lastToken = '', lastGameId = '';
@@ -220,6 +208,7 @@
     let liveGamesOpen = false, replayFens = [], replayIdx = 0;
     let watchGame = null, watchWhiteSec = 0, watchBlackSec = 0, watchTimer = null;
     let watchPairKey = '', watchCloseTimer = null;
+    let selectedTournamentRound = '';
 
     const norm = (s) => String(s || '').toLocaleLowerCase('sr').replace(/[^\p{L}\s]/gu, '').replace(/\s+/g, ' ').trim();
     const pairKeyOf = (a, b) => {
@@ -432,7 +421,7 @@
     function paintClocks() {
       if (!currentGame || currentGame.status !== 'active') return;
       const ply = Number(currentGame.plyCount || 0);
-      $('abortGameBtn').style.display = ply === 0 ? 'inline-block' : 'none';
+      $('abortGameBtn').style.display = ply === 0 && !currentGame.tournament ? 'inline-block' : 'none';
       if (currentGame.tc && currentGame.tc.min === 0) {
         $('whiteClock').textContent = 'Beli: bez sata';
         $('blackClock').textContent = 'Crni: bez sata';
@@ -496,26 +485,25 @@
       chWrap.textContent = '';
       challenges.forEach((ch) => {
         if (ch.to !== myName && ch.from !== myName) return;
-        const inc = ch.to === myName;
-        const row = document.createElement('div');
-        row.className = 'row';
-        const lbl = document.createElement('span');
-        lbl.textContent = (inc ? 'Izazov: ' + ch.from : 'Poslat: ' + ch.to) + ` (${ch.tcId})`;
-        const box = document.createElement('div');
-        box.style.cssText = 'display:flex;gap:6px;';
-        if (inc) {
-          const acc = document.createElement('button');
-          acc.textContent = 'Prihvati';
-          acc.onclick = () => { stopWatchOnly(); socket.emit('challenge:accept', { id: ch.id }); };
-          box.appendChild(acc);
+        const r = document.createElement('div');
+        r.className = 'row';
+        const txt = document.createElement('span');
+        txt.textContent = ch.to === myName ? `Izazov od ${ch.from} (${ch.tcId})` : `Poslat izazov: ${ch.to} (${ch.tcId})`;
+        const acts = document.createElement('div');
+        acts.style.cssText = 'display:flex;gap:4px;';
+        if (ch.to === myName) {
+          const ok = document.createElement('button');
+          ok.textContent = 'Prihvati';
+          ok.onclick = () => socket.emit('challenge:accept', { id: ch.id });
+          acts.appendChild(ok);
         }
-        const dec = document.createElement('button');
-        dec.className = 'danger';
-        dec.textContent = 'Odbij';
-        dec.onclick = () => { socket.emit('challenge:decline', { id: ch.id, from: inc ? ch.from : ch.to }); toLobby(); };
-        box.appendChild(dec);
-        row.append(lbl, box);
-        chWrap.appendChild(row);
+        const no = document.createElement('button');
+        no.className = 'danger';
+        no.textContent = ch.to === myName ? 'Odbij' : 'Otkaži';
+        no.onclick = () => socket.emit('challenge:decline', { id: ch.id, from: ch.from });
+        acts.appendChild(no);
+        r.append(txt, acts);
+        chWrap.appendChild(r);
       });
       const list = $('onlineList');
       list.textContent = '';
@@ -534,10 +522,9 @@
           b.textContent = `${st.wins}-${st.draws}-${st.losses}`;
           rt.appendChild(b);
         }
-                const tActive = Boolean(data.tournament && data.tournament.active);
+        const tActive = Boolean(data.tournament && data.tournament.active);
         const meInT = online.some((x) => x.name === myName && x.inTournament);
         if (u.name !== myName && !u.inGame && !(tActive && (meInT || u.inTournament))) {
-
           const btn = document.createElement('button');
           btn.textContent = 'Izazovi';
           btn.onclick = () => socket.emit('challenge:send', { to: u.name, tcId: $('tcSelect').value });
@@ -563,38 +550,30 @@
         const menu = document.createElement('div');
         menu.id = 'liveGamesMenu';
         menu.style.display = 'block';
-        if (!active.length) {
-          const empty = document.createElement('div');
-          empty.style.cssText = 'font-size:12px;color:#94a3b8;padding:4px;';
-          empty.textContent = 'Nema aktivnih partija.';
-          menu.appendChild(empty);
-        } else {
-          active.forEach((g) => {
-            const b = document.createElement('button');
-            b.type = 'button';
-            b.className = 'secondary';
-            b.style.cssText = 'display:block;width:100%;text-align:left;margin:4px 0;font-size:13px;padding:6px 8px;';
-            b.textContent = `${g.white} – ${g.black}`;
-            b.onclick = () => {
-              if (currentGame && currentGame.status === 'active') return;
-              if (watchCloseTimer) { clearTimeout(watchCloseTimer); watchCloseTimer = null; }
-              liveGamesOpen = false;
-                            if (watchGameId && watchGameId !== g.id) socket.emit('game:unwatch', { gameId: watchGameId });
-
-              watchGameId = g.id;
-              watchPairKey = pairKeyOf(g.white, g.black);
-              $('watchBoardWrap').style.display = 'block';
-              $('watchTitle').textContent = `${g.white} – ${g.black}`;
-              renderWatchChallenge(challenges);
-              socket.emit('game:watch', { gameId: g.id });
-              renderLobby(lastLobby);
-            };
-            menu.appendChild(b);
-          });
-        }
+        active.forEach((g) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'secondary';
+          b.style.cssText = 'display:block;width:100%;text-align:left;margin:4px 0;font-size:13px;padding:6px 8px;';
+          b.textContent = `${g.white} – ${g.black}`;
+          b.onclick = () => {
+            if (currentGame && currentGame.status === 'active') return;
+            if (watchCloseTimer) { clearTimeout(watchCloseTimer); watchCloseTimer = null; }
+            liveGamesOpen = false;
+            if (watchGameId && watchGameId !== g.id) socket.emit('game:unwatch', { gameId: watchGameId });
+            watchGameId = g.id;
+            watchPairKey = pairKeyOf(g.white, g.black);
+            $('watchBoardWrap').style.display = 'block';
+            $('watchTitle').textContent = `${g.white} – ${g.black}`;
+            renderWatchChallenge(challenges);
+            socket.emit('game:watch', { gameId: g.id });
+            renderLobby(lastLobby);
+          };
+          menu.appendChild(b);
+        });
         live.appendChild(menu);
       }
-            const t = data.tournament;
+      const t = data.tournament;
       const tCard = $('tournamentCard');
       const tInfo = $('tournamentInfo');
       if (t && t.active) {
@@ -605,22 +584,63 @@
         head.style.cssText = 'font-weight:700;color:#d4af37;margin-bottom:6px;';
         head.textContent = `Kolo ${t.round} / ${t.totalRounds} · ${fmtLabel} · Tempo ${t.tcId}`;
         tInfo.appendChild(head);
-        if (Array.isArray(t.pairings) && t.pairings.length) {
+        const curRound = Number(t.round) || 0;
+        const roundList = Array.isArray(t.roundHistory)
+          ? t.roundHistory.map((r) => ({
+              round: Number(r.round),
+              games: Array.isArray(r.games) ? r.games.slice() : new Array()
+            }))
+          : new Array();
+        if (curRound > 0) {
+          const liveGames = (Array.isArray(t.pairings) ? t.pairings : new Array()).map((p) => ({
+            white: p.white || 'Beli',
+            black: p.black || 'Crni',
+            result: p.result ? String(p.result) : 'U toku'
+          }));
+          const foundIdx = roundList.findIndex((r) => r.round === curRound);
+          if (foundIdx >= 0) roundList[foundIdx] = { round: curRound, games: liveGames };
+          else roundList.push({ round: curRound, games: liveGames });
+        }
+        roundList.sort((a, b) => a.round - b.round);
+        if (roundList.length) {
           const pTitle = document.createElement('div');
           pTitle.style.cssText = 'font-size:13px;font-weight:600;margin:4px 0;';
-          pTitle.textContent = 'Parovi trenutnog kola:';
+          pTitle.textContent = 'Parovi i rezultati po kolima:';
           tInfo.appendChild(pTitle);
-          t.pairings.forEach((p) => {
-            const pr = document.createElement('div');
-            pr.className = 'row';
-            pr.style.fontSize = '13px';
-            const left = document.createElement('span');
-            left.textContent = `${p.white} – ${p.black}`;
-            const right = document.createElement('span');
-            right.textContent = p.result ? p.result : 'U toku';
-            pr.append(left, right);
-            tInfo.appendChild(pr);
+          const rSel = document.createElement('select');
+          rSel.style.cssText = 'width:100%;margin:4px 0 6px;padding:6px 8px;font-size:14px;';
+          roundList.forEach((item) => {
+            const opt = document.createElement('option');
+            opt.value = String(item.round);
+            opt.textContent = item.round === curRound ? `${item.round}. kolo (trenutno)` : `${item.round}. kolo`;
+            rSel.appendChild(opt);
           });
+          if (!roundList.some((r) => String(r.round) === selectedTournamentRound)) {
+            selectedTournamentRound = String(curRound || roundList[roundList.length - 1].round);
+          }
+          rSel.value = selectedTournamentRound;
+          tInfo.appendChild(rSel);
+          const rRows = document.createElement('div');
+          tInfo.appendChild(rRows);
+          const paintRoundRows = () => {
+            selectedTournamentRound = rSel.value;
+            rRows.textContent = '';
+            const picked = roundList.find((r) => String(r.round) === selectedTournamentRound);
+            if (!picked) return;
+            picked.games.forEach((p) => {
+              const pr = document.createElement('div');
+              pr.className = 'row';
+              pr.style.fontSize = '13px';
+              const left = document.createElement('span');
+              left.textContent = `${p.white} – ${p.black}`;
+              const right = document.createElement('span');
+              right.textContent = p.result ? p.result : 'U toku';
+              pr.append(left, right);
+              rRows.appendChild(pr);
+            });
+          };
+          rSel.onchange = paintRoundRows;
+          paintRoundRows();
         }
         if (Array.isArray(t.standings) && t.standings.length) {
           const sTitle = document.createElement('div');
@@ -642,23 +662,21 @@
       } else {
         tCard.style.display = 'none';
       }
-
     }
-      const LATIN_WORD_MIN3_RE = /^[a-zA-ZčćžšđČĆŽŠĐ]{3,}$/;
-  function validateClientFullName(raw) {
-    const parts = String(raw || '').trim().split(/\s+/).filter(Boolean);
-    if (parts.length < 2) return null;
-    if (!parts.every((p) => LATIN_WORD_MIN3_RE.test(p))) return null;
-    return parts.map((p) => p.toLocaleLowerCase('sr')).join(' ');
-  }
+    const LATIN_WORD_MIN3_RE = /^[a-zA-ZčćžšđČĆŽŠĐ]{3,}$/;
+    function validateClientFullName(raw) {
+      const parts = String(raw || '').trim().split(/\s+/).filter(Boolean);
+      if (parts.length < 2) return null;
+      if (!parts.every((p) => LATIN_WORD_MIN3_RE.test(p))) return null;
+      return parts.map((p) => p.toLocaleLowerCase('sr')).join(' ');
+    }
 
     $('loginBtn').onclick = () => {
-          const clean = validateClientFullName($('nameInput').value);
-    if (!clean) {
-      $('duplicateNameNotice').textContent = 'Unesite puno ime i prezime latinicom (i ime i prezime moraju imati više od 2 slova).';
-      return;
-    }
-
+      const clean = validateClientFullName($('nameInput').value);
+      if (!clean) {
+        $('duplicateNameNotice').textContent = 'Unesite puno ime i prezime latinicom (i ime i prezime moraju imati više od 2 slova).';
+        return;
+      }
       $('nameInput').value = clean;
       socket.emit('auth:login', { name: clean, password: $('passInput').value, deviceId: devId() });
     };
@@ -669,8 +687,7 @@
         if (s && s.name && s.password) {
           const validName = validateClientFullName(s.name);
           if (validName) {
-                        socket.emit('auth:login', { name: validName, password: s.password, deviceId: devId() });
-
+            socket.emit('auth:login', { name: validName, password: s.password, deviceId: devId() });
           }
         }
       } catch (_) {}
@@ -692,8 +709,6 @@
       document.body.classList.add('logged-in');
       $('loginCard').style.display = 'none';
       $('appWrap').style.display = 'block';
-
-
       $('autoDisconnectBtn').style.display = 'inline-block';
       $('adminCard').style.display = isAdmin ? 'block' : 'none';
     });
@@ -834,7 +849,7 @@
       }
     });
     $('stopWatchBtn').onclick = toLobby;
-    $('abortGameBtn').onclick = () => { if (currentGame && Number(currentGame.plyCount || 0) === 0) socket.emit('game:abort', { gameId: currentGame.id }); };
+    $('abortGameBtn').onclick = () => { if (currentGame && !currentGame.tournament && Number(currentGame.plyCount || 0) === 0) socket.emit('game:abort', { gameId: currentGame.id }); };
     let resignConfirmTimer = null;
     $('resignBtn').onclick = () => {
       if (!currentGame || currentGame.status !== 'active') return;
@@ -864,7 +879,7 @@
         $('chatSendBtn').click();
       }
     });
-        socket.on('chat:message', (m) => { const d = document.createElement('div'); d.textContent = `[${m.time}] ${m.user}: ${m.text}`; $('chatLog').appendChild(d); });
+    socket.on('chat:message', (m) => { const d = document.createElement('div'); d.textContent = `[${m.time}] ${m.user}: ${m.text}`; $('chatLog').appendChild(d); });
     socket.on('chat:history', (list) => {
       $('chatLog').textContent = '';
       (Array.isArray(list) ? list : []).forEach((m) => {
@@ -875,7 +890,6 @@
       });
     });
 
-
     $('startTournamentBtn').onclick = () => socket.emit('admin:startTournament', { format: $('tFormat').value, tcId: $('tcSelect').value, totalRounds: $('tRounds').value });
     $('nextRoundBtn').onclick = () => socket.emit('admin:nextRound');
     socket.on('admin:alerts', (list) => {
@@ -883,8 +897,8 @@
       (Array.isArray(list) ? list : new Array()).forEach((a) => { const d = document.createElement('div'); d.textContent = `[${a.time}] ${a.text}`; $('alertsLog').appendChild(d); });
     });
     document.addEventListener('visibilitychange', () => { if (myName) socket.emit('player:visibility', { state: document.visibilityState }); });
-      
-        (function addClubCrestIcon() {
+
+    (function addClubCrestIcon() {
       const crestUrl = 'https://raw.' + 'githubusercontent' + '.com/kovachsstepa/Sah-klub/main/grb.png';
       document.querySelectorAll('img.club-crest').forEach((img) => {
         img.src = crestUrl;
@@ -942,7 +956,6 @@
       };
       probe.src = crestUrl + '?v=grb2';
     })();
-
   </script>
   <script>
 (function () {
@@ -1305,10 +1318,9 @@
     if (!m) return NaN;
     const now = new Date();
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), Number(m[1]), Number(m[2]), 0, 0);
-        if (d.getTime() < Date.now() - 12 * 60 * 60 * 1000) {
+    if (d.getTime() < Date.now() - 12 * 60 * 60 * 1000) {
       d.setDate(d.getDate() + 1);
     }
-
     return d.getTime();
   }
 
@@ -1744,7 +1756,7 @@
     }
   }
 
-    function buildMetaText() {
+  function buildMetaText() {
     if (!latestTournament) return '';
     const parts = [];
     const titleVal = (latestTournament.title || '').trim();
@@ -1754,7 +1766,6 @@
     if (started) parts.push('početak ' + started);
     return parts.join(' • ');
   }
-
 
   function updateFinalStandingsMeta() {
     const metaText = buildMetaText();
@@ -1784,7 +1795,7 @@
         updateFinalStandingsMeta();
       }
     });
-        socket.on('tournament:finished', (data) => {
+    socket.on('tournament:finished', (data) => {
       if (data) {
         const prev = latestTournament || {};
         latestTournament = Object.assign({}, prev, data, {
@@ -1797,7 +1808,6 @@
         updateFinalStandingsMeta();
       }
     });
-
   }
 
   const observer = new MutationObserver(() => {
@@ -1833,116 +1843,5 @@
   }, 250);
 })();
 </script>
-
-
-      
-
-
-
-<script>
-(() => {
-  if (typeof socket === 'undefined' || !socket) return;
-
-  function syncAbortButton(g) {
-    const btn = document.getElementById('abortGameBtn');
-    if (!btn) return;
-    const canAbort =
-      Boolean(g) &&
-      g.status === 'active' &&
-      !g.tournament &&
-      Number(g.plyCount || 0) === 0;
-    btn.style.display = canAbort ? '' : 'none';
-  }
-
-  socket.on('game:state', syncAbortButton);
-
-  let selectedRound = '';
-  const box = document.createElement('div');
-  box.id = 'skRoundHistoryPanel';
-  box.style.cssText = 'display:none;margin:10px 0;padding:10px;border:1px solid #d4af37;border-radius:8px;background:#0f172a;color:#f8fafc;font-size:14px;';
-
-  const sel = document.createElement('select');
-  sel.id = 'skRoundHistorySelect';
-  sel.style.cssText = 'width:100%;padding:6px 8px;margin-bottom:8px;border-radius:6px;background:#1e293b;color:#f8fafc;border:1px solid #475569;';
-
-  const list = document.createElement('div');
-  list.id = 'skRoundHistoryList';
-
-  box.appendChild(sel);
-  box.appendChild(list);
-
-  function mountBox() {
-    if (box.isConnected) return;
-    const host = document.getElementById('appWrap') || document.body;
-    host.appendChild(box);
-  }
-
-  function renderRounds(t) {
-    mountBox();
-    const currentRound = Number(t && t.round) || 0;
-    const history = Array.isArray(t && t.roundHistory)
-      ? t.roundHistory.map((r) => ({
-          round: Number(r.round),
-          games: Array.isArray(r.games) ? r.games : []
-        }))
-      : [];
-
-    if (currentRound > 0) {
-      const liveGames = (Array.isArray(t.pairings) ? t.pairings : []).map((p) => ({
-        white: p.white || 'Beli',
-        black: p.black || 'Crni',
-        result: p.result ? String(p.result) : 'U toku'
-      }));
-      const idx = history.findIndex((r) => r.round === currentRound);
-      if (idx >= 0) history[idx] = { round: currentRound, games: liveGames };
-      else history.push({ round: currentRound, games: liveGames });
-    }
-
-    history.sort((a, b) => a.round - b.round);
-    if (history.length === 0) {
-      box.style.display = 'none';
-      return;
-    }
-
-    box.style.display = 'block';
-    sel.innerHTML = '';
-    for (const item of history) {
-      const opt = document.createElement('option');
-      opt.value = String(item.round);
-      opt.textContent =
-        item.round === currentRound
-          ? `${item.round}. kolo (trenutno)`
-          : `${item.round}. kolo`;
-      sel.appendChild(opt);
-    }
-
-    if (!history.some((r) => String(r.round) === selectedRound)) {
-      selectedRound = String(currentRound || history[history.length - 1].round);
-    }
-    sel.value = selectedRound;
-
-    const paint = () => {
-      selectedRound = sel.value;
-      list.innerHTML = '';
-      const chosen = history.find((r) => String(r.round) === selectedRound);
-      if (!chosen) return;
-      chosen.games.forEach((g, i) => {
-        const row = document.createElement('div');
-        row.style.cssText = 'padding:4px 0;border-bottom:1px solid #1e293b;';
-        row.textContent = `${i + 1}. ${g.white} – ${g.black}: ${g.result || 'U toku'}`;
-        list.appendChild(row);
-      });
-    };
-
-    sel.onchange = paint;
-    paint();
-  }
-
-  socket.on('lobby:update', (data) => {
-    if (data && data.tournament) renderRounds(data.tournament);
-  });
-})();
-</script>
-
 </body>
 </html>
