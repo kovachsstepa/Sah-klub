@@ -83,6 +83,62 @@
       body.playing-focus #chatCard { flex: 0 0 280px; width: 280px; max-width: 280px; height: 100%; margin: 0; padding: 10px; display: flex !important; flex-direction: column; overflow: hidden; }
       body.playing-focus #chatLog { flex: 1 1 auto; max-height: none; overflow-y: auto; }
     }
+  body.playing-focus #playBoard,
+#playBoard,
+#watchBoard,
+.board {
+  --board-size: min(46vw, calc(100dvh - 195px), 520px);
+  width: var(--board-size) !important;
+  height: var(--board-size) !important;
+  max-width: var(--board-size) !important;
+  max-height: var(--board-size) !important;
+  aspect-ratio: 1 / 1 !important;
+  margin-inline: auto !important;
+  display: grid !important;
+  grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+  grid-template-rows: repeat(8, minmax(0, 1fr)) !important;
+}
+
+#playBoard > div,
+#watchBoard > div,
+.board > div {
+  width: 100% !important;
+  height: 100% !important;
+  aspect-ratio: 1 / 1 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: hidden !important;
+}
+
+#playBoard img,
+#playBoard svg,
+#watchBoard img,
+#watchBoard svg,
+.board img,
+.board svg {
+  width: 90% !important;
+  height: 90% !important;
+  object-fit: contain !important;
+  display: block !important;
+}
+
+@media (min-width: 900px) {
+  #abortGameBtn,
+  #resignBtn,
+  #replayBar button {
+    padding: 5px 10px !important;
+    font-size: 13px !important;
+    line-height: 1.2 !important;
+  }
+
+  #replayBar {
+    gap: 6px !important;
+    margin-block: 4px !important;
+    padding-block: 4px !important;
+  }
+}
+
   </style>
 </head>
 <body class="notranslate">
