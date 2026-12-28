@@ -1126,14 +1126,13 @@ server.listen(PORT, () => {
 });
 
 setInterval(() => {
-  if (!tournament) return;
-    if (tournamentReg.open && tournamentReg.startAt && Date.now() >= tournamentReg.startAt) {
-          let err = null;
-      try {
-        err = startRegisteredTournament();
-      } catch (e) {
-        err = String((e && e.message) || e || 'Greška pri pokretanju turnira');
-      }
+  if (tournamentReg.open && tournamentReg.startAt && Date.now() >= Number(tournamentReg.startAt)) {
+    let err = null;
+    try {
+      err = startRegisteredTournament();
+    } catch (e) {
+      err = String((e && e.message) || e || 'Greška pri pokretanju turnira');
+    }
 
     if (err) {
       tournamentReg.open = false;
@@ -1145,6 +1144,8 @@ setInterval(() => {
     return;
   }
 
+  if (!tournament) return;
+
   if (tournament.lockedScreen) {
     if (tournament.unlockAt && Date.now() >= tournament.unlockAt) {
       tournament.lockedScreen = false;
@@ -1153,7 +1154,20 @@ setInterval(() => {
     }
     return;
   }
+
   if (!tournament.active) return;
+
+  if (tournament.nextRoundAt && Date.now() >= Number(tournament.nextRoundAt)) {
+    tournament.nextRoundAt = null;
+    try {
+      startNextRound();
+    } catch (e) {
+      pushAlert(`Automatsko sledeće kolo nije uspelo: ${String((e && e.message) || e)}`);
+      broadcastLobby();
+    }
+    return;
+  }
+
   const maxR = tournament.format === 'rr' ? tournament.rrSchedule.length : tournament.totalRounds;
   if (!maxR || tournament.round < maxR) return;
   for (const g of games.values()) {
@@ -1164,9 +1178,14 @@ setInterval(() => {
   tournament.endedAt = Date.now();
   tournament.unlockAt = tournament.endedAt + 120000;
   io.emit('tournament:finished', {
+    title: tournament.title || '',
+    tcId: tournament.tcId,
+    startedAt: tournament.startedAt || null,
     standings: computeStandings(),
     endedAt: tournament.endedAt,
     unlockAt: tournament.unlockAt
   });
 }, 1000);
+
+
 
