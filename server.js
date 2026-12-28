@@ -966,6 +966,7 @@ function launchTournamentFromNames(names, { title, format, tcId, totalRounds }) 
   }
   return startNextRound();
 }
+  global.launchTournamentFromNames = launchTournamentFromNames;
 
 function startRegisteredTournament() {
   const eligible = Array.from(tournamentReg.entries.keys());
@@ -1127,18 +1128,18 @@ server.listen(PORT, () => {
 
 setInterval(() => {
   if (tournamentReg.open && tournamentReg.startAt && Date.now() >= Number(tournamentReg.startAt)) {
-    let err = null;
+        let err = null;
     try {
-            err = launchTournamentFromNames(Array.from(tournamentReg.entries.keys()), {
+      err = global.launchTournamentFromNames(Array.from(tournamentReg.entries.keys()), {
         title: tournamentReg.title,
         format: tournamentReg.format,
         tcId: tournamentReg.tcId,
         totalRounds: tournamentReg.totalRounds
       });
-
     } catch (e) {
       err = String((e && e.message) || e || 'Greška pri pokretanju turnira');
     }
+
 
     if (err) {
       tournamentReg.open = false;
