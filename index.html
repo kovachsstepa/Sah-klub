@@ -177,51 +177,88 @@
   }
 
   @media (min-width: 768px) {
-    #appWrap:has(#lobbyCard:not([style*="display: none"]):not([style*="display:none"])) {
-      display: flex !important;
-      flex-direction: column !important;
-      align-items: center !important;
-      width: 100% !important;
-      max-width: 100% !important;
-    }
-
-    #appWrap:has(#lobbyCard:not([style*="display: none"]):not([style*="display:none"])) > * {
-      width: 100% !important;
-      max-width: 520px !important;
+    body > div:has(#appWrap),
+    main:has(#appWrap),
+    .container:has(#appWrap),
+    .wrap:has(#appWrap),
+    #appWrap {
+      width: 98% !important;
+      max-width: none !important;
       margin-left: auto !important;
       margin-right: auto !important;
       box-sizing: border-box;
     }
 
-    #appWrap:has(#lobbyCard:not([style*="display: none"]):not([style*="display:none"])) > :has(#lobbyCard),
+    #appWrap {
+      display: grid !important;
+      grid-template-columns: minmax(0, 1fr) 300px !important;
+      gap: 14px !important;
+      align-items: start !important;
+    }
+
     #lobbyCard {
       width: 100% !important;
       max-width: 100% !important;
       min-height: 500px;
-      padding: 12px 16px 320px;
+      padding: 14px 16px 300px;
     }
 
     #onlinePlayersHeader,
-    #challengesWrap .row,
-    #onlineList .row {
-      max-width: 520px;
-      margin-left: auto;
-      margin-right: auto;
+    #challengesWrap,
+    #onlineList,
+    #liveGamesWrap {
+      max-width: 340px;
+      margin-left: 0 !important;
+      margin-right: auto !important;
+    }
+
+    #onlinePlayersHeader {
+      text-align: left;
     }
 
     #gameCard {
-      padding-bottom: 18px !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      padding: 8px 12px 10px !important;
+      margin: 0 !important;
+      box-sizing: border-box;
+      overflow: visible !important;
+    }
+
+    #gameHeader,
+    #firstMoveNotice,
+    #gameCard .clocks {
+      max-width: min(62vh, 470px);
+      margin: 2px auto !important;
+      font-size: 13px;
+    }
+
+    #abortGameBtn {
+      display: block;
+      margin: 4px auto !important;
+      padding: 4px 10px !important;
+      font-size: 12px !important;
     }
 
     #playBoard {
-      width: min(56vh, 430px) !important;
-      height: min(56vh, 430px) !important;
+      width: min(62vh, 470px) !important;
+      height: auto !important;
+      aspect-ratio: 1 / 1 !important;
       max-width: 100% !important;
-      margin-left: auto !important;
-      margin-right: auto !important;
+      margin: 4px auto !important;
+      box-sizing: border-box;
+      overflow: visible !important;
+    }
+
+    #replayBar,
+    #gameCard button {
+      margin-top: 4px;
+      margin-bottom: 2px;
     }
   }
 </style>
+
+
 
 
 
