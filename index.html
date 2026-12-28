@@ -1839,6 +1839,110 @@
 
 
 
+<script>
+(() => {
+  if (typeof socket === 'undefined' || !socket) return;
+
+  function syncAbortButton(g) {
+    const btn = document.getElementById('abortGameBtn');
+    if (!btn) return;
+    const canAbort =
+      Boolean(g) &&
+      g.status === 'active' &&
+      !g.tournament &&
+      Number(g.plyCount || 0) === 0;
+    btn.style.display = canAbort ? '' : 'none';
+  }
+
+  socket.on('game:state', syncAbortButton);
+
+  let selectedRound = '';
+  const box = document.createElement('div');
+  box.id = 'skRoundHistoryPanel';
+  box.style.cssText = 'display:none;margin:10px 0;padding:10px;border:1px solid #d4af37;border-radius:8px;background:#0f172a;color:#f8fafc;font-size:14px;';
+
+  const sel = document.createElement('select');
+  sel.id = 'skRoundHistorySelect';
+  sel.style.cssText = 'width:100%;padding:6px 8px;margin-bottom:8px;border-radius:6px;background:#1e293b;color:#f8fafc;border:1px solid #475569;';
+
+  const list = document.createElement('div');
+  list.id = 'skRoundHistoryList';
+
+  box.appendChild(sel);
+  box.appendChild(list);
+
+  function mountBox() {
+    if (box.isConnected) return;
+    const host = document.getElementById('appWrap') || document.body;
+    host.appendChild(box);
+  }
+
+  function renderRounds(t) {
+    mountBox();
+    const currentRound = Number(t && t.round) || 0;
+    const history = Array.isArray(t && t.roundHistory)
+      ? t.roundHistory.map((r) => ({
+          round: Number(r.round),
+          games: Array.isArray(r.games) ? r.games : []
+        }))
+      : [];
+
+    if (currentRound > 0) {
+      const liveGames = (Array.isArray(t.pairings) ? t.pairings : []).map((p) => ({
+        white: p.white || 'Beli',
+        black: p.black || 'Crni',
+        result: p.result ? String(p.result) : 'U toku'
+      }));
+      const idx = history.findIndex((r) => r.round === currentRound);
+      if (idx >= 0) history[idx] = { round: currentRound, games: liveGames };
+      else history.push({ round: currentRound, games: liveGames });
+    }
+
+    history.sort((a, b) => a.round - b.round);
+    if (history.length === 0) {
+      box.style.display = 'none';
+      return;
+    }
+
+    box.style.display = 'block';
+    sel.innerHTML = '';
+    for (const item of history) {
+      const opt = document.createElement('option');
+      opt.value = String(item.round);
+      opt.textContent =
+        item.round === currentRound
+          ? `${item.round}. kolo (trenutno)`
+          : `${item.round}. kolo`;
+      sel.appendChild(opt);
+    }
+
+    if (!history.some((r) => String(r.round) === selectedRound)) {
+      selectedRound = String(currentRound || history[history.length - 1].round);
+    }
+    sel.value = selectedRound;
+
+    const paint = () => {
+      selectedRound = sel.value;
+      list.innerHTML = '';
+      const chosen = history.find((r) => String(r.round) === selectedRound);
+      if (!chosen) return;
+      chosen.games.forEach((g, i) => {
+        const row = document.createElement('div');
+        row.style.cssText = 'padding:4px 0;border-bottom:1px solid #1e293b;';
+        row.textContent = `${i + 1}. ${g.white} – ${g.black}: ${g.result || 'U toku'}`;
+        list.appendChild(row);
+      });
+    };
+
+    sel.onchange = paint;
+    paint();
+  }
+
+  socket.on('lobby:update', (data) => {
+    if (data && data.tournament) renderRounds(data.tournament);
+  });
+})();
+</script>
 
 </body>
 </html>
