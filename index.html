@@ -1837,83 +1837,112 @@
 </script>
 <script>
 (() => {
-  let reviewMode = false;
-  let selectedSq = null;
-  let savedBoardHtml = null;
+  let analysisSelected = null;
+  let savedPlayHtml = null;
 
-  function clearSelection() {
-    if (selectedSq) {
-      selectedSq.style.outline = '';
-      selectedSq = null;
+  function canAnalyzeFinishedGame() {
+    if (typeof currentGame === 'undefined' || !currentGame) return false;
+    if (currentGame.status === 'active') return false;
+    if (typeof myColor !== 'function') return false;
+    const c = myColor();
+    return c === 'w' || c === 'b';
+  }
+
+  function clearAnalysisMark() {
+    if (analysisSelected) {
+      analysisSelected.style.outline = '';
+      analysisSelected = null;
     }
   }
 
-  function exitAnalysisAndRestore() {
-    clearSelection();
-    if (savedBoardHtml !== null) {
-      const board = document.querySelector('.board');
-      if (board) board.innerHTML = savedBoardHtml;
-      savedBoardHtml = null;
+  function restoreRealPosition() {
+    clearAnalysisMark();
+    if (savedPlayHtml !== null) {
+      const board = document.getElementById('playBoard');
+      if (board) board.innerHTML = savedPlayHtml;
+      savedPlayHtml = null;
     }
   }
 
-  function isGameFinishedVisible() {
-    const txt = (document.body && document.body.innerText) || '';
-    return /(pobedio|remi|mat|predaja|isteklo\s+vreme|nova\s+partija|nazad\s+u\s+lobi|1-0|0-1|½-½)/i.test(txt);
+  function movePieceLocally(fromSq, toSq) {
+    const board = document.getElementById('playBoard');
+    if (!board || !fromSq || !toSq || fromSq === toSq) return;
+    if (savedPlayHtml === null) savedPlayHtml = board.innerHTML;
+    const pc = fromSq.querySelector('.piece');
+    if (!pc) return;
+    const targetPc = toSq.querySelector('.piece');
+    if (targetPc) targetPc.remove();
+    toSq.appendChild(pc);
   }
 
-  document.addEventListener('click', (e) => {
+  document.addEventListener('pointerdown', (e) => {
     const t = e.target;
     if (!t || !t.closest) return;
 
-    const navBtn = t.closest('#prevPosBtn, #nextPosBtn, #firstPosBtn, #lastPosBtn, [id*="prev" i], [id*="next" i]');
-    if (navBtn) {
-      exitAnalysisAndRestore();
-      if (/prev|first/i.test(navBtn.id || '')) {
-        reviewMode = true;
-      } else if (/last/i.test(navBtn.id || '') && !isGameFinishedVisible()) {
-        reviewMode = false;
-      }
+    if (t.closest('#prevPosBtn, #nextPosBtn')) {
+      restoreRealPosition();
       return;
     }
 
-    const sq = t.closest('.board .sq');
-    if (!sq) return;
-
-    if (!reviewMode && !isGameFinishedVisible()) return;
-
-    const board = sq.closest('.board');
-    if (!board) return;
-
-    if (!selectedSq) {
-      const piece = sq.querySelector('.piece');
-      if (!piece) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      selectedSq = sq;
-      sq.style.outline = '3px solid #d4af37';
-      return;
-    }
+    const sq = t.closest('#playBoard .sq');
+    if (!sq || !canAnalyzeFinishedGame()) return;
 
     e.preventDefault();
     e.stopImmediatePropagation();
 
-    if (selectedSq === sq) {
-      clearSelection();
+    const pc = sq.querySelector('.piece');
+    if (analysisSelected) {
+      if (analysisSelected === sq) {
+        clearAnalysisMark();
+        return;
+      }
+      movePieceLocally(analysisSelected, sq);
+      clearAnalysisMark();
       return;
     }
 
-    if (savedBoardHtml === null) {
-      savedBoardHtml = board.innerHTML;
-    }
+    if (!pc) return;
 
-    const movingPiece = selectedSq.querySelector('.piece');
-    if (movingPiece) {
-      const existingTarget = sq.querySelector('.piece');
-      if (existingTarget) existingTarget.remove();
-      sq.appendChild(movingPiece);
-    }
-    clearSelection();
+    const sx = e.clientX;
+    const sy = e.clientY;
+    let drag = false;
+    let ghost = null;
+
+    const onMove = (ev) => {
+      if (!drag && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 5) {
+        drag = true;
+        pc.style.visibility = 'hidden';
+        ghost = document.createElement('div');
+        ghost.className = 'ghost-piece';
+        ghost.appendChild(pc.cloneNode(true));
+        ghost.firstChild.style.visibility = 'visible';
+        document.body.appendChild(ghost);
+      }
+      if (ghost) {
+        ghost.style.left = ev.clientX + 'px';
+        ghost.style.top = ev.clientY + 'px';
+      }
+    };
+
+    const onUp = (ev) => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      if (ghost) ghost.remove();
+      pc.style.visibility = 'visible';
+      if (drag) {
+        const hit = document.elementFromPoint(ev.clientX, ev.clientY);
+        const dst = hit && hit.closest ? hit.closest('#playBoard .sq') : null;
+        if (dst && dst !== sq) {
+          movePieceLocally(sq, dst);
+        }
+      } else {
+        analysisSelected = sq;
+        sq.style.outline = '3px solid #d4af37';
+      }
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
   }, true);
 
   const histBox = document.createElement('div');
@@ -1970,6 +1999,7 @@
   }, 300);
 })();
 </script>
+
 
 
 </body>
