@@ -1682,6 +1682,149 @@
     }
   });
 </script>
+<script>
+(() => {
+  let latestTournament = null;
+  let shownFirstRoundFor = null;
+  let firstRoundUntil = 0;
+
+  const bar = document.createElement('div');
+  bar.id = 'nextRoundCountdownBar';
+  bar.style.cssText = 'display:none;position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:99999;background:#0f172a;color:#f8fafc;border:2px solid #d4af37;padding:8px 16px;border-radius:8px;font-weight:700;font-size:15px;box-shadow:0 4px 16px rgba(0,0,0,0.45);white-space:nowrap;';
+  document.body.appendChild(bar);
+
+  const r1Overlay = document.createElement('div');
+  r1Overlay.id = 'round1PreviewOverlay';
+  r1Overlay.style.cssText = 'display:none;position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,0.88);align-items:center;justify-content:center;padding:16px;';
+  document.body.appendChild(r1Overlay);
+
+  function showFirstRoundTable(t) {
+    if (!t || !t.active || Number(t.round) !== 1 || !Array.isArray(t.pairings) || t.pairings.length === 0) return;
+    const key = String(t.startedAt || t.title || 'r1');
+    if (shownFirstRoundFor === key) return;
+    shownFirstRoundFor = key;
+    firstRoundUntil = Date.now() + 10000;
+    renderFirstRoundOverlay(t);
+  }
+
+  function renderFirstRoundOverlay(t) {
+    const leftSec = Math.max(0, Math.ceil((firstRoundUntil - Date.now()) / 1000));
+    if (leftSec <= 0) {
+      r1Overlay.style.display = 'none';
+      return;
+    }
+    const rows = (t.pairings || []).map((p, idx) => {
+      const w = p.white || 'Beli';
+      const b = p.black || 'Crni';
+      return `<tr><td style="padding:6px 10px;border-bottom:1px solid #334155;">${idx + 1}.</td><td style="padding:6px 10px;border-bottom:1px solid #334155;font-weight:600;">${w}</td><td style="padding:6px 10px;border-bottom:1px solid #334155;text-align:center;">—</td><td style="padding:6px 10px;border-bottom:1px solid #334155;font-weight:600;">${b}</td></tr>`;
+    }).join('');
+
+    r1Overlay.innerHTML = `
+      <div style="background:#0f172a;color:#f8fafc;border:2px solid #d4af37;border-radius:12px;max-width:460px;width:100%;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,0.6);">
+        <div style="font-size:17px;font-weight:700;margin-bottom:4px;text-align:center;">${t.title ? t.title + ' — ' : ''}Parovi 1. kola</div>
+        <div style="font-size:14px;color:#d4af37;font-weight:700;margin-bottom:12px;text-align:center;">Turnir počinje za ${leftSec} s</div>
+        <table style="width:100%;border-collapse:collapse;font-size:14px;">${rows}</table>
+      </div>
+    `;
+    r1Overlay.style.display = 'flex';
+  }
+
+  function formatStartTime(ts) {
+    if (!ts) return '';
+    try {
+      return new Date(Number(ts)).toLocaleString('sr-RS', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function buildMetaText() {
+    if (!latestTournament) return '';
+    const parts = [];
+    if (latestTournament.title) parts.push(latestTournament.title);
+    if (latestTournament.tcId) parts.push('tempo ' + latestTournament.tcId);
+    const started = formatStartTime(latestTournament.startedAt);
+    if (started) parts.push('početak ' + started);
+    return parts.join(' • ');
+  }
+
+  function updateFinalStandingsMeta() {
+    const metaText = buildMetaText();
+    if (!metaText) return;
+    const nodes = document.querySelectorAll('h1,h2,h3,h4,div,span,strong,b,p');
+    for (const el of nodes) {
+      if (el.id === 'nextRoundCountdownBar' || el.children.length > 0) continue;
+      const txt = (el.textContent || '').trim();
+      if (/(konač(an|ni)\s+poredak|poredak\s+turnira|turnir\s+je\s+završen)/i.test(txt) && !el.dataset.metaAdded) {
+        el.dataset.metaAdded = '1';
+        const info = document.createElement('div');
+        info.style.cssText = 'font-weight:400;font-size:13px;margin-top:4px;opacity:0.9;';
+        info.textContent = metaText;
+        el.insertAdjacentElement('afterend', info);
+      }
+    }
+  }
+
+  let hooked = false;
+  function hookSocket() {
+    if (hooked || typeof socket === 'undefined' || !socket || !socket.on) return;
+    hooked = true;
+    socket.on('lobby:update', (payload) => {
+      if (payload && payload.tournament) {
+        latestTournament = Object.assign({}, latestTournament || {}, payload.tournament);
+        showFirstRoundTable(latestTournament);
+        updateFinalStandingsMeta();
+      }
+    });
+    socket.on('tournament:finished', (data) => {
+      if (data) {
+        latestTournament = Object.assign({}, latestTournament || {}, data, { active: false, nextRoundAt: null });
+        updateFinalStandingsMeta();
+      }
+    });
+  }
+
+  const observer = new MutationObserver(() => {
+    updateFinalStandingsMeta();
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+
+  setInterval(() => {
+    hookSocket();
+    updateFinalStandingsMeta();
+
+    if (firstRoundUntil > 0 && latestTournament) {
+      renderFirstRoundOverlay(latestTournament);
+      if (Date.now() >= firstRoundUntil) firstRoundUntil = 0;
+    }
+
+    const targetAt = latestTournament && latestTournament.active && latestTournament.nextRoundAt
+      ? Number(latestTournament.nextRoundAt)
+      : null;
+    if (!targetAt) {
+      bar.style.display = 'none';
+      return;
+    }
+    const leftSec = Math.max(0, Math.ceil((targetAt - Date.now()) / 1000));
+    if (leftSec <= 0) {
+      bar.style.display = 'none';
+      return;
+    }
+    const m = String(Math.floor(leftSec / 60)).padStart(2, '0');
+    const s = String(leftSec % 60).padStart(2, '0');
+    bar.textContent = `Sledeće kolo počinje za ${m}:${s}`;
+    bar.style.display = 'block';
+  }, 250);
+})();
+</script>
+
+</script>
 
 </body>
 </html>
