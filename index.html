@@ -177,28 +177,27 @@
   }
 
   @media (min-width: 768px) {
-    body > div:has(#appWrap),
-    main:has(#appWrap),
-    .container:has(#appWrap),
-    .wrap:has(#appWrap),
-    #appWrap {
-      width: 98% !important;
+    html body #appWrap,
+    html body #appWrap > * {
       max-width: none !important;
-      margin-left: auto !important;
-      margin-right: auto !important;
       box-sizing: border-box;
     }
 
-    #appWrap {
+    html body #appWrap,
+    html body #appWrap:has(#lobbyCard:not([style*="display: none"]):not([style*="display:none"])),
+    html body #appWrap:has(#lobbyCard:not([style*="display: none"]):not([style*="display:none"])) > div:has(> #lobbyCard) {
       display: grid !important;
-      grid-template-columns: minmax(0, 1fr) 300px !important;
-      gap: 14px !important;
+      grid-template-columns: minmax(0, 1fr) 230px !important;
+      gap: 12px !important;
       align-items: start !important;
+      width: 98% !important;
+      margin-left: auto !important;
+      margin-right: auto !important;
     }
 
-    #lobbyCard {
+    html body #lobbyCard {
       width: 100% !important;
-      max-width: 100% !important;
+      max-width: none !important;
       min-height: 500px;
       padding: 14px 16px 300px;
     }
@@ -219,7 +218,7 @@
     #gameCard {
       width: 100% !important;
       max-width: 100% !important;
-      padding: 8px 12px 10px !important;
+      padding: 4px 10px 6px !important;
       margin: 0 !important;
       box-sizing: border-box;
       overflow: visible !important;
@@ -228,42 +227,42 @@
     #gameHeader,
     #firstMoveNotice,
     #gameCard .clocks {
-      max-width: min(62vh, 470px);
-      margin: 2px auto !important;
-      font-size: 13px;
+      max-width: min(79vh, 620px);
+      margin: 1px auto !important;
+      font-size: 12px;
+      line-height: 1.25;
     }
 
     #abortGameBtn {
-      display: block;
-      margin: 4px auto !important;
-      padding: 4px 10px !important;
-      font-size: 12px !important;
+      display: inline-block;
+      margin: 2px auto !important;
+      padding: 2px 8px !important;
+      font-size: 11px !important;
     }
 
     #playBoard {
-      width: min(62vh, 470px) !important;
+      width: min(79vh, 620px) !important;
       height: auto !important;
       aspect-ratio: 1 / 1 !important;
       max-width: 100% !important;
-      margin: 4px auto !important;
+      margin: 2px auto !important;
       box-sizing: border-box;
       overflow: visible !important;
     }
 
     #replayBar,
+    #gameCard .controls,
     #gameCard button {
-      margin-top: 4px;
-      margin-bottom: 2px;
+      margin-top: 2px;
+      margin-bottom: 1px;
+      padding-top: 3px;
+      padding-bottom: 3px;
     }
   }
 </style>
 
 
-
-
-
-
-      <div id="liveGamesWrap"></div>
+ <div id="liveGamesWrap"></div>
     </div>
     <div id="gameCard" class="card" style="display:none;">
       <div id="gameHeader"></div>
