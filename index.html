@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Šah klub Živojin Brajić Vojvoda Stepa</title>
-  <style>
+    <style>
     * { box-sizing: border-box; }
     body { margin: 0; padding: 12px; font-family: system-ui, sans-serif; background: #0b1220; color: #f1f5f9; text-align: center; }
     h1, h2, h3, h4 { margin: 8px 0; color: #f8fafc; }
@@ -23,18 +23,13 @@
     .player-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .h2h-badges { flex-shrink: 0; font-size: 12px; padding: 2px 6px; border-radius: 4px; background: #1e293b; color: #cbd5e1; white-space: nowrap; }
     #duplicateNameNotice { color: #f87171; font-size: 13px; margin-top: 6px; min-height: 18px; }
-    .board { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); border: 5px solid #d4af37; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 2px #0f172a, 0 0 18px rgba(212, 175, 55, 0.35); width: 100%; max-width: 360px; aspect-ratio: 1 / 1; margin: 10px auto; touch-action: none; user-select: none; }
-    .sq { display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer; }
+    .board { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-template-rows: repeat(8, minmax(0, 1fr)); border: 4px solid #b8b8b8; outline: 2px solid #787878; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 2px #0f172a, 0 0 18px rgba(212, 175, 55, 0.35); width: min(92vw, 420px); height: min(92vw, 420px); aspect-ratio: 1 / 1; margin: 10px auto; touch-action: none; user-select: none; }
+    .sq { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer; }
     .sq.light { background: #e8e8e8; }
     .sq.dark { background: #8f8f8f; }
-    .board { border: 4px solid #b8b8b8; outline: 2px solid #787878; }
-    @media (min-width: 900px) {
-      body, #appWrap, #loginCard, #lastGameOutcomeBar { max-width: 960px !important; }
-      .board { max-width: 620px !important; width: 620px !important; margin-left: auto; margin-right: auto; }
-    }
     .sq.sel { outline: 3px solid #d4af37; outline-offset: -3px; }
     .piece { width: 92%; height: 92%; display: flex; align-items: center; justify-content: center; pointer-events: none; font-size: 34px; line-height: 1; font-family: "DejaVu Sans", "Segoe UI Symbol", "Noto Sans Symbols 2", serif; }
-    .piece img { width: 88%; height: 88%; }
+    .piece img { width: 88%; height: 88%; object-fit: contain; display: block; }
     .piece.wp { color: #ffffff; text-shadow: 0 0 2px #000, 0 1px 2px #000, 1px 0 1px #000, -1px 0 1px #000, 0 -1px 1px #000; }
     .piece.bp { color: #111827; text-shadow: 0 0 2px #f8fafc, 0 1px 1px #f8fafc; }
     .ghost-piece { position: fixed; z-index: 9999; pointer-events: none; width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; transform: translate(-50%, -50%); }
@@ -60,29 +55,35 @@
     body.playing-focus #autoDisconnectBtn,
     body.playing-focus #authorCreditLine { display: none !important; }
     body.playing-focus #gameCard { max-width: min(96vw, 490px); padding: 10px; }
-    body.playing-focus #playBoard { max-width: min(92vw, 460px); }
+    body.playing-focus #playBoard { width: min(92vw, 460px); height: min(92vw, 460px); }
     #chatLog, #alertsLog { max-height: 190px; overflow-y: auto; font-size: 13px; background: #020617; padding: 8px; border-radius: 6px; margin-bottom: 8px; }
     #autoDisconnectBtn { font-size: 13px; padding: 6px 14px; max-width: 220px; margin: 16px auto 4px; display: inline-block; }
     #authorCreditLine { font-size: 12px; color: #94a3b8; margin-bottom: 12px; }
     @media (min-width: 900px) {
       .club-crest { width: 48px; height: 48px; }
-      .card, #lastGameOutcomeBar { max-width: 920px; }
+      .card, #lastGameOutcomeBar { max-width: 960px; }
       #lobbyPreviewBoardWrap { width: 100%; height: 155px; margin: 10px auto; border: 3px solid #d4af37; border-radius: 12px; overflow: hidden; background: #ebe0cc; display: flex; align-items: center; justify-content: center; }
       body:not(.logged-in) #appWrap { display: none !important; }
-      body.logged-in:not(.playing-focus) #appWrap { max-width: 920px; margin: 0 auto; display: flex !important; flex-wrap: wrap; gap: 12px; align-items: flex-start; text-align: left; }
+      body.logged-in:not(.playing-focus) #appWrap { max-width: 960px; margin: 0 auto; display: flex !important; flex-wrap: wrap; gap: 12px; align-items: flex-start; text-align: left; }
       body:not(.playing-focus) #lobbyCard { flex: 0 0 310px; max-width: 310px; margin: 0; }
       body:not(.playing-focus) #chatCard { flex: 1 1 0; min-width: 0; max-width: none; margin: 0; }
       body:not(.playing-focus) #gameCard,
       body:not(.playing-focus) #watchBoardWrap,
-      body:not(.playing-focus) #adminCard { flex: 0 0 100%; max-width: 920px; margin: 0; }
-      .board { max-width: 520px; }
-      body.playing-focus { overflow: hidden; height: 100vh; padding: 6px; }
-      body.playing-focus #appWrap { max-width: 1100px; height: 100%; margin: 0 auto; display: flex !important; flex-wrap: nowrap; gap: 12px; align-items: stretch; justify-content: center; text-align: left; }
-      body.playing-focus #gameCard { flex: 1 1 auto; min-width: 0; max-width: 800px; height: 100%; margin: 0; padding: 8px 12px; display: flex !important; flex-direction: column; justify-content: center; overflow: hidden; }
-      body.playing-focus #playBoard { width: min(520px, calc(100vh - 155px)); max-width: 520px; margin: 4px auto; }
-      body.playing-focus #chatCard { flex: 0 0 280px; width: 280px; max-width: 280px; height: 100%; margin: 0; padding: 10px; display: flex !important; flex-direction: column; overflow: hidden; }
+      body:not(.playing-focus) #adminCard { flex: 0 0 100%; max-width: 960px; margin: 0; }
+      .board { width: 520px; height: 520px; }
+      body.playing-focus { overflow: hidden; height: 100dvh; padding: 6px; }
+      body.playing-focus #appWrap { width: 100%; max-width: 1180px; height: 100%; margin: 0 auto; display: flex !important; flex-wrap: nowrap; gap: 12px; align-items: stretch; justify-content: center; text-align: left; }
+      body.playing-focus #gameCard { flex: 1 1 auto; min-width: 0; max-width: none; height: 100%; margin: 0; padding: 6px 12px; display: flex !important; flex-direction: column; justify-content: center; overflow: hidden; }
+      body.playing-focus .clocks { font-size: 14px; margin: 3px 0; }
+      body.playing-focus .controls { gap: 5px; margin-top: 4px; }
+      body.playing-focus .controls button { font-size: 13px; padding: 5px 10px; }
+      body.playing-focus #playBoard { --s: min(56vw, calc(100dvh - 150px), 620px); width: var(--s); height: var(--s); flex-shrink: 0; margin: 4px auto; }
+      body.playing-focus #chatCard { flex: 0 0 300px; width: 300px; max-width: 300px; height: 100%; margin: 0; padding: 10px; display: flex !important; flex-direction: column; overflow: hidden; }
       body.playing-focus #chatLog { flex: 1 1 auto; max-height: none; overflow-y: auto; }
     }
+  </style>
+
+  
   body.playing-focus #playBoard,
 #playBoard,
 #watchBoard,
