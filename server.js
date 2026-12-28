@@ -248,6 +248,7 @@ function broadcastLobby() {
 function gamePayload(g) {
   const now = Date.now();
   const isFirst = (g.plyCount || 0) === 0;
+  const clockFrozen = isFirst && (!g.tournament || Boolean(g.firstMoveDeadline));
   return {
     id: g.id,
     white: g.white,
@@ -255,8 +256,8 @@ function gamePayload(g) {
     fen: g.fen,
     turn: g.turn,
     tc: g.tc,
-        whiteMs: g.status === 'active' && !isFirst && g.turn === 'w' ? Math.max(0, g.whiteMs - Math.max(0, now - (g.lastTick || now))) : g.whiteMs,
-    blackMs: g.status === 'active' && !isFirst && g.turn === 'b' ? Math.max(0, g.blackMs - Math.max(0, now - (g.lastTick || now))) : g.blackMs,
+    whiteMs: g.status === 'active' && !clockFrozen && g.turn === 'w' ? Math.max(0, g.whiteMs - Math.max(0, now - (g.lastTick || now))) : g.whiteMs,
+    blackMs: g.status === 'active' && !clockFrozen && g.turn === 'b' ? Math.max(0, g.blackMs - Math.max(0, now - (g.lastTick || now))) : g.blackMs,
 
     plyCount: g.plyCount || 0,
     firstMoveLeftMs: isFirst && g.firstMoveDeadline ? Math.max(0, g.firstMoveDeadline - now) : 0,
@@ -398,13 +399,34 @@ setInterval(() => {
       if (typeof g.initialWhiteMs === 'number') {
         g.whiteMs = g.initialWhiteMs;
       }
-      if (g.firstMoveDeadline && now >= g.firstMoveDeadline) {
+            if (g.firstMoveDeadline && now >= g.firstMoveDeadline) {
+        if (g.tournament) {
+                if (g.firstMoveDeadline && now >= g.firstMoveDeadline) {
         if (g.tournament) {
           g.firstMoveDeadline = null;
           g.lastTick = now;
+          const payload = gamePayload(g);
+          for (const name of new Array(g.white, g.black)) {
+            const u = users.get(name);
+            if (u && u.socketId) io.to(u.socketId).emit('game:state', payload);
+          }
+          io.to(`watch:${g.id}`).emit('watch:state', payload);
         } else {
           finishGame(g, '0-0', 'Isteklo 40 sekundi za prvi potez (0-0)');
         }
+      }
+
+          const payload = gamePayload(g);
+          for (const name of new Array(g.white, g.black)) {
+            const u = users.get(name);
+            if (u && u.socketId) io.to(u.socketId).emit('game:state', payload);
+          }
+          io.to(`watch:${g.id}`).emit('watch:state', payload);
+        } else {
+          finishGame(g, '0-0', 'Isteklo 40 sekundi za prvi potez (0-0)');
+        }
+      }
+
       }
       continue;
     }
@@ -731,6 +753,8 @@ io.on('connection', (socket) => {
     const me = socketToUser.get(socket.id);
     const g = games.get(gameId);
     if (!me || !g || g.status !== 'active') return;
+        if (g.tournament) return;
+
     if (g.white !== me && g.black !== me) return;
     if ((g.plyCount || 0) > 0) return;
     finishGame(g, '0-0', 'Partija prekinuta pre prvog poteza');
