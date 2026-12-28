@@ -1129,7 +1129,13 @@ server.listen(PORT, () => {
 setInterval(() => {
   if (!tournament) return;
     if (tournamentReg.open && tournamentReg.startAt && Date.now() >= tournamentReg.startAt) {
-    const err = startRegisteredTournament();
+          let err = null;
+      try {
+        err = startRegisteredTournament();
+      } catch (e) {
+        err = String((e && e.message) || e || 'Greška pri pokretanju turnira');
+      }
+
     if (err) {
       tournamentReg.open = false;
       tournamentReg.startAt = null;
