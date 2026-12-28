@@ -225,16 +225,33 @@
     }
 
     #gameHeader,
-    #firstMoveNotice,
-    #gameCard .clocks {
+    #firstMoveNotice {
       max-width: min(79vh, 620px);
       margin: 1px auto !important;
       font-size: 12px;
       line-height: 1.25;
+      text-align: center;
+    }
+
+    #gameCard .clocks {
+      display: flex !important;
+      justify-content: space-between !important;
+      align-items: center !important;
+      gap: 12px !important;
+      max-width: min(79vh, 620px);
+      margin: 3px auto !important;
+      padding: 6px 14px !important;
+      box-sizing: border-box;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(125, 211, 252, 0.35);
+      border-radius: 8px;
+      color: #7dd3fc;
+      font-size: 16px !important;
+      font-weight: 700 !important;
     }
 
     #abortGameBtn {
-      display: inline-block;
+      display: block;
       margin: 2px auto !important;
       padding: 2px 8px !important;
       font-size: 11px !important;
@@ -250,6 +267,19 @@
       overflow: visible !important;
     }
 
+    #gameStatus,
+    #watchersNotice,
+    #replayBar,
+    #gameCard .controls {
+      max-width: min(79vh, 620px);
+      margin: 2px auto !important;
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      transform: translateY(-10px);
+    }
+
     #replayBar,
     #gameCard .controls,
     #gameCard button {
@@ -257,6 +287,27 @@
       margin-bottom: 1px;
       padding-top: 3px;
       padding-bottom: 3px;
+    }
+
+    #appWrap > :last-child,
+    #appWrap > :last-child * {
+      max-width: 100%;
+      box-sizing: border-box;
+    }
+
+    #appWrap > :last-child form,
+    #appWrap > :last-child .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 12px !important;
+      transform: translateY(-10px);
+    }
+
+    #appWrap > :last-child input[type="text"],
+    #appWrap > :last-child input:not([type]) {
+      width: 100% !important;
+      min-width: 0 !important;
     }
   }
 </style>
