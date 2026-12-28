@@ -114,16 +114,13 @@
       <div id="challengesWrap"></div>
       <div id="onlineList"></div>
    <div id="lobbyPreviewBoardWrap" style="display:none;"></div>
-
-      <style>
+<style>
   div:has(> #onlineList),
   section:has(> #onlineList) {
-    grid-column: 1 / -1 !important;
-    width: 100% !important;
-    max-width: 100% !important;
+    width: 100%;
     min-height: 430px;
-    margin: 0 auto 12px !important;
-    padding: 10px 10px 270px !important;
+    margin: 0 auto 12px;
+    padding: 10px 10px 270px;
     box-sizing: border-box;
     background-color: #0f172a;
     background-image: url('/lobby-bg.png');
@@ -181,42 +178,16 @@
   }
 
   @media (min-width: 768px) {
-    div:has(> div > #onlineList),
-    section:has(> div > #onlineList),
-    main:has(#onlineList) {
-      display: flex !important;
-      flex-direction: column !important;
-      align-items: center !important;
-      width: 100% !important;
-      max-width: 100% !important;
-    }
-
-    div:has(> #onlineList),
-    section:has(> #onlineList) {
-      width: 100% !important;
-      max-width: 100% !important;
-      min-height: 520px;
-      padding: 12px 16px 340px !important;
-    }
-
-    div:has(> #onlineList) ~ *,
-    section:has(> #onlineList) ~ * {
-      width: 100% !important;
-      max-width: 520px !important;
-      margin-left: auto !important;
-      margin-right: auto !important;
-      box-sizing: border-box;
-    }
-
     #onlinePlayersHeader,
-    #challengesWrap,
-    #onlineList {
+    #challengesWrap .row,
+    #onlineList .row {
       max-width: 520px;
-      margin-left: auto !important;
-      margin-right: auto !important;
+      margin-left: auto;
+      margin-right: auto;
     }
   }
 </style>
+
 
 
       <div id="liveGamesWrap"></div>
