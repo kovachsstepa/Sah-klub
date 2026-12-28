@@ -209,6 +209,9 @@ function broadcastLobby() {
   const tSummary = {
     active: tournament.active,
         title: tournament.title || '',
+    startedAt: tournament.startedAt || null,
+    nextRoundAt: tournament.nextRoundAt || null,
+    players: tournament.players || {},
 
     format: tournament.format,
     tcId: tournament.tcId,
