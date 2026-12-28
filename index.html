@@ -114,8 +114,7 @@
       <div id="challengesWrap"></div>
       <div id="onlineList"></div>
    <div id="lobbyPreviewBoardWrap" style="display:none;"></div>
-    
-<style>
+    <style>
   body:has(#loginCard:not([style*="display: none"]):not([style*="display:none"])) #chatCard,
   body:has(#loginCard:not([style*="display: none"]):not([style*="display:none"])) #groupChatCard,
   body:has(#loginCard:not([style*="display: none"]):not([style*="display:none"])) div:has(> #chatInput),
@@ -433,9 +432,55 @@
       box-sizing: border-box !important;
     }
   }
-</style>
 
-   <div id="liveGamesWrap"></div>
+  @media (max-width: 767px) {
+    #gameCard .clocks > *:first-child {
+      background: #f8fafc !important;
+      color: #0f172a !important;
+    }
+
+    #gameCard .clocks > *:last-child {
+      background: #0f172a !important;
+      color: #f8fafc !important;
+    }
+  }
+</style>
+<script>
+(() => {
+  const bar = document.getElementById("replayBar");
+  if (!bar) return;
+
+  const pattern = new RegExp("^(\\s*)(\\d+)\\s*/\\s*(\\d+)(\\s*)$");
+  const lastFormatted = new WeakMap();
+  const formatMoves = () => {
+    const walker = document.createTreeWalker(bar, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      const val = node.nodeValue;
+      if (lastFormatted.get(node) === val) continue;
+      const m = val.match(pattern);
+      if (!m) continue;
+      const curPly = Number(m.at(2));
+      const totalPly = Number(m.at(3));
+      const curMove = curPly > 0 ? Math.ceil(curPly / 2) : 0;
+      const totalMoves = totalPly > 0 ? Math.ceil(totalPly / 2) : 0;
+      const next = m.at(1) + curMove + " / " + totalMoves + m.at(4);
+      lastFormatted.set(node, next);
+      if (val !== next) node.nodeValue = next;
+    }
+  };
+
+  new MutationObserver(formatMoves).observe(bar, {
+    childList: true,
+    subtree: true,
+    characterData: true
+  });
+  formatMoves();
+})();
+</script>
+
+
+ <div id="liveGamesWrap"></div>
     </div>
     <div id="gameCard" class="card" style="display:none;">
       <div id="gameHeader"></div>
