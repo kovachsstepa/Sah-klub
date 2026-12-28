@@ -115,6 +115,13 @@
       <div id="onlineList"></div>
    <div id="lobbyPreviewBoardWrap" style="display:none;"></div>
 <style>
+  body:has(#loginCard:not([style*="display: none"]):not([style*="display:none"])) #chatCard,
+  body:has(#loginCard:not([style*="display: none"]):not([style*="display:none"])) #groupChatCard,
+  body:has(#loginCard:not([style*="display: none"]):not([style*="display:none"])) div:has(> #chatInput),
+  body:has(#loginCard:not([style*="display: none"]):not([style*="display:none"])) div:has(> * > #chatInput) {
+    display: none !important;
+  }
+
   #lobbyCard {
     width: 100%;
     min-height: 430px;
@@ -278,37 +285,39 @@
     #watchersNotice,
     #replayBar {
       max-width: min(79vh, 620px);
-      margin: 1px auto 0 !important;
+      margin: 0 auto !important;
+      padding: 0 !important;
       display: flex !important;
       justify-content: center !important;
       align-items: center !important;
-      gap: 6px !important;
-      font-size: 11px !important;
-      line-height: 1.1 !important;
+      gap: 4px !important;
+      font-size: 10px !important;
+      line-height: 1 !important;
     }
 
     #replayBar button {
-      font-size: 11px !important;
-      padding: 2px 7px !important;
-      line-height: 1.1 !important;
+      font-size: 10px !important;
+      padding: 1px 5px !important;
+      line-height: 1 !important;
       margin: 0 !important;
     }
 
     #gameCard .controls {
       max-width: min(79vh, 620px);
       width: 100%;
-      margin: 3px auto 0 !important;
+      margin: -2px auto 0 !important;
       display: grid !important;
-      grid-template-columns: 1fr 1fr 1fr !important;
+      grid-template-columns: auto auto auto !important;
+      justify-content: space-between !important;
       align-items: center !important;
-      gap: 8px !important;
+      gap: 6px !important;
     }
 
     #gameCard .controls button {
       font-size: 13px !important;
       font-weight: 600 !important;
-      padding: 5px 10px !important;
-      line-height: 1.15 !important;
+      padding: 4px 10px !important;
+      line-height: 1.1 !important;
       margin: 0 !important;
       white-space: nowrap !important;
     }
@@ -332,8 +341,8 @@
   }
 </style>
 
-     
-  <div id="liveGamesWrap"></div>
+    
+      <div id="liveGamesWrap"></div>
     </div>
     <div id="gameCard" class="card" style="display:none;">
       <div id="gameHeader"></div>
