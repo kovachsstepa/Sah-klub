@@ -1744,15 +1744,17 @@
     }
   }
 
-  function buildMetaText() {
+    function buildMetaText() {
     if (!latestTournament) return '';
     const parts = [];
-    if (latestTournament.title) parts.push(latestTournament.title);
+    const titleVal = (latestTournament.title || '').trim();
+    if (titleVal) parts.push('Turnir: ' + titleVal);
     if (latestTournament.tcId) parts.push('tempo ' + latestTournament.tcId);
     const started = formatStartTime(latestTournament.startedAt);
     if (started) parts.push('početak ' + started);
     return parts.join(' • ');
   }
+
 
   function updateFinalStandingsMeta() {
     const metaText = buildMetaText();
@@ -1782,12 +1784,20 @@
         updateFinalStandingsMeta();
       }
     });
-    socket.on('tournament:finished', (data) => {
+        socket.on('tournament:finished', (data) => {
       if (data) {
-        latestTournament = Object.assign({}, latestTournament || {}, data, { active: false, nextRoundAt: null });
+        const prev = latestTournament || {};
+        latestTournament = Object.assign({}, prev, data, {
+          title: (data.title && String(data.title).trim()) ? data.title : (prev.title || ''),
+          tcId: data.tcId || prev.tcId || '',
+          startedAt: data.startedAt || prev.startedAt || null,
+          active: false,
+          nextRoundAt: null
+        });
         updateFinalStandingsMeta();
       }
     });
+
   }
 
   const observer = new MutationObserver(() => {
@@ -1824,6 +1834,84 @@
 })();
 </script>
 
+</script>
+<script>
+(() => {
+  let reviewMode = false;
+  let selectedSq = null;
+  let savedBoardHtml = null;
+
+  function clearSelection() {
+    if (selectedSq) {
+      selectedSq.style.outline = '';
+      selectedSq = null;
+    }
+  }
+
+  function exitAnalysisAndRestore() {
+    clearSelection();
+    if (savedBoardHtml !== null) {
+      const board = document.querySelector('.board');
+      if (board) board.innerHTML = savedBoardHtml;
+      savedBoardHtml = null;
+    }
+  }
+
+  document.addEventListener('click', (e) => {
+    const t = e.target;
+    if (!t || !t.closest) return;
+
+    const prevBtn = t.closest('#prevPosBtn');
+    const nextBtn = t.closest('#nextPosBtn');
+    if (prevBtn) {
+      exitAnalysisAndRestore();
+      reviewMode = true;
+      return;
+    }
+    if (nextBtn) {
+      exitAnalysisAndRestore();
+      return;
+    }
+
+    if (!reviewMode) return;
+
+    const sq = t.closest('.board .sq');
+    if (!sq) return;
+
+    const board = sq.closest('.board');
+    if (!board) return;
+
+    if (!selectedSq) {
+      const piece = sq.querySelector('.piece');
+      if (!piece) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      selectedSq = sq;
+      sq.style.outline = '3px solid #d4af37';
+      return;
+    }
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    if (selectedSq === sq) {
+      clearSelection();
+      return;
+    }
+
+    if (savedBoardHtml === null) {
+      savedBoardHtml = board.innerHTML;
+    }
+
+    const movingPiece = selectedSq.querySelector('.piece');
+    if (movingPiece) {
+      const existingTarget = sq.querySelector('.piece');
+      if (existingTarget) existingTarget.remove();
+      sq.appendChild(movingPiece);
+    }
+    clearSelection();
+  }, true);
+})();
 </script>
 
 </body>
