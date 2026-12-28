@@ -383,25 +383,27 @@
       justify-self: end !important;
     }
 
-    html body #appWrap div:has(> :is(div, form) > input[placeholder*="Poruka" i]) {
+    html body #appWrap :is(div, section, aside):has(input[placeholder*="Poruka" i]):not(:has(#playBoard)):not(:has(#lobbyCard)):not(:has(> :is(div, form) > input[placeholder*="Poruka" i])):not(:has(> input[placeholder*="Poruka" i])),
+    html body #appWrap :is(div, section, aside):has(> :is(div, form) > input[placeholder*="Poruka" i]) {
       display: flex !important;
       flex-direction: column !important;
       align-self: start !important;
       width: 100% !important;
       max-width: 224px !important;
-      height: auto !important;
+      height: fit-content !important;
       min-height: 0 !important;
-      max-height: 76vh !important;
-      padding: 10px !important;
+      max-height: 230px !important;
+      padding: 8px !important;
+      margin: 0 !important;
       overflow: hidden !important;
       box-sizing: border-box !important;
     }
 
-    html body #appWrap div:has(> :is(div, form) > input[placeholder*="Poruka" i]) > div:not(:has(input[placeholder*="Poruka" i])) {
-      flex: 0 1 auto !important;
-      height: auto !important;
+    html body #appWrap :is(div, section, aside):has(> :is(div, form) > input[placeholder*="Poruka" i]) > div:not(:has(input[placeholder*="Poruka" i])) {
+      flex: 0 0 110px !important;
+      height: 110px !important;
       min-height: 0 !important;
-      max-height: 220px !important;
+      max-height: 110px !important;
       overflow-y: auto !important;
     }
 
@@ -410,7 +412,7 @@
       display: flex !important;
       flex-direction: column !important;
       align-items: stretch !important;
-      gap: 6px !important;
+      gap: 4px !important;
       width: 100% !important;
       max-width: 100% !important;
       margin-top: 6px !important;
@@ -433,7 +435,6 @@
   }
 </style>
 
-    
    <div id="liveGamesWrap"></div>
     </div>
     <div id="gameCard" class="card" style="display:none;">
