@@ -251,16 +251,37 @@
 
     #gameCard .clocks {
       max-width: min(79vh, 620px);
-      margin: 0 auto !important;
-      padding: 0 !important;
-      font-size: 15px !important;
-      font-weight: 700 !important;
-      line-height: 1.05 !important;
-      text-align: center;
+      width: 100%;
+      margin: 2px auto 4px !important;
+      padding: 0 2px !important;
+      display: flex !important;
+      justify-content: space-between !important;
+      align-items: center !important;
+      box-sizing: border-box;
     }
 
-    #gameCard .clocks span + span {
-      margin-left: 14px !important;
+    #gameCard .clocks > *:first-child {
+      background: #f8fafc !important;
+      color: #0f172a !important;
+      border: 1px solid #cbd5e1 !important;
+      border-radius: 6px !important;
+      padding: 2px 8px !important;
+      font-size: 14px !important;
+      font-weight: 700 !important;
+      line-height: 1.1 !important;
+      margin: 0 !important;
+    }
+
+    #gameCard .clocks > *:last-child {
+      background: #0f172a !important;
+      color: #f8fafc !important;
+      border: 1px solid #d4af37 !important;
+      border-radius: 6px !important;
+      padding: 2px 8px !important;
+      font-size: 14px !important;
+      font-weight: 700 !important;
+      line-height: 1.1 !important;
+      margin: 0 !important;
     }
 
     #abortGameBtn {
@@ -281,31 +302,53 @@
       overflow: visible !important;
     }
 
-    #gameStatus,
-    #watchersNotice,
     #replayBar {
+      display: none !important;
+    }
+
+    #gameCard:has(.controls button:disabled) #replayBar,
+    #gameCard:has(#abortGameBtn[style*="display: none"]):not(:has(.controls button:not(:disabled))) #replayBar {
+      display: flex !important;
+      justify-content: center !important;
+      align-items: center !important;
+      gap: 14px !important;
       max-width: min(79vh, 620px);
-      margin: 0 auto !important;
+      margin: 4px auto 0 !important;
+      font-size: 15px !important;
+      font-weight: 700 !important;
+    }
+
+    #gameCard:has(.controls button:disabled) #replayBar button,
+    #gameCard:has(#abortGameBtn[style*="display: none"]):not(:has(.controls button:not(:disabled))) #replayBar button {
+      font-size: 18px !important;
+      font-weight: 700 !important;
+      padding: 6px 16px !important;
+      line-height: 1.1 !important;
+      border-radius: 8px !important;
+      cursor: pointer;
+    }
+
+    #gameCard:has(.controls button:disabled) .controls {
+      display: none !important;
+    }
+
+    #gameStatus,
+    #watchersNotice {
+      max-width: min(79vh, 620px);
+      margin: 1px auto 2px !important;
       padding: 0 !important;
       display: flex !important;
       justify-content: center !important;
       align-items: center !important;
-      gap: 4px !important;
-      font-size: 10px !important;
-      line-height: 1 !important;
-    }
-
-    #replayBar button {
-      font-size: 10px !important;
-      padding: 1px 5px !important;
-      line-height: 1 !important;
-      margin: 0 !important;
+      font-size: 11px !important;
+      font-weight: 600 !important;
+      line-height: 1.1 !important;
     }
 
     #gameCard .controls {
       max-width: min(79vh, 620px);
       width: 100%;
-      margin: -2px auto 0 !important;
+      margin: 0 auto !important;
       display: grid !important;
       grid-template-columns: auto auto auto !important;
       justify-content: space-between !important;
@@ -342,7 +385,7 @@
 </style>
 
     
-      <div id="liveGamesWrap"></div>
+ <div id="liveGamesWrap"></div>
     </div>
     <div id="gameCard" class="card" style="display:none;">
       <div id="gameHeader"></div>
