@@ -7,6 +7,8 @@ const { Chess } = require('chess.js');
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
+app.get('/lobby-bg.png', (req, res) => res.sendFile(path.join(__dirname, 'lobby-bg.png')));
+
 
 const CLUB_PASSWORD = process.env.CLUB_PASSWORD || 'skakac2026';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin2026';
