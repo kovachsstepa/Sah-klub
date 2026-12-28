@@ -366,6 +366,12 @@ function finishGame(g, result, reason) {
     const entry = { white: g.white, black: g.black, result: String(result) };
     if (idx >= 0) bucket.games.splice(idx, 1, entry);
     else bucket.games.push(entry);
+        const stillActive = Array.from(games.values()).some((x) => x && x.tournament && x.status === 'active');
+    const maxRounds = tournament.format === 'rr' ? (tournament.rrSchedule || []).length : tournament.totalRounds;
+    if (!stillActive && tournament.active && tournament.round < maxRounds) {
+      tournament.nextRoundAt = Date.now() + 2 * 60 * 1000;
+    }
+
   }
 
   for (const name of new Array(g.white, g.black)) {
@@ -959,18 +965,8 @@ function launchTournamentFromNames(names, { title, format, tcId, totalRounds }) 
 }
 
 function startRegisteredTournament() {
-  const now = Date.now();
-  const eligible = [];
-  for (const [name, entry] of Array.from(tournamentReg.entries.entries())) {
-    const u = users.get(name);
-    const isConnected = Boolean(u && u.socketId);
-    const seenRecently = now - (entry.lastSeen || 0) <= DISCONNECT_GRACE_MS;
-    if (isConnected || seenRecently) {
-      eligible.push(name);
-    } else {
-      tournamentReg.entries.delete(name);
-    }
-  }
+  const eligible = Array.from(tournamentReg.entries.keys());
+
   return launchTournamentFromNames(eligible, {
     title: tournamentReg.title,
     format: tournamentReg.format,
