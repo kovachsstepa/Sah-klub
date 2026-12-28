@@ -114,8 +114,7 @@
       <div id="challengesWrap"></div>
       <div id="onlineList"></div>
    <div id="lobbyPreviewBoardWrap" style="display:none;"></div>
-
-    <style>
+<style>
   #lobbyCard {
     width: 100%;
     min-height: 430px;
@@ -219,17 +218,18 @@
     #gameCard {
       width: 100% !important;
       max-width: 100% !important;
-      padding: 0 10px 4px !important;
-      margin: -8px 0 0 !important;
+      padding: 6px 10px 4px !important;
+      margin: 0 !important;
       box-sizing: border-box;
       overflow: visible !important;
     }
 
     #gameHeader {
       max-width: min(79vh, 620px);
-      margin: 0 auto !important;
-      font-size: 12px;
-      line-height: 1.15;
+      margin: 0 auto 1px !important;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.25;
       text-align: center;
     }
 
@@ -276,46 +276,64 @@
 
     #gameStatus,
     #watchersNotice,
-    #replayBar,
-    #gameCard .controls {
+    #replayBar {
       max-width: min(79vh, 620px);
       margin: 1px auto 0 !important;
       display: flex !important;
       justify-content: center !important;
       align-items: center !important;
-      flex-wrap: nowrap !important;
-      gap: 5px !important;
+      gap: 6px !important;
       font-size: 11px !important;
       line-height: 1.1 !important;
     }
 
-    #gameCard .controls button,
     #replayBar button {
       font-size: 11px !important;
       padding: 2px 7px !important;
       line-height: 1.1 !important;
       margin: 0 !important;
+    }
+
+    #gameCard .controls {
+      max-width: min(79vh, 620px);
+      width: 100%;
+      margin: 3px auto 0 !important;
+      display: grid !important;
+      grid-template-columns: 1fr 1fr 1fr !important;
+      align-items: center !important;
+      gap: 8px !important;
+    }
+
+    #gameCard .controls button {
+      font-size: 13px !important;
+      font-weight: 600 !important;
+      padding: 5px 10px !important;
+      line-height: 1.15 !important;
+      margin: 0 !important;
       white-space: nowrap !important;
     }
 
-    #appWrap > :last-child {
-      max-height: 88vh !important;
-      display: flex !important;
-      flex-direction: column !important;
-      padding-bottom: 4px !important;
-      margin-top: -8px !important;
-      overflow: hidden !important;
+    #gameCard .controls button:nth-child(1) {
+      grid-column: 1 !important;
+      justify-self: start !important;
+      background-color: #dc2626 !important;
+      color: #ffffff !important;
     }
 
-    #appWrap > :last-child > div:not(:last-child) {
-      flex: 1 1 auto !important;
-      min-height: 0 !important;
-      overflow-y: auto !important;
+    #gameCard .controls button:nth-child(2) {
+      grid-column: 2 !important;
+      justify-self: center !important;
+    }
+
+    #gameCard .controls button:nth-child(3) {
+      grid-column: 3 !important;
+      justify-self: end !important;
     }
   }
 </style>
-  
- <div id="liveGamesWrap"></div>
+
+     
+  <div id="liveGamesWrap"></div>
     </div>
     <div id="gameCard" class="card" style="display:none;">
       <div id="gameHeader"></div>
