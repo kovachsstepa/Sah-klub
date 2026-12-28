@@ -1305,9 +1305,10 @@
     if (!m) return NaN;
     const now = new Date();
     const d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), Number(m[1]), Number(m[2]), 0, 0);
-    if (d.getTime() <= Date.now() - 5000) {
+        if (d.getTime() < Date.now() - 12 * 60 * 60 * 1000) {
       d.setDate(d.getDate() + 1);
     }
+
     return d.getTime();
   }
 
