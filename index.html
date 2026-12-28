@@ -114,6 +114,7 @@
       <div id="challengesWrap"></div>
       <div id="onlineList"></div>
    <div id="lobbyPreviewBoardWrap" style="display:none;"></div>
+    
 <style>
   body:has(#loginCard:not([style*="display: none"]):not([style*="display:none"])) #chatCard,
   body:has(#loginCard:not([style*="display: none"]):not([style*="display:none"])) #groupChatCard,
@@ -382,14 +383,37 @@
       justify-self: end !important;
     }
 
+    html body #appWrap div:has(> :is(div, form) > input[placeholder*="Poruka" i]) {
+      display: flex !important;
+      flex-direction: column !important;
+      align-self: start !important;
+      width: 100% !important;
+      max-width: 224px !important;
+      height: auto !important;
+      min-height: 0 !important;
+      max-height: 76vh !important;
+      padding: 10px !important;
+      overflow: hidden !important;
+      box-sizing: border-box !important;
+    }
+
+    html body #appWrap div:has(> :is(div, form) > input[placeholder*="Poruka" i]) > div:not(:has(input[placeholder*="Poruka" i])) {
+      flex: 0 1 auto !important;
+      height: auto !important;
+      min-height: 0 !important;
+      max-height: 220px !important;
+      overflow-y: auto !important;
+    }
+
     html body #appWrap :is(div, form):has(> input[placeholder*="Poruka" i]) {
       flex: 0 0 auto !important;
       display: flex !important;
       flex-direction: column !important;
       align-items: stretch !important;
-      gap: 4px !important;
+      gap: 6px !important;
       width: 100% !important;
       max-width: 100% !important;
+      margin-top: 6px !important;
       box-sizing: border-box !important;
     }
 
@@ -409,7 +433,7 @@
   }
 </style>
 
-
+    
    <div id="liveGamesWrap"></div>
     </div>
     <div id="gameCard" class="card" style="display:none;">
