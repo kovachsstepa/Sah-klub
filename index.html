@@ -382,44 +382,33 @@
       justify-self: end !important;
     }
 
-    html body #chatCard:has(#chatInput),
-    html body #groupChatCard:has(#chatInput),
-    html body div:has(> div > #chatInput) {
-      display: flex !important;
-      flex-direction: column !important;
-      width: 100% !important;
-      max-width: 230px !important;
-      max-height: 76vh !important;
-      height: 76vh !important;
-      overflow: hidden !important;
-      box-sizing: border-box;
-    }
-
-    html body #chatCard:has(#chatInput) > div:not(:has(#chatInput)),
-    html body #groupChatCard:has(#chatInput) > div:not(:has(#chatInput)),
-    html body div:has(> div > #chatInput) > div:not(:has(#chatInput)) {
-      flex: 1 1 auto !important;
-      min-height: 0 !important;
-      max-height: none !important;
-      overflow-y: auto !important;
-    }
-
-    html body div:has(> #chatInput) {
+    html body #appWrap :is(div, form):has(> input[placeholder*="Poruka" i]) {
       flex: 0 0 auto !important;
       display: flex !important;
-      flex-wrap: wrap !important;
+      flex-direction: column !important;
+      align-items: stretch !important;
       gap: 4px !important;
       width: 100% !important;
-      box-sizing: border-box;
+      max-width: 100% !important;
+      box-sizing: border-box !important;
     }
 
-    html body #chatInput {
+    html body #appWrap input[placeholder*="Poruka" i] {
       width: 100% !important;
       min-width: 0 !important;
-      box-sizing: border-box;
+      max-width: 100% !important;
+      box-sizing: border-box !important;
+    }
+
+    html body #appWrap :is(div, form):has(> input[placeholder*="Poruka" i]) > button {
+      width: 100% !important;
+      max-width: 100% !important;
+      margin: 0 !important;
+      box-sizing: border-box !important;
     }
   }
 </style>
+
 
    <div id="liveGamesWrap"></div>
     </div>
