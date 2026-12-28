@@ -1857,26 +1857,30 @@
     }
   }
 
+  function isGameFinishedVisible() {
+    const txt = (document.body && document.body.innerText) || '';
+    return /(pobedio|remi|mat|predaja|isteklo\s+vreme|nova\s+partija|nazad\s+u\s+lobi|1-0|0-1|½-½)/i.test(txt);
+  }
+
   document.addEventListener('click', (e) => {
     const t = e.target;
     if (!t || !t.closest) return;
 
-    const prevBtn = t.closest('#prevPosBtn');
-    const nextBtn = t.closest('#nextPosBtn');
-    if (prevBtn) {
+    const navBtn = t.closest('#prevPosBtn, #nextPosBtn, #firstPosBtn, #lastPosBtn, [id*="prev" i], [id*="next" i]');
+    if (navBtn) {
       exitAnalysisAndRestore();
-      reviewMode = true;
+      if (/prev|first/i.test(navBtn.id || '')) {
+        reviewMode = true;
+      } else if (/last/i.test(navBtn.id || '') && !isGameFinishedVisible()) {
+        reviewMode = false;
+      }
       return;
     }
-    if (nextBtn) {
-      exitAnalysisAndRestore();
-      return;
-    }
-
-    if (!reviewMode) return;
 
     const sq = t.closest('.board .sq');
     if (!sq) return;
+
+    if (!reviewMode && !isGameFinishedVisible()) return;
 
     const board = sq.closest('.board');
     if (!board) return;
@@ -1911,8 +1915,62 @@
     }
     clearSelection();
   }, true);
+
+  const histBox = document.createElement('div');
+  histBox.id = 'skRoundHistoryBox';
+  histBox.style.cssText = 'display:none;max-width:960px;margin:12px auto;padding:12px;border-radius:10px;background:#0f172a;color:#f8fafc;border:1px solid #334155;font-size:13px;';
+  document.body.appendChild(histBox);
+
+  function renderRoundHistory(tourn) {
+    const list = tourn && Array.isArray(tourn.roundHistory) ? tourn.roundHistory : [];
+    if (!list.length) {
+      histBox.style.display = 'none';
+      return;
+    }
+    histBox.innerHTML = '';
+    const title = document.createElement('div');
+    title.style.cssText = 'font-weight:700;font-size:14px;color:#d4af37;margin-bottom:8px;';
+    title.textContent = 'Rezultati po kolima';
+    histBox.appendChild(title);
+
+    list.forEach((r) => {
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #1e293b;';
+      const h = document.createElement('div');
+      h.style.cssText = 'font-weight:700;margin-bottom:4px;';
+      h.textContent = `${r.round}. kolo`;
+      wrap.appendChild(h);
+
+      (r.games || []).forEach((g) => {
+        const line = document.createElement('div');
+        line.style.cssText = 'display:flex;justify-content:space-between;gap:8px;padding:2px 0;';
+        const pair = document.createElement('span');
+        pair.textContent = `${g.white || 'Beli'} — ${g.black || 'Crni'}`;
+        const res = document.createElement('span');
+        res.style.fontWeight = '700';
+        res.textContent = g.result || 'U toku';
+        line.appendChild(pair);
+        line.appendChild(res);
+        wrap.appendChild(line);
+      });
+      histBox.appendChild(wrap);
+    });
+    histBox.style.display = 'block';
+  }
+
+  let hookedHist = false;
+  setInterval(() => {
+    if (hookedHist || typeof socket === 'undefined' || !socket || !socket.on) return;
+    hookedHist = true;
+    socket.on('lobby:update', (payload) => {
+      if (payload && payload.tournament) {
+        renderRoundHistory(payload.tournament);
+      }
+    });
+  }, 300);
 })();
 </script>
+
 
 </body>
 </html>
