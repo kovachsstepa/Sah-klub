@@ -115,7 +115,7 @@
       <div id="onlineList"></div>
    <div id="lobbyPreviewBoardWrap" style="display:none;"></div>
 
-        <style>
+      <style>
   div:has(> #onlineList),
   section:has(> #onlineList) {
     grid-column: 1 / -1 !important;
@@ -181,12 +181,31 @@
   }
 
   @media (min-width: 768px) {
+    div:has(> div > #onlineList),
+    section:has(> div > #onlineList),
+    main:has(#onlineList) {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      width: 100% !important;
+      max-width: 100% !important;
+    }
+
     div:has(> #onlineList),
     section:has(> #onlineList) {
       width: 100% !important;
       max-width: 100% !important;
       min-height: 520px;
       padding: 12px 16px 340px !important;
+    }
+
+    div:has(> #onlineList) ~ *,
+    section:has(> #onlineList) ~ * {
+      width: 100% !important;
+      max-width: 520px !important;
+      margin-left: auto !important;
+      margin-right: auto !important;
+      box-sizing: border-box;
     }
 
     #onlinePlayersHeader,
@@ -198,6 +217,7 @@
     }
   }
 </style>
+
 
       <div id="liveGamesWrap"></div>
     </div>
