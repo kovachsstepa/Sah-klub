@@ -148,6 +148,10 @@
     margin: 0 auto !important;
   }
 
+  #onlineList.online-collapsed {
+    display: none !important;
+  }
+
   #onlinePlayersHeader {
     color: #7dd3fc;
     font-weight: 700;
@@ -159,6 +163,17 @@
     margin: 0 auto 6px;
     width: 100%;
     box-sizing: border-box;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  #onlinePlayersHeader::after {
+    content: " ▾";
+    color: #d4af37;
+  }
+
+  #onlinePlayersHeader.online-open::after {
+    content: " ▴";
   }
 
   #challengesWrap .row,
@@ -433,7 +448,7 @@
     }
   }
 
-  @media (max-width: 767px) {
+  @media (max-width: 1024px) {
     .clocks > *:first-child,
     .clocks > *:first-child * {
       background: #f8fafc !important;
@@ -453,6 +468,22 @@
 (() => {
   const pattern = new RegExp("(\\d+)\\s*/\\s*(\\d+)");
   const lastOut = new WeakMap();
+  let isOpen = false;
+
+  const syncOnlineDropdown = () => {
+    const header = document.getElementById("onlinePlayersHeader");
+    const list = document.getElementById("onlineList");
+    if (!header || !list) return;
+    header.classList.toggle("online-open", isOpen);
+    list.classList.toggle("online-collapsed", !isOpen);
+    if (!header.dataset.dropdownBound) {
+      header.dataset.dropdownBound = "1";
+      header.addEventListener("click", () => {
+        isOpen = !isOpen;
+        syncOnlineDropdown();
+      });
+    }
+  };
 
   const updateReplayCounter = () => {
     const bar = document.getElementById("replayBar");
@@ -474,9 +505,14 @@
     }
   };
 
-  const start = () => {
+  const runAll = () => {
+    syncOnlineDropdown();
     updateReplayCounter();
-    new MutationObserver(updateReplayCounter).observe(document.body, {
+  };
+
+  const start = () => {
+    runAll();
+    new MutationObserver(runAll).observe(document.body, {
       childList: true,
       subtree: true,
       characterData: true
@@ -491,9 +527,8 @@
 })();
 </script>
 
-  
 
-     <div id="liveGamesWrap"></div>
+ <div id="liveGamesWrap"></div>
     </div>
     <div id="gameCard" class="card" style="display:none;">
       <div id="gameHeader"></div>
