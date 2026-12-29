@@ -114,7 +114,8 @@
       <div id="challengesWrap"></div>
       <div id="onlineList"></div>
    <div id="lobbyPreviewBoardWrap" style="display:none;"></div>
-    <style>
+
+<style>
   body:has(#loginCard:not([style*="display: none"]):not([style*="display:none"])) #chatCard,
   body:has(#loginCard:not([style*="display: none"]):not([style*="display:none"])) #groupChatCard,
   body:has(#loginCard:not([style*="display: none"]):not([style*="display:none"])) div:has(> #chatInput),
@@ -485,6 +486,32 @@
     }
   };
 
+  const paintClockBox = (box, isBlack) => {
+    const bg = isBlack ? "#0f172a" : "#f8fafc";
+    const fg = isBlack ? "#f8fafc" : "#0f172a";
+    const bd = isBlack ? "1px solid #d4af37" : "1px solid #cbd5e1";
+    [box, ...box.querySelectorAll("*")].forEach((node) => {
+      node.style.setProperty("background", bg, "important");
+      node.style.setProperty("background-color", bg, "important");
+      node.style.setProperty("color", fg, "important");
+    });
+    box.style.setProperty("border", bd, "important");
+    box.style.setProperty("border-radius", "6px", "important");
+    box.style.setProperty("padding", "2px 8px", "important");
+  };
+
+  const styleMobileClocks = () => {
+    if (window.innerWidth > 1024) return;
+    document.querySelectorAll(".clocks > *").forEach((box) => {
+      const txt = (box.textContent || "").trim();
+      if (txt.includes("Crni")) {
+        paintClockBox(box, true);
+      } else if (txt.includes("Beli")) {
+        paintClockBox(box, false);
+      }
+    });
+  };
+
   const updateReplayCounter = () => {
     const bar = document.getElementById("replayBar");
     if (!bar) return;
@@ -507,11 +534,13 @@
 
   const runAll = () => {
     syncOnlineDropdown();
+    styleMobileClocks();
     updateReplayCounter();
   };
 
   const start = () => {
     runAll();
+    window.addEventListener("resize", styleMobileClocks);
     new MutationObserver(runAll).observe(document.body, {
       childList: true,
       subtree: true,
@@ -527,7 +556,7 @@
 })();
 </script>
 
-
+     
  <div id="liveGamesWrap"></div>
     </div>
     <div id="gameCard" class="card" style="display:none;">
