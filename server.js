@@ -288,10 +288,10 @@ function createGame(white, black, tcId, isTournament) {
     initialWhiteMs: startMs,
     whiteMs: startMs,
     blackMs: startMs,
-        lastTick: isTournament && Number(tournament.round || 1) === 1 ? now + 30000 : now,
+          lastTick: now,
     plyCount: 0,
-    firstMoveDeadline: isTournament ? (Number(tournament.round || 1) === 1 ? now + 60000 : now + 30000) : null,
-
+    firstMoveDeadline: null,
+  
 
     tournament: isTournament,
     status: 'active',
@@ -744,9 +744,8 @@ io.on('connection', (socket) => {
     if (g.tournament) return;
     if (g.white !== me && g.black !== me) return;
     if ((g.plyCount || 0) > 0) return;
-        if (g.challengedPlayer && me !== g.challengedPlayer) return;
-
-    finishGame(g, '0-0', 'Partija prekinuta pre prvog poteza');
+        
+finishGame(g, '0-0', 'Partija prekinuta pre prvog poteza');
   });
 
   socket.on('game:move', ({ gameId, from, to, promotion }) => {
