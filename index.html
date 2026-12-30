@@ -1211,6 +1211,8 @@
         renderBoard('playBoard', g.fen, g.black === myName, true);
         $('gameStatus').textContent = isMyTurn() ? 'Vi ste na potezu.' : 'Protivnik je na potezu.';
                 secTimer = setInterval(() => {
+                            if (currentGame && currentGame.status === 'active') { if (window.ksBreakInt) { clearInterval(window.ksBreakInt); window.ksBreakInt = null; } if ($('ksBreakOv')) $('ksBreakOv').style.display = 'none'; }
+
           const rNum = Number((currentGame && (currentGame.round || currentGame.tournamentRound)) || (lastLobby && lastLobby.tournament && lastLobby.tournament.round) || 1);
           const gid = currentGame && currentGame.id;
           if (gid && gid !== window.ksPrepGid) {
