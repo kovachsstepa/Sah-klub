@@ -1633,7 +1633,7 @@
           const stamp = Number((d && d.endedAt) || 1);
           if (stamp !== lastPlayedEnd) {
             lastPlayedEnd = stamp;
-                  try { const C = window.AudioContext || window.webkitAudioContext; if (C) { const ctx = new C(); [{ f: 392.0, t: 0.0, d: 0.22 }, { f: 523.25, t: 0.24, d: 0.22 }, { f: 659.25, t: 0.48, d: 0.24 }, { f: 783.99, t: 0.74, d: 0.95 }].forEach((n) => { const o = ctx.createOscillator(); const g = ctx.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(n.f, ctx.currentTime + n.t); g.gain.setValueAtTime(0.001, ctx.currentTime + n.t); g.gain.linearRampToValueAtTime(0.14, ctx.currentTime + n.t + 0.03); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + n.t + n.d); o.connect(g); g.connect(ctx.destination); o.start(ctx.currentTime + n.t); o.stop(ctx.currentTime + n.t + n.d + 0.02); }); } } catch (_) {}
+                 try { if (window.ksEndCtx) { window.ksEndCtx.close(); window.ksEndCtx = null; } const C = window.AudioContext || window.webkitAudioContext; if (C) { const ctx = new C(); window.ksEndCtx = ctx; [{ f: 392.0, t: 0.0, d: 0.22 }, { f: 523.25, t: 0.24, d: 0.22 }, { f: 659.25, t: 0.48, d: 0.24 }, { f: 783.99, t: 0.74, d: 0.95 }].forEach((n) => { const o = ctx.createOscillator(); const g = ctx.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(n.f, ctx.currentTime + n.t); g.gain.setValueAtTime(0.001, ctx.currentTime + n.t); g.gain.linearRampToValueAtTime(0.14, ctx.currentTime + n.t + 0.03); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + n.t + n.d); o.connect(g); g.connect(ctx.destination); o.start(ctx.currentTime + n.t); o.stop(ctx.currentTime + n.t + n.d + 0.02); }); } } catch (_) {}
 
           }
         });
