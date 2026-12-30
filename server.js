@@ -1129,6 +1129,8 @@ finishGame(g, '0-0', 'Partija prekinuta pre prvog poteza');
     }
   });
   socket.on('rematch:offer', ({ to, tcId } = {}) => {
+        if (typeof tournament !== 'undefined' && tournament && tournament.status && tournament.status !== 'idle' && tournament.status !== 'none') return;
+
     const from = socketToUser.get(socket.id);
     const targetName = normPlayerKey(to);
     if (!from || !targetName || from === targetName) return;
@@ -1157,6 +1159,8 @@ finishGame(g, '0-0', 'Partija prekinuta pre prvog poteza');
   });
 
   socket.on('rematch:accept', ({ from, tcId } = {}) => {
+       if (typeof tournament !== 'undefined' && tournament && tournament.status && tournament.status !== 'idle' && tournament.status !== 'none') return;
+
     const me = socketToUser.get(socket.id);
     const senderName = normPlayerKey(from);
     if (!me || !senderName || me === senderName) return;
