@@ -1210,24 +1210,25 @@
         $('replayBar').style.display = 'none';
         renderBoard('playBoard', g.fen, g.black === myName, true);
         $('gameStatus').textContent = isMyTurn() ? 'Vi ste na potezu.' : 'Protivnik je na potezu.';
-                secTimer = setInterval(() => {
-                            if (currentGame && currentGame.status === 'active') { if (window.ksBreakInt) { clearInterval(window.ksBreakInt); window.ksBreakInt = null; } if ($('ksBreakOv')) $('ksBreakOv').style.display = 'none'; }
-
-          const rNum = Number((currentGame && (currentGame.round || currentGame.tournamentRound)) || (lastLobby && lastLobby.tournament && lastLobby.tournament.round) || 1);
-          const gid = currentGame && currentGame.id;
-          if (gid && gid !== window.ksPrepGid) {
-            window.ksPrepGid = gid;
-            window.ksPrepEnd = currentGame && currentGame.tournament && rNum === 1 ? Date.now() + 30000 : 0;
+                     secTimer = setInterval(() => {
+          if (currentGame && currentGame.status === 'active') {
+            if (window.ksBreakInt) { clearInterval(window.ksBreakInt); window.ksBreakInt = null; }
+            if ($('ksBreakOv')) $('ksBreakOv').style.display = 'none';
           }
-          const left = Math.ceil((Number(window.ksPrepEnd || 0) - Date.now()) / 1000);
-          const prepActive = Boolean(currentGame && currentGame.tournament && rNum === 1 && currentGame.status === 'active' && Number(currentGame.plyCount || 0) === 0 && left > 0);
-          let ov = $('ksFirstOv');
-          if (!ov) {
-            ov = document.createElement('div');
-            ov.id = 'ksFirstOv';
-            ov.style.cssText = 'position:fixed;inset:0;z-index:9400;align-items:center;justify-content:center;pointer-events:none;user-select:none;background:transparent;color:#f8fafc;text-shadow:0 6px 24px rgba(15,23,42,0.95);font-size:clamp(4.5rem,15vw,8.5rem);font-weight:800;line-height:1;display:none;';
-            document.body.appendChild(ov);
+          if ($('ksFirstOv')) $('ksFirstOv').remove();
+          if (Number(currentGame.plyCount || 0) === 0 && currentGame.hasFirstMoveLimit && firstSec > 0) {
+            firstSec -= 1;
           }
+          if (currentGame.tc && currentGame.tc.min > 0) {
+            if (currentGame.turn === 'w' && whiteSec > 0) whiteSec -= 1;
+            if (currentGame.turn === 'b' && blackSec > 0) blackSec -= 1;
+          }
+          paintClocks();
+        }, 1000);
+      } else {
+        if ($('ksFirstOv')) $('ksFirstOv').remove();
+        document.body.classList.remove('playing-focus');
+   
           ov.style.display = prepActive ? 'flex' : 'none';
           if (prepActive) ov.textContent = String(Math.min(30, left));
           if (Number(currentGame.plyCount || 0) === 0 && currentGame.hasFirstMoveLimit && firstSec > 0) {
