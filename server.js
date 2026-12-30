@@ -991,11 +991,7 @@ io.on('connection', (socket) => {
     });
   }
 
-
-    for (const g of Array.from(games.values())) {
-    
-
-    socket.on('admin:openTournamentReg', ({ title, startAt, tcId, format, totalRounds, rrCycles } = {}) => {
+ socket.on('admin:openTournamentReg', ({ title, startAt, tcId, format, totalRounds, rrCycles } = {}) => {
     const me = users.get(socketToUser.get(socket.id));
     if (!me || !me.isAdmin) return;
     const cleanTitle = String(title || '').trim().slice(0, 80);
