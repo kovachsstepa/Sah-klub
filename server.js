@@ -995,29 +995,6 @@ io.on('connection', (socket) => {
     for (const g of Array.from(games.values())) {
     
 
-  socket.on('admin:openTournamentReg', ({ title, startAt, tcId, format, totalRounds } = {}) => {
-    const me = users.get(socketToUser.get(socket.id));
-    if (!me || !me.isAdmin) return;
-    const cleanTitle = String(title || '').trim().slice(0, 80);
-    const parsedStart = Number(startAt);
-    if (!cleanTitle) {
-      return socket.emit('admin:msg', 'Unesite naziv turnira.');
-    }
-    if (!Number.isFinite(parsedStart) || parsedStart <= Date.now() - 5000) {
-      return socket.emit('admin:msg', 'Unesite ispravno vreme početka turnira.');
-    }
-    tournamentReg = {
-      open: true,
-      title: cleanTitle,
-      startAt: parsedStart,
-      tcId: getTc(tcId).id,
-      format: format === 'rr' ? 'rr' : 'swiss',
-      totalRounds: Math.max(1, Math.min(15, Number(totalRounds) || 5)),
-      entries: new Map()
-    };
-    broadcastLobby();
-  });
-
     socket.on('admin:openTournamentReg', ({ title, startAt, tcId, format, totalRounds, rrCycles } = {}) => {
     const me = users.get(socketToUser.get(socket.id));
     if (!me || !me.isAdmin) return;
