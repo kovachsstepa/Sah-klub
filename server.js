@@ -1114,6 +1114,9 @@ finishGame(g, '0-0', 'Partija prekinuta pre prvog poteza');
     const me = users.get(socketToUser.get(socket.id));
     if (!me || !me.isAdmin || !tournament.active) return;
     const err = startNextRound();
+        if (tournament) tournament.nextRoundAt = 0;
+    broadcastLobby();
+
     if (err) socket.emit('admin:msg', err);
   });
 
