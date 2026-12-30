@@ -876,6 +876,9 @@
       if (!data) return;
       lastLobby = data;
       if (data.h2h) h2hMap = data.h2h;
+        { const nr = Number(data.tournament && data.tournament.nextRoundAt || 0); let b = $('ksBreakOv'); if (!b) { b = document.createElement('div'); b.id = 'ksBreakOv'; b.style.cssText = 'position:fixed;inset:0;z-index:9500;display:none;align-items:center;justify-content:center;flex-direction:column;gap:8px;background:rgba(15,23,42,0.82);color:#f8fafc;font-weight:800;text-align:center;'; b.innerHTML = '<div style="font-size:2rem;color:#d4af37;">Pauza</div><div id="ksBreakClk" style="font-size:4rem;font-variant-numeric:tabular-nums;"></div>'; document.body.appendChild(b); } if (window.ksBreakInt) { clearInterval(window.ksBreakInt); window.ksBreakInt = null; } const tick = () => { const left = Math.ceil((nr - Date.now()) / 1000); if (nr && left > 0) { b.style.display = 'flex'; $('ksBreakClk').textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'); } else { b.style.display = 'none'; if (window.ksBreakInt) { clearInterval(window.ksBreakInt); window.ksBreakInt = null; } } }; tick(); if (nr > Date.now()) window.ksBreakInt = setInterval(tick, 500); }
+  if (!window.ksFinBound) { window.ksFinBound = true; socket.on('tournament:finished', (tf) => { const list = Array.isArray(tf && tf.standings) ? tf.standings : []; let box = $('ksFinBox'); if (box) box.remove(); box = document.createElement('div'); box.id = 'ksFinBox'; box.style.cssText = 'position:fixed;inset:0;z-index:9600;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,0.88);padding:16px;'; const card = document.createElement('div'); card.style.cssText = 'background:#0f172a;border:2px solid #d4af37;border-radius:14px;padding:18px 22px;color:#f8fafc;max-width:420px;width:100%;text-align:center;'; const h = document.createElement('div'); h.textContent = 'Konačan plasman na turniru'; h.style.cssText = 'font-weight:800;font-size:1.15rem;color:#d4af37;margin-bottom:10px;'; card.appendChild(h); const mk = (p, idx) => { const r = document.createElement('div'); const aw = idx === 0 ? '🏆🥇 ' : idx === 1 ? '🏆🥈 ' : idx === 2 ? '🏆🥉 ' : idx === 3 ? '🏅 ' : ''; r.textContent = String(idx + 1) + '. ' + aw + p.name + ' — ' + String(p.score); r.style.cssText = 'padding:4px 0;'; return r; }; list.slice(0, 4).forEach((p, idx) => card.appendChild(mk(p, idx))); if (list.length > 4) { const det = document.createElement('details'); det.style.cssText = 'margin-top:8px;'; const sum = document.createElement('summary'); sum.textContent = 'Ostali igrači (' + String(list.length - 4) + ')'; sum.style.cssText = 'cursor:pointer;color:#d4af37;font-weight:600;'; det.appendChild(sum); list.slice(4).forEach((p, i) => det.appendChild(mk(p, i + 4))); card.appendChild(det); } const ex = document.createElement('button'); ex.type = 'button'; ex.textContent = 'Izađi'; ex.style.cssText = 'margin-top:14px;padding:7px 18px;border-radius:8px;border:1px solid #d4af37;background:#1e293b;color:#f8fafc;font-weight:700;cursor:pointer;'; ex.onclick = () => box.remove(); card.appendChild(ex); box.appendChild(card); document.body.appendChild(box); }); }
+
       const online = Array.isArray(data.online) ? data.online : new Array();
       const challenges = Array.isArray(data.challenges) ? data.challenges : new Array();
       const active = Array.isArray(data.activeGames) ? data.activeGames : new Array();
@@ -1213,6 +1216,8 @@
 
         }, 1000);
       } else {
+            if ($('ksFirstOv')) $('ksFirstOv').style.display = 'none';
+
         document.body.classList.remove('playing-focus');
         $('abortGameBtn').style.display = 'none';
         $('acceptDrawBtn').style.display = 'none';
@@ -1222,6 +1227,8 @@
         replayIdx = replayFens.length - 1;
         $('replayBar').style.display = 'flex';
         updateReplayView();
+            { const rb = $('replayBar'); if (rb && !$('ksPgnBtn')) { const b = document.createElement('button'); b.id = 'ksPgnBtn'; b.type = 'button'; b.textContent = 'Snimi partiju'; b.onclick = () => { const now = new Date(); const p2 = (n) => (n < 10 ? '0' + n : String(n)); const dt = now.getFullYear() + '.' + p2(now.getMonth() + 1) + '.' + p2(now.getDate()); const fn = (g.white + '_vs_' + g.black).replace(/\s+/g, '_') + '_' + dt.replace(/\./g, '-') + '_' + p2(now.getHours()) + '-' + p2(now.getMinutes()) + '.pgn'; const q = String.fromCharCode(34); const txt = ['[Event ' + q + (g.tournament ? 'Turnir' : 'Slobodna partija') + q + ']', '[Site ' + q + 'Sah klub Zivojin Brajic' + q + ']', '[Date ' + q + dt + q + ']', '[White ' + q + g.white + q + ']', '[Black ' + q + g.black + q + ']', '[Result ' + q + (g.result || '*') + q + ']', '', (g.result || '*')].join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/x-chess-pgn;charset=utf-8' })); a.download = fn; document.body.appendChild(a); a.click(); a.remove(); }; rb.appendChild(b); } if (rb && !$('ksRmBtn')) { const r = document.createElement('button'); r.id = 'ksRmBtn'; r.type = 'button'; r.textContent = 'Revanš'; r.onclick = () => { const opp = myName === g.white ? g.black : g.white; socket.emit('rematch:offer', { to: opp, tcId: g.tc && g.tc.id ? g.tc.id : '5+3' }); }; rb.appendChild(r); } }
+
         const bar = $('lastGameOutcomeBar');
         bar.style.display = 'block';
         if (g.result === '0-0') { bar.style.background = '#64748b'; bar.textContent = g.reason || 'Partija prekinuta (0-0)'; toLobby(); }
@@ -1233,6 +1240,10 @@
         }
       }
     });
+      socket.on('rematch:sent', (d) => { $('gameStatus').textContent = (d && d.message) || 'Zahtev za revanš je poslat'; });
+  socket.on('rematch:declined', (d) => { $('gameStatus').textContent = (d && d.message) || 'Zahtev za revanš je odbijen'; });
+  socket.on('rematch:incoming', (d) => { try { const C = window.AudioContext || window.webkitAudioContext; if (C) { const c = new C(); const o = c.createOscillator(); o.frequency.value = 780; o.connect(c.destination); o.start(); o.stop(c.currentTime + 0.25); } } catch (_) {} let box = $('ksRmBox'); if (!box) { box = document.createElement('div'); box.id = 'ksRmBox'; $('replayBar').parentElement.insertBefore(box, $('replayBar').nextSibling); } box.textContent = 'Protivnik nudi revanš '; const a = document.createElement('button'); a.type = 'button'; a.textContent = 'Prihvati'; a.onclick = () => { box.remove(); socket.emit('rematch:accept', { from: d.from, tcId: d.tcId }); }; const x = document.createElement('button'); x.type = 'button'; x.textContent = 'Odbij'; x.onclick = () => { box.remove(); socket.emit('rematch:decline', { from: d.from }); }; box.append(a, x); });
+
     socket.on('game:drawOffered', () => { playDrawOfferSound(); $('acceptDrawBtn').style.display = 'inline-block'; $('gameStatus').textContent = 'Protivnik nudi remi.'; });
     socket.on('game:drawOfferSent', (d) => { myDrawOffersUsed = Number((d && d.used) || myDrawOffersUsed + 1); updateDrawBtn(); });
     socket.on('game:drawLimitReached', () => { myDrawOffersUsed = 2; updateDrawBtn(); $('gameStatus').textContent = 'Iskoristili ste obe ponude remija.'; });
