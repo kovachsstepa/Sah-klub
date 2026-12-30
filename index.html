@@ -1644,11 +1644,13 @@
         });
 
         const dismissBtn = document.getElementById('tournamentDismissBtn');
-        if (dismissBtn) {
-          dismissBtn.onclick = function () {
-            socket.emit('admin:dismissStandings');
-          };
-        }
+          if (dismissBtn) {
+    dismissBtn.onclick = function () {
+      const ov = dismissBtn.closest('div[id], section[id]') || dismissBtn.parentElement;
+      if (ov) ov.style.display = 'none';
+    };
+  }
+
       }
     })();
   </script>
