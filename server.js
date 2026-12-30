@@ -993,47 +993,7 @@ io.on('connection', (socket) => {
 
 
     for (const g of Array.from(games.values())) {
-      if (g && g.status === 'active' && !g.tournament) {
-        if (uniqueNames.includes(g.white) || uniqueNames.includes(g.black)) {
-          finishGame(g, '0-0', 'Prekinuto zbog početka turnira');
-        }
-      }
-    }
-
-    const cleanTitle = String(title || '').trim().slice(0, 80);
-    tournamentReg.open = false;
-    tournamentReg.startAt = null;
-    tournamentReg.entries.clear();
-
-    const fmt = format === 'rr' ? 'rr' : 'swiss';
-    tournament = {
-      active: true,
-      title: cleanTitle,
-      format: fmt,
-      tcId: getTc(tcId).id,
-      round: 0,
-      totalRounds: Math.max(1, Math.min(15, Number(totalRounds) || 5)),
-      players: {},
-      pairings: new Array(),
-      rrSchedule: fmt === 'rr' ? buildRoundRobin(uniqueNames) : new Array(),
-      roundHistory: new Array()
-    };
-    for (const n of uniqueNames) {
-      tournament.players[n] = { name: n, score: 0, opponents: new Array(), whites: 0, hadBye: false };
-    }
-    return startNextRound();
-  }
-  global.launchTournamentFromNames = launchTournamentFromNames;
-
-  function startRegisteredTournament() {
-    const eligible = Array.from(tournamentReg.entries.keys());
-    return launchTournamentFromNames(eligible, {
-      title: tournamentReg.title,
-      format: tournamentReg.format,
-      tcId: tournamentReg.tcId,
-      totalRounds: tournamentReg.totalRounds
-    });
-  }
+    
 
   socket.on('admin:openTournamentReg', ({ title, startAt, tcId, format, totalRounds } = {}) => {
     const me = users.get(socketToUser.get(socket.id));
