@@ -1262,6 +1262,8 @@ setInterval(() => {
   tournament.lockedScreen = true;
   tournament.endedAt = Date.now();
     tournament.unlockAt = null;
+        tournament.nextRoundAt = 0;
+        tournament.status = 'finished';
 
   io.emit('tournament:finished', {
     title: tournament.title || '',
