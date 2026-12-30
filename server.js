@@ -175,13 +175,14 @@ function computeStandings() {
           : 0;
       const wins = p.wins || 0;
 
-      return {
+            return {
         name: p.name,
         score: p.score,
         buchholzCut1,
         buchholz,
         buchholzMedian,
         wins,
+        seed: p.seed || 0,
         played: p.opponents.length
       };
     })
@@ -192,6 +193,7 @@ function computeStandings() {
         b.buchholz - a.buchholz ||
         b.buchholzMedian - a.buchholzMedian ||
         b.wins - a.wins ||
+        (a.seed || 0) - (b.seed || 0) ||
         a.name.localeCompare(b.name, 'sr')
     );
 }
@@ -286,7 +288,8 @@ function createGame(white, black, tcId, isTournament) {
     blackMs: startMs,
     lastTick: now,
     plyCount: 0,
-    firstMoveDeadline: now + 40000,
+  firstMoveDeadline: now + 30000,
+
     tournament: isTournament,
     status: 'active',
     result: null,
@@ -368,7 +371,10 @@ function finishGame(g, result, reason) {
     const stillActive = Array.from(games.values()).some((x) => x && x.tournament && x.status === 'active');
     const maxRounds = tournament.format === 'rr' ? (tournament.rrSchedule || []).length : tournament.totalRounds;
     if (!stillActive && tournament.active && tournament.round < maxRounds) {
-      tournament.nextRoundAt = Date.now() + 2 * 60 * 1000;
+            const breakMod = rNum % 3;
+      const breakMs = breakMod === 1 ? 60000 : breakMod === 2 ? 120000 : 180000;
+      tournament.nextRoundAt = Date.now() + breakMs;
+
     }
   }
 
@@ -393,13 +399,14 @@ setInterval(() => {
       if (typeof g.initialWhiteMs === 'number') {
         g.whiteMs = g.initialWhiteMs;
       }
-      if (g.firstMoveDeadline && now >= g.firstMoveDeadline) {
+            if (g.firstMoveDeadline && now >= g.firstMoveDeadline) {
         if (g.tournament) {
-          finishGame(g, '0-1', 'Beli nije povukao prvi potez za 40 sekundi');
+          finishGame(g, '0-1', 'Beli nije povukao prvi potez za 30 sekundi');
         } else {
-          finishGame(g, '0-0', 'Isteklo 40 sekundi za prvi potez (0-0)');
+          finishGame(g, '0-0', 'Isteklo 30 sekundi za prvi potez (0-0)');
         }
       }
+
       continue;
     }
 
@@ -417,7 +424,18 @@ setInterval(() => {
     }
   }
 }, 250);
-function buildRoundRobin(names) {
+function shuffleNames(names) {
+  const arr = names.slice();
+  for (let i = arr.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = arr.at(i);
+    arr.splice(i, 1, arr.at(j));
+    arr.splice(j, 1, tmp);
+  }
+  return arr;
+}
+
+function buildRoundRobin(names, rrCycles = 2) {
   const list = names.slice();
   if (list.length % 2 === 1) list.push(null);
   const rounds = new Array();
@@ -430,6 +448,16 @@ function buildRoundRobin(names) {
       if (r % 2 === 0) pairs.push(new Array(a, b));
       else pairs.push(new Array(b, a));
     }
+    rounds.push(pairs);
+    list.splice(1, 0, list.pop());
+  }
+  if (Number(rrCycles) === 1) return rounds;
+  const secondHalf = rounds.map((pairs) =>
+    pairs.map((p) => new Array(p.at(1), p.at(0)))
+  );
+  return rounds.concat(secondHalf);
+}
+
     rounds.push(pairs);
     list.splice(1, 0, list.pop());
   }
@@ -910,11 +938,66 @@ io.on('connection', (socket) => {
       pushAlert(`${me} se vratio na ekran.`);
     }
   });
-  function launchTournamentFromNames(names, { title, format, tcId, totalRounds }) {
+    function launchTournamentFromNames(names, { title, format, tcId, totalRounds, rrCycles }) {
     const uniqueNames = Array.from(new Set(names));
     if (uniqueNames.length < 2) {
       return 'Potrebna su bar 2 prijavljena igrača.';
     }
+
+    for (const g of Array.from(games.values())) {
+      if (g && g.status === 'active' && !g.tournament) {
+        if (uniqueNames.includes(g.white) || uniqueNames.includes(g.black)) {
+          finishGame(g, '0-0', 'Prekinuto zbog početka turnira');
+        }
+      }
+    }
+
+    const cleanTitle = String(title || '').trim().slice(0, 80);
+    const cycles = Number(rrCycles) === 1 ? 1 : 2;
+    const shuffled = shuffleNames(uniqueNames);
+    tournamentReg.open = false;
+    tournamentReg.startAt = null;
+    tournamentReg.entries.clear();
+
+    const fmt = format === 'rr' ? 'rr' : 'swiss';
+    tournament = {
+      active: true,
+      title: cleanTitle,
+      format: fmt,
+      rrCycles: cycles,
+      tcId: getTc(tcId).id,
+      round: 0,
+      totalRounds: Math.max(1, Math.min(15, Number(totalRounds) || 5)),
+      players: {},
+      pairings: new Array(),
+      rrSchedule: fmt === 'rr' ? buildRoundRobin(shuffled, cycles) : new Array(),
+      roundHistory: new Array()
+    };
+    shuffled.forEach((n, idx) => {
+      tournament.players[n] = {
+        name: n,
+        score: 0,
+        opponents: new Array(),
+        whites: 0,
+        hadBye: false,
+        seed: idx + 1
+      };
+    });
+    return startNextRound();
+  }
+  global.launchTournamentFromNames = launchTournamentFromNames;
+
+  function startRegisteredTournament() {
+    const eligible = Array.from(tournamentReg.entries.keys());
+    return launchTournamentFromNames(eligible, {
+      title: tournamentReg.title,
+      format: tournamentReg.format,
+      tcId: tournamentReg.tcId,
+      totalRounds: tournamentReg.totalRounds,
+      rrCycles: tournamentReg.rrCycles
+    });
+  }
+
 
     for (const g of Array.from(games.values())) {
       if (g && g.status === 'active' && !g.tournament) {
@@ -982,27 +1065,69 @@ io.on('connection', (socket) => {
     broadcastLobby();
   });
 
-  socket.on('admin:cancelTournamentReg', () => {
+    socket.on('admin:openTournamentReg', ({ title, startAt, tcId, format, totalRounds, rrCycles } = {}) => {
     const me = users.get(socketToUser.get(socket.id));
     if (!me || !me.isAdmin) return;
-    tournamentReg.open = false;
-    tournamentReg.startAt = null;
-    tournamentReg.entries.clear();
+    const cleanTitle = String(title || '').trim().slice(0, 80);
+    const parsedStart = Number(startAt);
+    if (!cleanTitle) {
+      return socket.emit('admin:msg', 'Unesite naziv turnira.');
+    }
+    if (!Number.isFinite(parsedStart) || parsedStart <= Date.now() - 5000) {
+      return socket.emit('admin:msg', 'Unesite ispravno vreme početka turnira.');
+    }
+    tournamentReg = {
+      open: true,
+      title: cleanTitle,
+      startAt: parsedStart,
+      tcId: getTc(tcId).id,
+      format: format === 'rr' ? 'rr' : 'swiss',
+      rrCycles: Number(rrCycles) === 1 ? 1 : 2,
+      totalRounds: Math.max(1, Math.min(15, Number(totalRounds) || 5)),
+      entries: new Map()
+    };
     broadcastLobby();
   });
 
-  socket.on('admin:startTournamentNow', () => {
+
+    socket.on('admin:startTournament', ({ format, tcId, totalRounds, rrCycles }) => {
     const me = users.get(socketToUser.get(socket.id));
     if (!me || !me.isAdmin) return;
-    if (!tournamentReg.open) {
-      return socket.emit('admin:msg', 'Prijave za turnir nisu otvorene.');
+    const names = Array.from(users.values())
+      .filter((u) => u.socketId)
+      .map((u) => u.name);
+    if (names.length < 2) {
+      return socket.emit('admin:msg', 'Potrebna su bar 2 prijavljena igrača.');
     }
-    const err = startRegisteredTournament();
-    if (err) {
-      socket.emit('admin:msg', err);
-      broadcastLobby();
-    }
+
+    const cycles = Number(rrCycles) === 1 ? 1 : 2;
+    const shuffled = shuffleNames(names);
+    tournament = {
+      active: true,
+      format: format === 'rr' ? 'rr' : 'swiss',
+      rrCycles: cycles,
+      tcId: getTc(tcId).id,
+      round: 0,
+      totalRounds: Math.max(1, Math.min(15, Number(totalRounds) || 5)),
+      players: {},
+      pairings: new Array(),
+      rrSchedule: format === 'rr' ? buildRoundRobin(shuffled, cycles) : new Array(),
+      roundHistory: new Array()
+    };
+    shuffled.forEach((n, idx) => {
+      tournament.players[n] = {
+        name: n,
+        score: 0,
+        opponents: new Array(),
+        whites: 0,
+        hadBye: false,
+        seed: idx + 1
+      };
+    });
+    const err = startNextRound();
+    if (err) socket.emit('admin:msg', err);
   });
+
 
   socket.on('tournament:register', () => {
     const me = socketToUser.get(socket.id);
@@ -1069,6 +1194,45 @@ io.on('connection', (socket) => {
       if (s) s.disconnect(true);
       broadcastLobby();
     }
+  });
+  socket.on('rematch:offer', ({ to, tcId } = {}) => {
+    const from = socketToUser.get(socket.id);
+    const targetName = normPlayerKey(to);
+    if (!from || !targetName || from === targetName) return;
+    socket.emit('rematch:sent', { to: targetName, message: 'Zahtev za revanš je poslat' });
+    const targetUser = users.get(targetName);
+    if (targetUser && targetUser.socketId) {
+      io.to(targetUser.socketId).emit('rematch:incoming', {
+        from,
+        tcId: getTc(tcId).id
+      });
+    }
+  });
+
+  socket.on('rematch:decline', ({ from } = {}) => {
+    const me = socketToUser.get(socket.id);
+    const senderName = normPlayerKey(from);
+    if (!me) return;
+    socket.emit('rematch:declined', { by: me, message: 'Zahtev za revanš je odbijen' });
+    const senderUser = users.get(senderName);
+    if (senderUser && senderUser.socketId) {
+      io.to(senderUser.socketId).emit('rematch:declined', {
+        by: me,
+        message: 'Zahtev za revanš je odbijen'
+      });
+    }
+  });
+
+  socket.on('rematch:accept', ({ from, tcId } = {}) => {
+    const me = socketToUser.get(socket.id);
+    const senderName = normPlayerKey(from);
+    if (!me || !senderName || me === senderName) return;
+    const uMe = users.get(me);
+    const uFrom = users.get(senderName);
+    if ((uMe && uMe.gameId && games.has(uMe.gameId)) || (uFrom && uFrom.gameId && games.has(uFrom.gameId))) return;
+    const pair = Math.random() < 0.5 ? new Array(senderName, me) : new Array(me, senderName);
+    createGame(pair.at(0), pair.at(1), getTc(tcId).id, false);
+    broadcastLobby();
   });
 
   socket.on('disconnect', () => {
@@ -1160,7 +1324,8 @@ setInterval(() => {
   tournament.active = false;
   tournament.lockedScreen = true;
   tournament.endedAt = Date.now();
-  tournament.unlockAt = tournament.endedAt + 120000;
+    tournament.unlockAt = null;
+
   io.emit('tournament:finished', {
     title: tournament.title || '',
     tcId: tournament.tcId,
