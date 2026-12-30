@@ -921,6 +921,8 @@
       });
       const list = $('onlineList');
       list.textContent = '';
+        list.style.cssText = 'max-height:135px;overflow-y:auto;font-size:0.78rem;line-height:1.25;';
+
       online.forEach((u) => {
         const row = document.createElement('div');
         row.className = 'row';
@@ -1206,6 +1208,9 @@
             if (currentGame.turn === 'b' && blackSec > 0) blackSec -= 1;
           }
           paintClocks();
+                      { let ov = $('ksFirstOv'); if (!ov) { ov = document.createElement('div'); ov.id = 'ksFirstOv'; ov.style.cssText = 'position:fixed;inset:0;z-index:9400;align-items:center;justify-content:center;pointer-events:auto;user-select:none;font-size:clamp(4.5rem,15vw,8.5rem);font-weight:800;color:#f8fafc;text-shadow:0 6px 24px rgba(15,23,42,0.95);display:none;'; document.body.appendChild(ov); } const prepMs = Number(currentGame && currentGame.firstMoveLeftMs || 0) - 30000; const show = Boolean(currentGame && currentGame.tournament && currentGame.status === 'active' && Number(currentGame.plyCount || 0) === 0 && currentGame.hasFirstMoveLimit && prepMs > 0); ov.style.display = show ? 'flex' : 'none'; if (show) ov.textContent = String(Math.min(30, Math.ceil(prepMs / 1000))); }
+
+
         }, 1000);
       } else {
         document.body.classList.remove('playing-focus');
