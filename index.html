@@ -594,7 +594,8 @@
     <div id="adminCard" class="card" style="display:none;">
       <h3>Admin panel</h3>
       <div class="controls">
-        <select id="tFormat"><option value="swiss">Švajcarac</option><option value="rr">Svako sa svakim</option></select>
+              <select id="tFormat"><option value="swiss">Švajcarac</option><option value="rr1">Berger jednokružni</option><option value="rr2">Berger dvokružni</option></select>
+
         <input id="tRounds" type="number" min="1" max="15" value="5" style="width:70px;" />
         <button id="startTournamentBtn" type="button">Pokreni turnir</button>
         <button id="nextRoundBtn" type="button" class="secondary">Sledeće kolo</button>
@@ -1303,7 +1304,9 @@
       });
     });
 
-    $('startTournamentBtn').onclick = () => socket.emit('admin:startTournament', { format: $('tFormat').value, tcId: $('tcSelect').value, totalRounds: $('tRounds').value });
+        $('startTournamentBtn').onclick = () => { const fv = $('tFormat').value; const tcEl = $('tTc') || $('tcSelect') || Array.from(document.querySelectorAll('select')).find((s) => Array.from(s.options).some((o) => o.value === '5+3')); socket.emit('admin:startTournament', { format: fv === 'swiss' ? 'swiss' : 'rr', rrCycles: fv === 'rr1' ? 1 : 2, tcId: tcEl ? tcEl.value : '5+3', totalRounds: Number($('tRounds').value) || 5 }); };
+
+
     $('nextRoundBtn').onclick = () => socket.emit('admin:nextRound');
     socket.on('admin:alerts', (list) => {
       $('alertsLog').textContent = '';
