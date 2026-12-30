@@ -288,9 +288,9 @@ function createGame(white, black, tcId, isTournament) {
     initialWhiteMs: startMs,
     whiteMs: startMs,
     blackMs: startMs,
-    lastTick: now,
+        lastTick: isTournament && Number(tournament.round || 1) === 1 ? now + 30000 : now,
     plyCount: 0,
-      firstMoveDeadline: isTournament ? now + 60000 : null,
+    firstMoveDeadline: isTournament ? (Number(tournament.round || 1) === 1 ? now + 60000 : now + 30000) : null,
 
 
     tournament: isTournament,
@@ -374,9 +374,9 @@ function finishGame(g, result, reason) {
     const stillActive = Array.from(games.values()).some((x) => x && x.tournament && x.status === 'active');
     const maxRounds = tournament.format === 'rr' ? (tournament.rrSchedule || []).length : tournament.totalRounds;
     if (!stillActive && tournament.active && tournament.round < maxRounds) {
-            const breakMod = rNum % 3;
-      const breakMs = breakMod === 1 ? 60000 : breakMod === 2 ? 120000 : 180000;
-      tournament.nextRoundAt = Date.now() + breakMs;
+                    const breakMs = (Number(tournament.round || 1) % 3 === 0 ? 3 : 1) * 60 * 1000;
+        tournament.nextRoundAt = Date.now() + breakMs;
+
 
     }
   }
