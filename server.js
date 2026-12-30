@@ -458,14 +458,7 @@ function buildRoundRobin(names, rrCycles = 2) {
   return rounds.concat(secondHalf);
 }
 
-    rounds.push(pairs);
-    list.splice(1, 0, list.pop());
-  }
-  const secondHalf = rounds.map((pairs) =>
-    pairs.map((p) => new Array(p.at(1), p.at(0)))
-  );
-  return rounds.concat(secondHalf);
-}
+    
 
 function pickColors(a, b) {
   const pa = tournament.players[a];
