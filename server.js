@@ -19,11 +19,13 @@ const TIME_CONTROLS = new Array(
   { id: '5+3', label: '5+3', min: 5, inc: 3 },
   { id: '10+0', label: '10+0', min: 10, inc: 0 },
   { id: '10+3', label: '10+3', min: 10, inc: 3 },
-  { id: '15+3', label: '15+3', min: 15, inc: 3 },
-  { id: '25+0', label: '25+0', min: 25, inc: 0 },
+  { id: '15+0', label: '15+0', min: 15, inc: 0 },
+  { id: '15+10', label: '15+10', min: 15, inc: 10 },
+  { id: '25+10', label: '25+10', min: 25, inc: 10 },
   { id: '60+30', label: '60+30', min: 60, inc: 30 },
   { id: 'none', label: 'Bez sata', min: 0, inc: 0 }
 );
+
 
 const users = new Map();
 const socketToUser = new Map();
