@@ -1211,7 +1211,7 @@
         $('replayBar').style.display = 'none';
         renderBoard('playBoard', g.fen, g.black === myName, true);
         $('gameStatus').textContent = isMyTurn() ? 'Vi ste na potezu.' : 'Protivnik je na potezu.';
-                     secTimer = setInterval(() => {
+                secTimer = setInterval(() => {
           if (currentGame && currentGame.status === 'active') {
             if (window.ksBreakInt) { clearInterval(window.ksBreakInt); window.ksBreakInt = null; }
             if ($('ksBreakOv')) $('ksBreakOv').style.display = 'none';
@@ -1229,23 +1229,7 @@
       } else {
         if ($('ksFirstOv')) $('ksFirstOv').remove();
         document.body.classList.remove('playing-focus');
-   
-          ov.style.display = prepActive ? 'flex' : 'none';
-          if (prepActive) ov.textContent = String(Math.min(30, left));
-          if (Number(currentGame.plyCount || 0) === 0 && currentGame.hasFirstMoveLimit && firstSec > 0) {
-            firstSec -= 1;
-          }
-          if (currentGame.tc && currentGame.tc.min > 0) {
-            if (currentGame.turn === 'w' && whiteSec > 0) whiteSec -= 1;
-            if (currentGame.turn === 'b' && blackSec > 0) blackSec -= 1;
-          }
-          paintClocks();
-        }, 1000);
-      } else {
-        if ($('ksFirstOv')) $('ksFirstOv').style.display = 'none';
-        document.body.classList.remove('playing-focus');
 
-        document.body.classList.remove('playing-focus');
         $('abortGameBtn').style.display = 'none';
         $('acceptDrawBtn').style.display = 'none';
         $('firstMoveNotice').textContent = '';
