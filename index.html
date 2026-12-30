@@ -1089,6 +1089,59 @@
       } else {
         tCard.style.display = 'none';
       }
+          {
+      const bindSpec = () => {
+        document.querySelectorAll('button').forEach((btn) => {
+          if (/uđi u turnir/i.test(btn.textContent || '') && !btn.dataset.ksSpecBound) {
+            btn.dataset.ksSpecBound = '1';
+            btn.addEventListener('click', () => {
+              const tt = (lastLobby && lastLobby.tournament) || null;
+              const tc = $('tournamentCard');
+              const ti = $('tournamentInfo');
+              if (tc) tc.style.display = 'block';
+              if (ti && tt) {
+                let liveBox = $('ksSpecLiveGames');
+                if (!liveBox) {
+                  liveBox = document.createElement('div');
+                  liveBox.id = 'ksSpecLiveGames';
+                  liveBox.style.cssText = 'margin-top:10px;padding-top:8px;border-top:1px solid rgba(212,175,55,0.35);';
+                  ti.appendChild(liveBox);
+                }
+                liveBox.textContent = '';
+                const act = Array.isArray(lastLobby && lastLobby.active) ? lastLobby.active : [];
+                const tGames = act.filter((gm) => gm && (gm.tournament || (tt.pairings || []).some((pr) => (pr.white === gm.white && pr.black === gm.black))));
+                const listToShow = tGames.length ? tGames : act;
+                const hdr = document.createElement('div');
+                hdr.textContent = 'Partije uživo (' + listToShow.length + ')';
+                hdr.style.cssText = 'font-weight:700;color:#d4af37;margin-bottom:6px;';
+                liveBox.appendChild(hdr);
+                listToShow.forEach((gm) => {
+                  const row = document.createElement('div');
+                  row.className = 'row';
+                  row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;font-size:13px;';
+                  const lbl = document.createElement('span');
+                  lbl.textContent = (gm.white || 'Beli') + ' – ' + (gm.black || 'Crni');
+                  const wb = document.createElement('button');
+                  wb.type = 'button';
+                  wb.textContent = 'Gledaj';
+                  wb.onclick = () => {
+                    watchGameId = gm.id;
+                    if ($('watchBoardWrap')) $('watchBoardWrap').style.display = 'block';
+                    if ($('watchTitle')) $('watchTitle').textContent = (gm.white || 'Beli') + ' – ' + (gm.black || 'Crni');
+                    socket.emit('game:watch', { gameId: gm.id });
+                  };
+                  row.append(lbl, wb);
+                  liveBox.appendChild(row);
+                });
+              }
+              if (tc) tc.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+          }
+        });
+      };
+      bindSpec();
+    }
+
     }
     const LATIN_WORD_MIN3_RE = /^[a-zA-ZčćžšđČĆŽŠĐ]{3,}$/;
     function validateClientFullName(raw) {
