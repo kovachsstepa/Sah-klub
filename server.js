@@ -1119,6 +1119,22 @@ finishGame(g, '0-0', 'Partija prekinuta pre prvog poteza');
 
     if (err) socket.emit('admin:msg', err);
   });
+  socket.on('admin:abortTournament', () => {
+    const me = users.get(socketToUser.get(socket.id));
+    if (!me || !me.isAdmin || !tournament) return;
+    const ended = tournament;
+    ended.nextRoundAt = 0;
+    ended.status = 'finished';
+    if (typeof games !== 'undefined' && games && typeof games.values === 'function') {
+      for (const g of games.values()) {
+        if (g && g.tournament && g.status === 'active') g.status = 'aborted';
+      }
+    }
+    const st = typeof getStandings === 'function' ? getStandings(ended) : (ended.standings || []);
+    io.emit('tournament:finished', { tournament: ended, standings: st });
+    tournament = null;
+    broadcastLobby();
+  });
 
   socket.on('admin:kickUser', ({ target }) => {
     const me = users.get(socketToUser.get(socket.id));
