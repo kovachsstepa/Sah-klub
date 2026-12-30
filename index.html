@@ -1627,8 +1627,9 @@
             row.appendChild(right);
             listEl.appendChild(row);
           });
-          btn.style.display = typeof isAdmin !== 'undefined' && isAdmin ? 'inline-block' : 'none';
-          overlay.style.display = 'flex';
+              btn.style.display = 'none';
+    overlay.style.display = 'none';
+
           const stamp = Number((d && d.endedAt) || 1);
           if (stamp !== lastPlayedEnd) {
             lastPlayedEnd = stamp;
