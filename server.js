@@ -290,7 +290,8 @@ function createGame(white, black, tcId, isTournament) {
     blackMs: startMs,
     lastTick: now,
     plyCount: 0,
-  firstMoveDeadline: now + 30000,
+      firstMoveDeadline: isTournament ? now + 60000 : null,
+
 
     tournament: isTournament,
     status: 'active',
@@ -722,6 +723,9 @@ io.on('connection', (socket) => {
     }
     const pair = Math.random() < 0.5 ? new Array(ch.from, ch.to) : new Array(ch.to, ch.from);
     createGame(pair.at(0), pair.at(1), ch.tcId, false);
+        const createdFree = Array.from(games.values()).find((x) => x && !x.tournament && x.status === 'active' && (x.white === ch.to || x.black === ch.to));
+    if (createdFree) createdFree.challengedPlayer = ch.to;
+
     broadcastLobby();
   });
 
@@ -740,6 +744,8 @@ io.on('connection', (socket) => {
     if (g.tournament) return;
     if (g.white !== me && g.black !== me) return;
     if ((g.plyCount || 0) > 0) return;
+        if (g.challengedPlayer && me !== g.challengedPlayer) return;
+
     finishGame(g, '0-0', 'Partija prekinuta pre prvog poteza');
   });
 
