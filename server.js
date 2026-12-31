@@ -267,6 +267,14 @@ function gamePayload(g) {
     result: g.result,
     reason: g.reason,
     fenHistory: Array.isArray(g.fenHistory) ? g.fenHistory : [g.fen],
+        pgn: (() => {
+      const c = new Chess();
+      for (const san of (Array.isArray(g.moves) ? g.moves : [])) {
+        try { c.move(san); } catch (_) {}
+      }
+      return c.pgn({ maxWidth: 0, newline: ' ' }).replace(/\[.*?\]\s*/g, '').trim();
+    })(),
+
     drawOfferBy: g.drawOfferBy || null,
     legalMoves: g.status === 'active' ? new Chess(g.fen).moves({ verbose: true }).map((m) => m.from + m.to) : []
   };
@@ -283,6 +291,8 @@ function createGame(white, black, tcId, isTournament) {
     black,
     fen: chess.fen(),
     fenHistory: [chess.fen()],
+        moves: [],
+
     turn: 'w',
     tc,
     initialWhiteMs: startMs,
@@ -794,6 +804,9 @@ finishGame(g, '0-0', 'Partija prekinuta pre prvog poteza');
     g.plyCount = (g.plyCount || 0) + 1;
     g.firstMoveDeadline = null;
     g.fen = chess.fen();
+        if (Array.isArray(g.moves)) g.moves.push(move.san);
+    else g.moves = [move.san];
+
     if (Array.isArray(g.fenHistory)) g.fenHistory.push(g.fen);
     else g.fenHistory = [g.fen];
     g.turn = chess.turn();
