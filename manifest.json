@@ -1,7 +1,7 @@
 {
   "name": "Šah klub Živojin Brajić",
   "short_name": "ŠK Ž. Brajić",
-  "start_url": "./index.html",
+  "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#000000",
