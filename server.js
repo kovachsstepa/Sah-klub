@@ -962,6 +962,8 @@ finishGame(g, '0-0', 'Partija prekinuta pre prvog poteza');
     if (uniqueNames.length < 2) {
       return 'Potrebna su bar 2 prijavljena igrača.';
     }
+    sessionChat.length = 0;
+    io.emit('chat:history', sessionChat);
 
     for (const g of Array.from(games.values())) {
       if (g && g.status === 'active' && !g.tournament) {
@@ -1147,7 +1149,16 @@ finishGame(g, '0-0', 'Partija prekinuta pre prvog poteza');
 
     if (err) socket.emit('admin:msg', err);
   });
-    socket.on('admin:abortTournament', () => {
+      socket.on('admin:forceFinishGame', ({ gameId, result } = {}) => {
+    const me = users.get(socketToUser.get(socket.id));
+    if (!me || !me.isAdmin) return;
+    const g = games.get(gameId);
+    if (!g || g.status !== 'active') return;
+    const res = ['1-0', '0-1', '1/2-1/2', '0-0'].includes(result) ? result : '0-0';
+    finishGame(g, res, 'Završeno od strane administratora');
+  });
+
+socket.on('admin:abortTournament', () => {
     const me = users.get(socketToUser.get(socket.id));
     if (!me || !me.isAdmin || !tournament || !tournament.active) return;
 
