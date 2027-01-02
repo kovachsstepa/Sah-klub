@@ -2305,10 +2305,12 @@
     navigator.serviceWorker.register('./sw.js');
   }
 </script>
- <style>
+<style>
   #adminCard {
     display: flex;
     flex-direction: column;
+    position: relative !important;
+    z-index: 50 !important;
   }
   #adminCard > h3:first-of-type {
     order: -1;
@@ -2320,41 +2322,135 @@
     border-radius: 10px !important;
     padding: 12px !important;
     background: rgba(15, 23, 42, 0.6) !important;
+    position: relative !important;
+    z-index: 51 !important;
+  }
+  #adminCard button,
+  #adminCard input,
+  #adminCard select {
+    position: relative !important;
+    z-index: 52 !important;
+    pointer-events: auto !important;
+    cursor: pointer !important;
+  }
+  /* Popravka rasporeda na kompjuteru da ništa ne preklapa Admin panel */
+  @media (min-width: 768px) {
+    html body #appWrap #adminCard {
+      grid-column: 1 / -1 !important;
+      width: 100% !important;
+      max-width: 600px !important;
+      margin: 12px auto !important;
+    }
   }
 </style>
 <script>
 (() => {
-  function srediAdminOkvir() {
+  let sakrijPrijaveSvima = false;
+
+  function srediAdminIDugmice() {
     const card = document.getElementById('adminCard');
-    if (!card || card.dataset.okvirSredjen) return;
+    if (!card) return;
 
-    const naslov = card.querySelector('h3');
-    if (!naslov) return;
+    // 1. Spajanje u jedan zlatni okvir
+    if (!card.dataset.okvirSredjen) {
+      const naslov = card.querySelector('h3');
+      const stariOkvir = naslov && Array.from(card.children).find(
+        (el) => el !== naslov && (
+          (el.style.border && el.style.border.includes('d4af37')) ||
+          (el.style.borderColor && el.style.borderColor.includes('212, 175, 55')) ||
+          el.textContent.includes('Prijave za turnir')
+        )
+      );
 
-    const stariOkvir = Array.from(card.children).find(
-      (el) => el !== naslov && (el.style.border.includes('d4af37') || el.style.borderColor.includes('212, 175, 55') || el.textContent.includes('Prijave za turnir'))
-    );
+      if (naslov && stariOkvir) {
+        stariOkvir.style.border = 'none';
+        stariOkvir.style.padding = '0';
+        stariOkvir.style.marginBottom = '12px';
 
-    if (!stariOkvir) return;
+        const velikiOkvir = document.createElement('div');
+        velikiOkvir.className = 'zlatni-okvir-ceo';
 
-    stariOkvir.style.border = 'none';
-    stariOkvir.style.padding = '0';
-    stariOkvir.style.marginBottom = '12px';
+        const deca = Array.from(card.children).filter((el) => el !== naslov);
+        deca.forEach((el) => velikiOkvir.appendChild(el));
 
-    const velikiOkvir = document.createElement('div');
-    velikiOkvir.className = 'zlatni-okvir-ceo';
+        card.appendChild(velikiOkvir);
+        card.dataset.okvirSredjen = '1';
+      }
+    }
 
-    const deca = Array.from(card.children).filter((el) => el !== naslov);
-    deca.forEach((el) => velikiOkvir.appendChild(el));
+    // 2. Zamena dugmeta "Otkaži prijave" u "Otkaži turnir" + potvrda
+    const dugmad = card.querySelectorAll('button');
+    dugmad.forEach((btn) => {
+      const tekst = (btn.textContent || '').trim();
+      if (/otkaži\s+prijave/i.test(tekst) && !btn.dataset.otkaziTurnirSredjeno) {
+        btn.dataset.otkaziTurnirSredjeno = '1';
+        btn.textContent = 'Otkaži turnir';
 
-    card.appendChild(velikiOkvir);
-    card.dataset.okvirSredjen = '1';
+        // Presreće klik pre originalne akcije da bi pitao "Da li ste sigurni?"
+        btn.addEventListener('click', (e) => {
+          if (btn.dataset.potvrdjeno === '1') {
+            btn.dataset.potvrdjeno = '';
+            return;
+          }
+          e.stopImmediatePropagation();
+          e.preventDefault();
+
+          const ok = window.confirm('Da li ste sigurni da želite da otkažete turnir i potpuno uklonite prijavu sa ekrana?');
+          if (ok) {
+            sakrijPrijaveSvima = true;
+            btn.dataset.potvrdjeno = '1';
+            btn.click();
+          }
+        }, true);
+      }
+
+      // Kada admin ponovo klikne "Otvori prijave", ponovo dozvoli prikaz igračima
+      if (/otvori\s+prijave/i.test(tekst) && !btn.dataset.otvoriSredjeno) {
+        btn.dataset.otvoriSredjeno = '1';
+        btn.addEventListener('click', () => {
+          sakrijPrijaveSvima = false;
+        }, true);
+      }
+    });
   }
 
-  new MutationObserver(srediAdminOkvir).observe(document.body, { childList: true, subtree: true });
-  setTimeout(srediAdminOkvir, 300);
+  // 3. Potpuno uklanjanje okvira za prijavu igračima kada su prijave zatvorene/otkazane
+  function proveriPrikazPrijavaZaIgrace(reg) {
+    const jeOtvoreno = reg && reg.open === true && !sakrijPrijaveSvima;
+    const kandidati = document.querySelectorAll('#lobbyCard > div, .card');
+    kandidati.forEach((box) => {
+      if (box.id === 'adminCard' || box.closest('#adminCard')) return;
+      const txt = box.textContent || '';
+      if (/prijav(a|e)\s+za\s+turnir|prijavi\s+se\s+na\s+turnir|odjavi\s+se\s+sa\s+turnira/i.test(txt)) {
+        box.style.display = jeOtvoreno ? '' : 'none';
+      }
+    });
+  }
+
+  // Osluškivanje poruka sa servera da se svim igračima skloni prijava čim se otkaže
+  let socketPovezan = false;
+  function poveziSocket() {
+    if (socketPovezan || typeof socket === 'undefined' || !socket || !socket.on) return;
+    socketPovezan = true;
+    socket.on('lobby:update', (payload) => {
+      if (payload && 'tournamentReg' in payload) {
+        proveriPrikazPrijavaZaIgrace(payload.tournamentReg);
+      }
+    });
+  }
+
+  new MutationObserver(() => {
+    srediAdminIDugmice();
+    poveziSocket();
+  }).observe(document.body, { childList: true, subtree: true });
+
+  setInterval(() => {
+    srediAdminIDugmice();
+    poveziSocket();
+  }, 400);
 })();
 </script>
+
 
 </body>
 </html>
