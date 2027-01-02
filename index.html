@@ -3205,6 +3205,39 @@
   }
 })();
 </script>
+<style id="always-visible-logout-btn">
+  /* Dugme Odjavi se uvek vidljivo u gornjem desnom uglu na svim uređajima */
+  body.logged-in #autoDisconnectBtn {
+    display: inline-block !important;
+    position: fixed !important;
+    top: 8px !important;
+    right: 10px !important;
+    z-index: 9600 !important;
+    margin: 0 !important;
+    padding: 5px 10px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    background: #991b1b !important;
+    color: #ffffff !important;
+    border: 1px solid #f87171 !important;
+    border-radius: 7px !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45) !important;
+  }
+
+  /* Tokom same partije sklanjamo ga da ne smeta na malom ekranu */
+  body.playing-focus #autoDisconnectBtn {
+    display: none !important;
+  }
+
+  /* Malo mesta desno na naslovu da dugme na telefonu ne prekrije tekst */
+  @media (max-width: 1023px) {
+    body.logged-in > h1.site-title {
+      padding-right: 82px !important;
+      justify-content: flex-start !important;
+      text-align: left !important;
+    }
+  }
+</style>
 
 </body>
 </html>
