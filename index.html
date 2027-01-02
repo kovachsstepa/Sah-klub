@@ -2308,6 +2308,7 @@
 <style>
   
   <style>
+  /* 1. ZLATNI OKVIR I NASLOV NA VRHU */
   #adminCard {
     display: flex !important;
     flex-direction: column !important;
@@ -2335,23 +2336,34 @@
     pointer-events: auto !important;
     cursor: pointer !important;
   }
+
+  /* 24-ČASOVNO VREME SA JASNO VIDLJIVIM BROJEVIMA NA LAPTOPU I TELEFONU */
   .vreme-24h-wrap {
     display: inline-flex !important;
     align-items: center !important;
     gap: 4px !important;
     background: #1e293b !important;
-    border: 1px solid #334155 !important;
+    border: 1px solid #d4af37 !important;
     border-radius: 6px !important;
-    padding: 2px 6px !important;
+    padding: 2px 8px !important;
+    color-scheme: dark !important;
   }
   .vreme-24h-wrap select {
     border: none !important;
-    background: transparent !important;
+    background-color: #1e293b !important;
     color: #f8fafc !important;
     font-size: 15px !important;
     padding: 4px 2px !important;
     font-weight: 700 !important;
+    color-scheme: dark !important;
   }
+  .vreme-24h-wrap select option {
+    background-color: #0f172a !important;
+    color: #f8fafc !important;
+    font-weight: 700 !important;
+  }
+
+  /* RASPORED NA LAPTOPU I KOMPJUTERU */
   @media (min-width: 768px) {
     html body.logged-in:not(.playing-focus) #appWrap {
       display: flex !important;
@@ -2387,6 +2399,8 @@
       margin: 0 auto !important;
     }
   }
+
+  /* PROZORČIĆ ZA POTVRDU OTKAZIVANJA */
   #customOtkaziModal {
     display: none;
     position: fixed;
@@ -2482,10 +2496,9 @@
     aktivirajOriginalnoDugme(ciljnoDugmeOtkazi);
 
     if (typeof socket !== 'undefined' && socket && socket.emit) {
-      socket.emit('tournament:cancelReg');
-      socket.emit('tournament:closeReg');
-      socket.emit('tournament:cancel');
-      socket.emit('admin:cancelTournament');
+      socket.emit('admin:cancelTournamentReg');
+      socket.emit('admin:closeTournamentReg');
+      socket.emit('admin:abortTournament');
     }
   });
 
@@ -2501,20 +2514,40 @@
     });
   }
 
+  function izracunajStartAt(satStr, minStr) {
+    const sada = new Date();
+    const cilj = new Date(
+      sada.getFullYear(),
+      sada.getMonth(),
+      sada.getDate(),
+      Number(satStr || 20),
+      Number(minStr || 0),
+      0,
+      0
+    );
+    // Ako je izabrano vreme već prošlo danas (npr. sad je 21:00 a izabrano 20:00), pomeri za sutra
+    if (cilj.getTime() <= Date.now() + 10000) {
+      cilj.setDate(cilj.getDate() + 1);
+    }
+    return cilj.getTime();
+  }
+
   function zameniVremeU24h(card) {
-    const timeInputs = card.querySelectorAll('input[type="time"]');
+    const timeInputs = card.querySelectorAll('input[type="time"], input[type="datetime-local"]');
     timeInputs.forEach((inp) => {
       if (inp.dataset.pretvoreno24h) return;
       inp.dataset.pretvoreno24h = '1';
 
-      const pocetna = (inp.value || '20:00').split(':');
-      const defSat = pocetna[0] || '20';
-      const defMin = pocetna[1] || '00';
+      const sada = new Date(Date.now() + 15 * 60000);
+      const defSat = String(sada.getHours()).padStart(2, '0');
+      const zaokruzeniMin = Math.floor(sada.getMinutes() / 5) * 5;
+      const defMin = String(zaokruzeniMin).padStart(2, '0');
 
       const wrap = document.createElement('div');
       wrap.className = 'vreme-24h-wrap';
 
       const selSat = document.createElement('select');
+      selSat.id = 'adminSat24h';
       for (let h = 0; h < 24; h++) {
         const val = String(h).padStart(2, '0');
         const opt = document.createElement('option');
@@ -2529,6 +2562,7 @@
       dvotacka.style.fontWeight = '700';
 
       const selMin = document.createElement('select');
+      selMin.id = 'adminMin24h';
       for (let m = 0; m < 60; m += 5) {
         const val = String(m).padStart(2, '0');
         const opt = document.createElement('option');
@@ -2539,7 +2573,16 @@
       }
 
       const azurirajVreme = () => {
-        inp.value = `${selSat.value}:${selMin.value}`;
+        const hhmm = `${selSat.value}:${selMin.value}`;
+        if (inp.type === 'datetime-local') {
+          const d = new Date(izracunajStartAt(selSat.value, selMin.value));
+          const yyyy = d.getFullYear();
+          const mm = String(d.getMonth() + 1).padStart(2, '0');
+          const dd = String(d.getDate()).padStart(2, '0');
+          inp.value = `${yyyy}-${mm}-${dd}T${hhmm}`;
+        } else {
+          inp.value = hhmm;
+        }
         inp.dispatchEvent(new Event('input', { bubbles: true }));
         inp.dispatchEvent(new Event('change', { bubbles: true }));
       };
@@ -2611,37 +2654,53 @@
 
       if (/otvori\s+prijav/i.test(tekst) && !btn.dataset.otvoriBound) {
         btn.dataset.otvoriBound = '1';
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', (e) => {
+          e.stopImmediatePropagation();
+          e.preventDefault();
           sakrijPrijaveSvima = false;
-          btn.disabled = false;
 
           const nazivInp = card.querySelector('input[type="text"]');
-          const vremeInp = card.querySelector('input[type="time"]');
+          let naziv = nazivInp ? nazivInp.value.trim() : '';
+          if (!naziv) {
+            naziv = 'Klupski turnir';
+            if (nazivInp) nazivInp.value = naziv;
+          }
+
+          const selSat = document.getElementById('adminSat24h');
+          const selMin = document.getElementById('adminMin24h');
+          const startAt = izracunajStartAt(
+            selSat ? selSat.value : '20',
+            selMin ? selMin.value : '00'
+          );
+
           const selekti = card.querySelectorAll('select');
           const kolaInp = card.querySelector('input[type="number"]');
 
           let tcId = '5+3';
           let format = 'swiss';
+          let rrCycles = 2;
+
           selekti.forEach((s) => {
             if (s.closest('.vreme-24h-wrap')) return;
-            if (s.value && s.value.includes('+')) tcId = s.value;
-            if (s.value === 'swiss' || s.value === 'rr1' || s.value === 'rr2') format = s.value;
+            if (s.value && (s.value.includes('+') || s.value === 'none')) tcId = s.value;
+            if (s.value === 'swiss') format = 'swiss';
+            if (s.value === 'rr1') { format = 'rr'; rrCycles = 1; }
+            if (s.value === 'rr2' || s.value === 'rr') { format = 'rr'; rrCycles = 2; }
           });
 
-          const podaci = {
-            title: nazivInp ? nazivInp.value.trim() : '',
-            startTime: vremeInp ? vremeInp.value : '20:00',
-            tcId: tcId,
-            format: format,
-            totalRounds: kolaInp ? Number(kolaInp.value || 5) : 5
-          };
+          const totalRounds = kolaInp ? Math.max(1, Math.min(15, Number(kolaInp.value || 5))) : 5;
 
-          setTimeout(() => {
-            if (typeof socket !== 'undefined' && socket && socket.emit) {
-              socket.emit('tournament:openReg', podaci);
-            }
-          }, 150);
-        }, false);
+          if (typeof socket !== 'undefined' && socket && socket.emit) {
+            socket.emit('admin:openTournamentReg', {
+              title: naziv,
+              startAt: startAt,
+              tcId: tcId,
+              format: format,
+              rrCycles: rrCycles,
+              totalRounds: totalRounds
+            });
+          }
+        }, true);
       }
     });
   }
@@ -2671,6 +2730,6 @@
   }, 300);
 })();
 </script>
-  
+    
 </body>
 </html>
