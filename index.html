@@ -2306,59 +2306,213 @@
   }
 </script>
 <style>
+  
+
+  <style>
+  /* 1. ZLATNI OKVIR I NASLOV NA VRHU (ZA SVE UREĐAJE) */
   #adminCard {
-    display: flex;
-    flex-direction: column;
+    display: flex !important;
+    flex-direction: column !important;
     position: relative !important;
-    z-index: 50 !important;
+    z-index: 90 !important;
   }
   #adminCard > h3:first-of-type {
-    order: -1;
-    margin-top: 0;
-    margin-bottom: 10px;
+    order: -1 !important;
+    margin-top: 0 !important;
+    margin-bottom: 10px !important;
   }
   #adminCard .zlatni-okvir-ceo {
     border: 2px solid #d4af37 !important;
     border-radius: 10px !important;
     padding: 12px !important;
-    background: rgba(15, 23, 42, 0.6) !important;
+    background: rgba(15, 23, 42, 0.75) !important;
     position: relative !important;
-    z-index: 51 !important;
+    z-index: 91 !important;
   }
   #adminCard button,
   #adminCard input,
   #adminCard select {
     position: relative !important;
-    z-index: 52 !important;
+    z-index: 95 !important;
     pointer-events: auto !important;
     cursor: pointer !important;
   }
-  /* Popravka rasporeda na kompjuteru da ništa ne preklapa Admin panel */
+
+  /* 2. POPRAVKA RASPOREDA NA KOMPJUTERU I LAPTOPU DA SE NIŠTA NE POREMETI */
   @media (min-width: 768px) {
-    html body #appWrap #adminCard {
-      grid-column: 1 / -1 !important;
+    html body.logged-in:not(.playing-focus) #appWrap {
+      display: flex !important;
+      flex-wrap: wrap !important;
+      justify-content: center !important;
+      align-items: flex-start !important;
+      gap: 14px !important;
+      max-width: 1050px !important;
+      width: 96% !important;
+      margin: 0 auto !important;
+    }
+    html body.logged-in:not(.playing-focus) #lobbyCard {
+      flex: 1 1 420px !important;
+      max-width: 520px !important;
+      width: auto !important;
+      margin: 0 !important;
+    }
+    html body.logged-in:not(.playing-focus) #chatCard {
+      flex: 1 1 340px !important;
+      max-width: 480px !important;
+      width: auto !important;
+      height: auto !important;
+      max-height: none !important;
+      margin: 0 !important;
+    }
+    html body.logged-in:not(.playing-focus) #tournamentCard,
+    html body.logged-in:not(.playing-focus) #adminCard,
+    html body.logged-in:not(.playing-focus) #gameCard,
+    html body.logged-in:not(.playing-focus) #watchBoardWrap {
+      flex: 0 0 100% !important;
+      max-width: 1014px !important;
       width: 100% !important;
-      max-width: 600px !important;
-      margin: 12px auto !important;
+      margin: 0 auto !important;
     }
   }
+
+  /* 3. PROZORČIĆ ZA POTVRDU U STILU SAJTA */
+  #customOtkaziModal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 100005;
+    background: rgba(2, 6, 23, 0.85);
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  #customOtkaziModal .modal-kutija {
+    background: #0f172a;
+    border: 2px solid #d4af37;
+    border-radius: 12px;
+    padding: 20px 18px;
+    max-width: 350px;
+    width: 100%;
+    text-align: center;
+    color: #f8fafc;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.75);
+  }
+  #customOtkaziModal .modal-tekst {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    line-height: 1.4;
+  }
+  #customOtkaziModal .modal-dugmici {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+  }
+  #customOtkaziModal .modal-dugmici button {
+    flex: 1;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    border: none;
+  }
+  #btnPotvrdiOtkazivanje {
+    background: #dc2626 !important;
+    color: #ffffff !important;
+  }
+  #btnOdustaniOtkazivanje {
+    background: #475569 !important;
+    color: #ffffff !important;
+  }
 </style>
+
+<div id="customOtkaziModal">
+  <div class="modal-kutija">
+    <div class="modal-tekst">Da li ste sigurni da želite da otkažete turnir?</div>
+    <div class="modal-dugmici">
+      <button id="btnPotvrdiOtkazivanje" type="button">Da, otkaži</button>
+      <button id="btnOdustaniOtkazivanje" type="button">Odustani</button>
+    </div>
+  </div>
+</div>
+
 <script>
 (() => {
   let sakrijPrijaveSvima = false;
+  let ciljnoDugmeOtkazi = null;
 
-  function srediAdminIDugmice() {
+  const modal = document.getElementById('customOtkaziModal');
+  const btnDa = document.getElementById('btnPotvrdiOtkazivanje');
+  const btnNe = document.getElementById('btnOdustaniOtkazivanje');
+
+  btnNe.addEventListener('click', () => {
+    modal.style.display = 'none';
+  });
+
+  function aktivirajDugme(btn) {
+    if (!btn) return;
+    btn.dataset.pustiKlik = '1';
+    const stariConfirm = window.confirm;
+    window.confirm = () => true;
+    try {
+      btn.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+      btn.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+      btn.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true }));
+      btn.click();
+    } catch (_) {
+      btn.click();
+    } finally {
+      window.confirm = stariConfirm;
+      setTimeout(() => {
+        if (btn) btn.dataset.pustiKlik = '';
+      }, 300);
+    }
+  }
+
+  btnDa.addEventListener('click', () => {
+    modal.style.display = 'none';
+    sakrijPrijaveSvima = true;
+
+    // 1. Odmah sakrij kutiju za prijave na ekranu
+    sakrijKutijuPrijava();
+
+    // 2. Pokreni originalno dugme za otkazivanje
+    aktivirajDugme(ciljnoDugmeOtkazi);
+
+    // 3. Pošalji direktan signal serveru
+    if (typeof socket !== 'undefined' && socket && socket.emit) {
+      socket.emit('tournament:cancelReg');
+      socket.emit('tournament:closeReg');
+      socket.emit('tournament:cancel');
+      socket.emit('admin:cancelTournament');
+    }
+  });
+
+  function sakrijKutijuPrijava() {
+    const sviElementi = document.querySelectorAll('#lobbyCard div, .card, #tournamentCard');
+    sviElementi.forEach((box) => {
+      if (box.id === 'adminCard' || box.closest('#adminCard') || box.id === 'customOtkaziModal') return;
+      if (box.id === 'lobbyCard' || box.id === 'onlineList' || box.id === 'challengesWrap') return;
+      const txt = box.textContent || '';
+      if (/prijav(a|e)\s+za\s+turnir|prijavi\s+se\s+na\s+turnir|odjavi\s+se\s+sa\s+turnira|prijavljeni\s+na\s+turnir/i.test(txt)) {
+        box.style.display = 'none';
+      }
+    });
+  }
+
+  function srediAdminPanel() {
     const card = document.getElementById('adminCard');
     if (!card) return;
 
-    // 1. Spajanje u jedan zlatni okvir
+    // 1. Jedan zlatni okvir oko celog admin panela
     if (!card.dataset.okvirSredjen) {
       const naslov = card.querySelector('h3');
       const stariOkvir = naslov && Array.from(card.children).find(
         (el) => el !== naslov && (
           (el.style.border && el.style.border.includes('d4af37')) ||
           (el.style.borderColor && el.style.borderColor.includes('212, 175, 55')) ||
-          el.textContent.includes('Prijave za turnir')
+          /prijav(a|e)\s+za\s+turnir/i.test(el.textContent || '')
         )
       );
 
@@ -2378,35 +2532,31 @@
       }
     }
 
-    // 2. Zamena dugmeta "Otkaži prijave" u "Otkaži turnir" + potvrda
-    const dugmad = card.querySelectorAll('button');
-    dugmad.forEach((btn) => {
-      const tekst = (btn.textContent || '').trim();
-      if (/otkaži\s+prijave/i.test(tekst) && !btn.dataset.otkaziTurnirSredjeno) {
-        btn.dataset.otkaziTurnirSredjeno = '1';
-        btn.textContent = 'Otkaži turnir';
+    // 2. Traženje i popravka dugmića na svim uređajima (telefon, tablet, laptop, PC)
+    const svaDugmad = card.querySelectorAll('button');
+    svaDugmad.forEach((btn) => {
+      const tekst = (btn.textContent || '').replace(/\s+/g, ' ').trim();
 
-        // Presreće klik pre originalne akcije da bi pitao "Da li ste sigurni?"
-        btn.addEventListener('click', (e) => {
-          if (btn.dataset.potvrdjeno === '1') {
-            btn.dataset.potvrdjeno = '';
-            return;
-          }
-          e.stopImmediatePropagation();
-          e.preventDefault();
-
-          const ok = window.confirm('Da li ste sigurni da želite da otkažete turnir i potpuno uklonite prijavu sa ekrana?');
-          if (ok) {
-            sakrijPrijaveSvima = true;
-            btn.dataset.potvrdjeno = '1';
-            btn.click();
-          }
-        }, true);
+      // Zamena "Otkaži prijave" -> "Otkaži turnir"
+      if (/otka[zž]i\s+(prijav|turnir)/i.test(tekst)) {
+        if (btn.textContent.trim() !== 'Otkaži turnir') {
+          btn.textContent = 'Otkaži turnir';
+        }
+        if (!btn.dataset.otkaziBound) {
+          btn.dataset.otkaziBound = '1';
+          btn.addEventListener('click', (e) => {
+            if (btn.dataset.pustiKlik === '1') return;
+            e.stopImmediatePropagation();
+            e.preventDefault();
+            ciljnoDugmeOtkazi = btn;
+            modal.style.display = 'flex';
+          }, true);
+        }
       }
 
-      // Kada admin ponovo klikne "Otvori prijave", ponovo dozvoli prikaz igračima
-      if (/otvori\s+prijave/i.test(tekst) && !btn.dataset.otvoriSredjeno) {
-        btn.dataset.otvoriSredjeno = '1';
+      // Kada se klikne "Otvori prijave"
+      if (/otvori\s+prijav/i.test(tekst) && !btn.dataset.otvoriBound) {
+        btn.dataset.otvoriBound = '1';
         btn.addEventListener('click', () => {
           sakrijPrijaveSvima = false;
         }, true);
@@ -2414,43 +2564,32 @@
     });
   }
 
-  // 3. Potpuno uklanjanje okvira za prijavu igračima kada su prijave zatvorene/otkazane
-  function proveriPrikazPrijavaZaIgrace(reg) {
-    const jeOtvoreno = reg && reg.open === true && !sakrijPrijaveSvima;
-    const kandidati = document.querySelectorAll('#lobbyCard > div, .card');
-    kandidati.forEach((box) => {
-      if (box.id === 'adminCard' || box.closest('#adminCard')) return;
-      const txt = box.textContent || '';
-      if (/prijav(a|e)\s+za\s+turnir|prijavi\s+se\s+na\s+turnir|odjavi\s+se\s+sa\s+turnira/i.test(txt)) {
-        box.style.display = jeOtvoreno ? '' : 'none';
-      }
-    });
-  }
-
-  // Osluškivanje poruka sa servera da se svim igračima skloni prijava čim se otkaže
   let socketPovezan = false;
   function poveziSocket() {
     if (socketPovezan || typeof socket === 'undefined' || !socket || !socket.on) return;
     socketPovezan = true;
     socket.on('lobby:update', (payload) => {
       if (payload && 'tournamentReg' in payload) {
-        proveriPrikazPrijavaZaIgrace(payload.tournamentReg);
+        const reg = payload.tournamentReg;
+        if (!reg || reg.open !== true || sakrijPrijaveSvima) {
+          sakrijKutijuPrijava();
+        }
       }
     });
   }
 
   new MutationObserver(() => {
-    srediAdminIDugmice();
+    srediAdminPanel();
     poveziSocket();
-  }).observe(document.body, { childList: true, subtree: true });
+  }).observe(document.body, { childList: true, subtree: true, characterData: true });
 
   setInterval(() => {
-    srediAdminIDugmice();
+    srediAdminPanel();
     poveziSocket();
-  }, 400);
+  }, 300);
 })();
 </script>
-
+    
 
 </body>
 </html>
