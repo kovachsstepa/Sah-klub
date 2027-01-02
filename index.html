@@ -2492,13 +2492,13 @@
   btnDa.addEventListener('click', () => {
     modal.style.display = 'none';
     sakrijPrijaveSvima = true;
+
     sakrijKutijuPrijava();
     aktivirajOriginalnoDugme(ciljnoDugmeOtkazi);
 
     if (typeof socket !== 'undefined' && socket && socket.emit) {
       socket.emit('admin:cancelTournamentReg');
       socket.emit('admin:closeTournamentReg');
-      socket.emit('admin:abortTournament');
     }
   });
 
@@ -2525,7 +2525,6 @@
       0,
       0
     );
-    // Ako je izabrano vreme već prošlo danas (npr. sad je 21:00 a izabrano 20:00), pomeri za sutra
     if (cilj.getTime() <= Date.now() + 10000) {
       cilj.setDate(cilj.getDate() + 1);
     }
