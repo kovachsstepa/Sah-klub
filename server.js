@@ -236,7 +236,9 @@ function broadcastLobby() {
     .map((g) => ({
       id: g.id,
       white: g.white,
-      black: g.black
+      black: g.black,
+            watchBlocked: Boolean(g.watchBlocked),
+
     }));
 
   for (const u of users.values()) {
@@ -260,6 +262,8 @@ function gamePayload(g) {
     id: g.id,
     white: g.white,
     black: g.black,
+    watchBlocked: Boolean(g.watchBlocked),
+
     fen: g.fen,
     turn: g.turn,
     tc: g.tc,
@@ -842,6 +846,20 @@ finishGame(g, '0-0', 'Partija prekinuta pre prvog poteza');
       }
     }
   }
+  socket.on('game:toggleWatchLock', ({ gameId } = {}) => {
+    const uName = socketToUser.get(socket.id);
+    if (!uName) return;
+    const g = games.get(gameId);
+    if (!g || g.status !== 'active') return;
+    if (g.white !== uName && g.black !== uName) return;
+
+    g.watchBlocked = !g.watchBlocked;
+    if (g.watchBlocked) {
+      io.to(`watch:${g.id}`).emit('watch:blocked', { gameId: g.id });
+    }
+    io.to(g.id).emit('game:watchLockState', { gameId: g.id, watchBlocked: Boolean(g.watchBlocked) });
+    broadcastLobby();
+  });
 
   socket.on('game:watch', ({ gameId } = {}) => {
     const me = socketToUser.get(socket.id);
@@ -849,6 +867,11 @@ finishGame(g, '0-0', 'Partija prekinuta pre prvog poteza');
     if (uMe && uMe.gameId && games.has(uMe.gameId)) return;
     const g = games.get(gameId);
     if (!g) return;
+        if (g.watchBlocked) {
+      socket.emit('watch:blocked', { gameId: g.id });
+      return;
+    }
+
     socket.join(`watch:${g.id}`);
     if (me && me !== g.white && me !== g.black) {
       if (!g.watchers) g.watchers = new Set();
