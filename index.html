@@ -3591,6 +3591,306 @@
   setInterval(() => { bindStopBtn(); injectTournamentWatchButtons(); }, 500);
 })();
 </script>
+<style id="chesscom-desktop-sidebar-css">
+  /* 1. LAPTOP I KOMPJUTER (1024px+): Leva traka kao Chess.com + sredina + desni čet */
+  @media (min-width: 1024px) {
+    body.logged-in {
+      height: 100dvh !important;
+      max-height: 100dvh !important;
+      overflow: hidden !important;
+      display: flex !important;
+      flex-direction: column !important;
+      padding: 8px 14px 28px 14px !important;
+      box-sizing: border-box !important;
+    }
+
+    body.logged-in > h1.site-title {
+      flex: 0 0 auto !important;
+      margin: 0 0 8px 0 !important;
+      font-size: 20px !important;
+      padding-right: 120px !important;
+    }
+
+    body.logged-in #autoDisconnectBtn {
+      position: fixed !important;
+      top: 10px !important;
+      right: 16px !important;
+      z-index: 9700 !important;
+      padding: 5px 12px !important;
+      font-size: 12px !important;
+      font-weight: 700 !important;
+      background: #991b1b !important;
+      color: #fff !important;
+      border: 1px solid #f87171 !important;
+      border-radius: 7px !important;
+    }
+
+    body.logged-in:not(.playing-focus) #appWrap {
+      flex: 1 1 auto !important;
+      min-height: 0 !important;
+      width: 100% !important;
+      max-width: 1380px !important;
+      margin: 0 auto !important;
+      display: grid !important;
+      grid-template-columns: 185px minmax(0, 1fr) 330px !important;
+      gap: 12px !important;
+      align-items: stretch !important;
+      overflow: hidden !important;
+    }
+
+    /* Leva bočna navigacija (kao Chess.com sidebar) */
+    #desktopSideNav {
+      grid-column: 1 !important;
+      background: #0b1220 !important;
+      border: 1px solid #334155 !important;
+      border-radius: 12px !important;
+      padding: 10px 8px !important;
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 6px !important;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45) !important;
+    }
+
+    #desktopSideNav .dnav-brand {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #94a3b8;
+      padding: 4px 10px 6px;
+      border-bottom: 1px solid #1e293b;
+      margin-bottom: 4px;
+      font-weight: 700;
+    }
+
+    #desktopSideNav button {
+      width: 100% !important;
+      background: transparent !important;
+      border: 1px solid transparent !important;
+      border-radius: 8px !important;
+      color: #cbd5e1 !important;
+      padding: 10px 12px !important;
+      font-size: 14px !important;
+      font-weight: 700 !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 10px !important;
+      cursor: pointer !important;
+      text-align: left !important;
+      transition: all 0.15s ease !important;
+    }
+
+    #desktopSideNav button:hover {
+      background: rgba(255, 255, 255, 0.06) !important;
+      color: #ffffff !important;
+    }
+
+    #desktopSideNav button.active {
+      background: rgba(212, 175, 55, 0.16) !important;
+      border-color: #d4af37 !important;
+      color: #fde047 !important;
+    }
+
+    /* Sredina ekrana: aktivna sekcija (Lobi / Turnir / Admin) */
+    body.logged-in:not(.playing-focus) #lobbyCard,
+    body.logged-in:not(.playing-focus) #tournamentCard,
+    body.logged-in:not(.playing-focus) #adminCard {
+      grid-column: 2 !important;
+      grid-row: 1 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      height: 100% !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      margin: 0 !important;
+      overflow-y: auto !important;
+      box-sizing: border-box !important;
+      border-radius: 12px !important;
+    }
+
+    body.logged-in:not(.playing-focus)[data-dtab="lobby"] #tournamentCard,
+    body.logged-in:not(.playing-focus)[data-dtab="lobby"] #adminCard,
+    body.logged-in:not(.playing-focus)[data-dtab="tournament"] #lobbyCard,
+    body.logged-in:not(.playing-focus)[data-dtab="tournament"] #adminCard,
+    body.logged-in:not(.playing-focus)[data-dtab="admin"] #lobbyCard,
+    body.logged-in:not(.playing-focus)[data-dtab="admin"] #tournamentCard {
+      display: none !important;
+    }
+
+    body.logged-in:not(.playing-focus)[data-dtab="tournament"] #tournamentCard {
+      display: block !important;
+    }
+
+    /* Dugmad "Izazovi" uredno unutar reda igrača */
+    #lobbyCard #onlinePlayersHeader,
+    #lobbyCard #challengesWrap,
+    #lobbyCard #onlineList,
+    #lobbyCard #liveGamesWrap {
+      width: 100% !important;
+      max-width: 100% !important;
+      box-sizing: border-box !important;
+    }
+
+    #lobbyCard #onlineList .row {
+      width: 100% !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 8px !important;
+      box-sizing: border-box !important;
+    }
+
+    #lobbyCard #onlineList .row button {
+      margin-left: auto !important;
+      flex-shrink: 0 !important;
+      position: static !important;
+    }
+
+    /* Desni stubac: Grupni čet u jasnom okviru sa razmakom od dna */
+    body.logged-in:not(.playing-focus) #chatCard,
+    body.logged-in:not(.playing-focus) #appWrap :is(div, section, aside):has(> :is(div, form) > input[placeholder*="Poruka" i]) {
+      grid-column: 3 !important;
+      grid-row: 1 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      height: 100% !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      margin: 0 !important;
+      padding: 12px !important;
+      background: #0b1220 !important;
+      border: 1px solid #334155 !important;
+      border-radius: 12px !important;
+      box-sizing: border-box !important;
+      overflow: hidden !important;
+    }
+
+    body.logged-in:not(.playing-focus) #chatCard #chatLog,
+    body.logged-in:not(.playing-focus) #appWrap :is(div, section, aside):has(> :is(div, form) > input[placeholder*="Poruka" i]) > div:not(:has(input[placeholder*="Poruka" i])) {
+      flex: 1 1 auto !important;
+      height: auto !important;
+      max-height: none !important;
+      overflow-y: auto !important;
+      margin-bottom: 8px !important;
+    }
+
+    body.logged-in:not(.playing-focus) #chatCard .controls,
+    body.logged-in:not(.playing-focus) #appWrap :is(div, form):has(> input[placeholder*="Poruka" i]) {
+      flex: 0 0 auto !important;
+      display: flex !important;
+      flex-direction: row !important;
+      gap: 6px !important;
+    }
+
+    body.logged-in:not(.playing-focus) #chatCard .controls button,
+    body.logged-in:not(.playing-focus) #appWrap :is(div, form):has(> input[placeholder*="Poruka" i]) > button {
+      width: auto !important;
+      flex: 0 0 auto !important;
+    }
+
+    body.playing-focus #desktopSideNav {
+      display: none !important;
+    }
+  }
+
+  @media (max-width: 1023px) {
+    #desktopSideNav {
+      display: none !important;
+    }
+
+    /* Telefon tokom partije: tabla originalne veličine, čet ispod nje ima polje za kucanje */
+    body.playing-focus #chatCard {
+      display: flex !important;
+      flex-direction: column !important;
+      width: 100% !important;
+      margin-top: 6px !important;
+      padding: 8px !important;
+    }
+
+    body.playing-focus #chatCard #chatLog {
+      max-height: 92px !important;
+      overflow-y: auto !important;
+      margin-bottom: 6px !important;
+    }
+
+    body.playing-focus #chatCard .controls {
+      display: flex !important;
+      flex-direction: row !important;
+      gap: 6px !important;
+    }
+  }
+</style>
+<script id="chesscom-desktop-sidebar-js">
+(() => {
+  if (window.__desktopSidebarInit) return;
+  window.__desktopSidebarInit = true;
+
+  let activeDTab = 'lobby';
+
+  function buildDesktopSidebar() {
+    const wrap = document.getElementById('appWrap');
+    if (!wrap || document.getElementById('desktopSideNav')) return;
+
+    document.body.dataset.dtab = activeDTab;
+
+    const nav = document.createElement('aside');
+    nav.id = 'desktopSideNav';
+
+    const brand = document.createElement('div');
+    brand.className = 'dnav-brand';
+    brand.textContent = 'Šah klub meni';
+    nav.appendChild(brand);
+
+    const items = [
+      { id: 'lobby', ico: '♟️', label: 'Igraj (Lobi)' },
+      { id: 'tournament', ico: '🏆', label: 'Turnir' },
+      { id: 'admin', ico: '⚙️', label: 'Admin panel', adminOnly: true }
+    ];
+
+    items.forEach((it) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.dtab = it.id;
+      if (it.adminOnly) btn.id = 'dnavAdminBtn';
+      btn.innerHTML = `<span>${it.ico}</span><span>${it.label}</span>`;
+      btn.onclick = () => {
+        activeDTab = it.id;
+        document.body.dataset.dtab = it.id;
+        syncDesktopSidebar();
+      };
+      nav.appendChild(btn);
+    });
+
+    wrap.prepend(nav);
+    syncDesktopSidebar();
+  }
+
+  function syncDesktopSidebar() {
+    document.querySelectorAll('#desktopSideNav button').forEach((b) => {
+      b.classList.toggle('active', b.dataset.dtab === activeDTab);
+    });
+
+    const admCard = document.getElementById('adminCard');
+    const admBtn = document.getElementById('dnavAdminBtn');
+    if (admBtn && admCard) {
+      const isAdm = window.getComputedStyle(admCard).display !== 'none' || admCard.style.display === 'block';
+      admBtn.style.display = isAdm ? 'flex' : 'none';
+    }
+
+    const log = document.getElementById('chatLog');
+    if (log && log.dataset.lastLen !== String(log.children.length)) {
+      log.dataset.lastLen = String(log.children.length);
+      log.scrollTop = log.scrollHeight;
+    }
+  }
+
+  setInterval(() => {
+    buildDesktopSidebar();
+    syncDesktopSidebar();
+  }, 350);
+})();
+</script>
 
 </body>
 </html>
