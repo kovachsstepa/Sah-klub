@@ -3592,188 +3592,206 @@
 })();
 </script>
 
-
-<style id="three-column-desktop-layout">
+<style id="master-all-4-fixes-css">
   @media (min-width: 1024px) {
     body.logged-in {
-      height: 100dvh !important;
-      max-height: 100dvh !important;
-      overflow: hidden !important;
-      display: flex !important;
-      flex-direction: column !important;
-      padding: 6px 14px 24px 14px !important;
-      box-sizing: border-box !important;
+      height: 100dvh !important; max-height: 100dvh !important; overflow: hidden !important;
+      display: flex !important; flex-direction: column !important; padding: 6px 14px 26px 14px !important; box-sizing: border-box !important;
     }
-
     body.logged-in > h1.site-title {
-      flex: 0 0 auto !important;
-      margin: 0 0 6px 0 !important;
-      font-size: 19px !important;
-      padding-right: 120px !important;
+      flex: 0 0 auto !important; margin: 0 0 6px 0 !important; font-size: 19px !important; padding-right: 120px !important;
     }
-
     body.logged-in #autoDisconnectBtn {
-      position: fixed !important;
-      top: 8px !important;
-      right: 14px !important;
-      z-index: 9700 !important;
-      padding: 5px 12px !important;
-      font-size: 12px !important;
-      font-weight: 700 !important;
-      background: #991b1b !important;
-      color: #fff !important;
-      border: 1px solid #f87171 !important;
-      border-radius: 6px !important;
+      position: fixed !important; top: 8px !important; right: 14px !important; z-index: 9700 !important;
+      padding: 5px 12px !important; font-size: 12px !important; font-weight: 700 !important;
+      background: #991b1b !important; color: #fff !important; border: 1px solid #f87171 !important; border-radius: 6px !important;
     }
-
-    /* 3 kolone na jednom ekranu: Levo Lobi | Sredina Turnir + Čet | Desno Admin */
     body.logged-in:not(.playing-focus) #appWrap {
-      flex: 1 1 auto !important;
-      min-height: 0 !important;
-      width: 100% !important;
-      max-width: 1420px !important;
-      margin: 0 auto !important;
-      display: grid !important;
-      grid-template-columns: minmax(320px, 1.05fr) minmax(350px, 1.15fr) minmax(300px, 0.95fr) !important;
-      grid-template-rows: auto minmax(0, 1fr) !important;
-      gap: 10px !important;
-      align-items: stretch !important;
-      overflow: hidden !important;
+      flex: 1 1 auto !important; min-height: 0 !important; width: 100% !important; max-width: 1440px !important; margin: 0 auto !important;
+      display: grid !important; grid-template-columns: minmax(330px, 1.05fr) minmax(360px, 1.15fr) minmax(300px, 0.95fr) !important;
+      grid-template-rows: auto minmax(0, 1fr) !important; gap: 10px !important; align-items: stretch !important; overflow: hidden !important;
     }
-
-    /* 1. LEVA KOLONA: Lobi sa prijavljenim igračima i dugmadima Izazovi */
     body.logged-in:not(.playing-focus) #lobbyCard {
-      grid-column: 1 !important;
-      grid-row: 1 / 3 !important;
-      width: 100% !important;
-      max-width: 100% !important;
-      height: 100% !important;
-      min-height: 0 !important;
-      max-height: none !important;
-      margin: 0 !important;
-      overflow-y: auto !important;
-      box-sizing: border-box !important;
+      grid-column: 1 !important; grid-row: 1 / 3 !important; width: 100% !important; max-width: 100% !important; height: 100% !important;
+      min-height: 0 !important; max-height: none !important; margin: 0 !important; overflow-y: auto !important; overflow-x: hidden !important; box-sizing: border-box !important;
     }
-
-    #lobbyCard #onlinePlayersHeader,
-    #lobbyCard #challengesWrap,
-    #lobbyCard #onlineList,
-    #lobbyCard #liveGamesWrap {
-      width: 100% !important;
-      max-width: 100% !important;
-      box-sizing: border-box !important;
+    #lobbyCard #onlinePlayersHeader, #lobbyCard #challengesWrap, #lobbyCard #onlineList, #lobbyCard #liveGamesWrap {
+      width: 100% !important; max-width: 100% !important; box-sizing: border-box !important;
     }
-
     #lobbyCard #onlineList .row {
-      width: 100% !important;
-      display: flex !important;
-      align-items: center !important;
-      justify-content: space-between !important;
-      gap: 8px !important;
-      box-sizing: border-box !important;
+      width: 100% !important; max-width: 100% !important; display: flex !important; align-items: center !important;
+      justify-content: space-between !important; gap: 6px !important; box-sizing: border-box !important; overflow: hidden !important;
     }
-
+    #lobbyCard #onlineList .row .player-name {
+      flex: 1 1 auto !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important;
+    }
     #lobbyCard #onlineList .row button {
-      margin-left: auto !important;
-      flex-shrink: 0 !important;
-      position: static !important;
+      margin-left: auto !important; flex-shrink: 0 !important; position: static !important;
     }
-
-    /* 2. SREDNJA KOLONA GORE: Turnir (zlatni okvir) */
-    body.logged-in:not(.playing-focus) #tournamentCard {
-      grid-column: 2 !important;
-      grid-row: 1 !important;
-      display: block !important;
-      width: 100% !important;
-      max-width: 100% !important;
-      max-height: 44dvh !important;
-      margin: 0 !important;
-      overflow-y: auto !important;
-      box-sizing: border-box !important;
+    body.logged-in:not(.playing-focus) #tournamentCard,
+    body.logged-in:not(.playing-focus) #appWrap > *:not(#gameCard):not(#lobbyCard):not(#watchBoardWrap):not(#adminCard):not(#chatCard):not(:has(#chatInput)) {
+      grid-column: 2 !important; grid-row: 1 !important; display: block !important; width: 100% !important; max-width: 100% !important;
+      max-height: 44dvh !important; margin: 0 !important; overflow-y: auto !important; box-sizing: border-box !important;
     }
-
-    /* 2. SREDNJA KOLONA DOLE: Grupni čet */
     body.logged-in:not(.playing-focus) #chatCard,
     body.logged-in:not(.playing-focus) #appWrap :is(div, section, aside):has(> :is(div, form) > input[placeholder*="Poruka" i]) {
-      grid-column: 2 !important;
-      grid-row: 2 !important;
-      display: flex !important;
-      flex-direction: column !important;
-      width: 100% !important;
-      max-width: 100% !important;
-      height: 100% !important;
-      min-height: 0 !important;
-      max-height: none !important;
-      margin: 0 !important;
-      padding: 10px !important;
-      background: rgba(15, 23, 42, 0.94) !important;
-      border: 1px solid #334155 !important;
-      border-radius: 10px !important;
-      box-sizing: border-box !important;
-      overflow: hidden !important;
+      grid-column: 2 !important; grid-row: 2 !important; display: flex !important; flex-direction: column !important; width: 100% !important; max-width: 100% !important;
+      height: 100% !important; min-height: 0 !important; max-height: none !important; margin: 0 !important; padding: 10px !important;
+      background: rgba(15, 23, 42, 0.94) !important; border: 1px solid #334155 !important; border-radius: 10px !important; box-sizing: border-box !important; overflow: hidden !important;
     }
-
-    body.logged-in:not(.playing-focus) #chatCard #chatLog,
-    body.logged-in:not(.playing-focus) #appWrap :is(div, section, aside):has(> :is(div, form) > input[placeholder*="Poruka" i]) > div:not(:has(input[placeholder*="Poruka" i])) {
-      flex: 1 1 auto !important;
-      height: auto !important;
-      max-height: none !important;
-      overflow-y: auto !important;
-      margin-bottom: 6px !important;
-    }
-
-    body.logged-in:not(.playing-focus) #chatCard .controls,
-    body.logged-in:not(.playing-focus) #appWrap :is(div, form):has(> input[placeholder*="Poruka" i]) {
-      flex: 0 0 auto !important;
-      display: flex !important;
-      flex-direction: row !important;
-      gap: 6px !important;
-    }
-
-    body.logged-in:not(.playing-focus) #chatCard .controls button,
-    body.logged-in:not(.playing-focus) #appWrap :is(div, form):has(> input[placeholder*="Poruka" i]) > button {
-      width: auto !important;
-      flex: 0 0 auto !important;
-    }
-
-    /* 3. DESNA KOLONA: Admin panel (za admina) */
+    body.logged-in:not(.playing-focus) #chatCard #chatLog { flex: 1 1 auto !important; height: auto !important; max-height: none !important; overflow-y: auto !important; margin-bottom: 6px !important; }
+    body.logged-in:not(.playing-focus) #chatCard .controls { flex: 0 0 auto !important; display: flex !important; flex-direction: row !important; gap: 6px !important; }
     body.logged-in:not(.playing-focus) #adminCard {
-      grid-column: 3 !important;
-      grid-row: 1 / 3 !important;
-      width: 100% !important;
-      max-width: 100% !important;
-      height: 100% !important;
-      min-height: 0 !important;
-      max-height: none !important;
-      margin: 0 !important;
-      overflow-y: auto !important;
-      box-sizing: border-box !important;
+      grid-column: 3 !important; grid-row: 1 / 3 !important; width: 100% !important; max-width: 100% !important; height: 100% !important;
+      min-height: 0 !important; max-height: none !important; margin: 0 !important; overflow-y: auto !important; box-sizing: border-box !important;
+    }
+    body.logged-in:not(.playing-focus) #watchBoardWrap.watch-open,
+    body.logged-in:not(.playing-focus) #gameCard:not([style*="display: none"]):not([style*="display:none"]) {
+      position: fixed !important; top: 48px !important; left: 50% !important; transform: translateX(-50%) !important;
+      width: min(92vw, 680px) !important; max-width: 680px !important; bottom: 26px !important; height: auto !important; margin: 0 !important;
+      padding: 12px 18px !important; z-index: 9600 !important; background: #0f172a !important; border: 2px solid #d4af37 !important;
+      border-radius: 12px !important; box-shadow: 0 14px 42px rgba(0, 0, 0, 0.9) !important;
+      display: flex !important; flex-direction: column !important; justify-content: center !important; align-items: center !important; overflow: hidden !important;
+    }
+    body.logged-in:not(.playing-focus) #watchBoardWrap.watch-open > .row,
+    body.logged-in:not(.playing-focus) #watchBoardWrap.watch-open > .clocks,
+    body.logged-in:not(.playing-focus) #watchBoardWrap.watch-open > .controls,
+    body.logged-in:not(.playing-focus) #gameCard > .row,
+    body.logged-in:not(.playing-focus) #gameCard > .clocks,
+    body.logged-in:not(.playing-focus) #gameCard > .controls {
+      width: 100% !important; max-width: min(62dvh, 520px) !important; margin: 3px auto !important;
+      display: flex !important; flex-wrap: wrap !important; justify-content: center !important; align-items: center !important; gap: 6px !important;
+    }
+    body.logged-in:not(.playing-focus) #watchBoardWrap.watch-open #watchBoard,
+    body.logged-in:not(.playing-focus) #gameCard #playBoard {
+      --ws: min(62dvh, 520px); width: var(--ws) !important; height: var(--ws) !important; margin: 4px auto !important;
     }
   }
 
-  /* Telefon tokom partije: tabla 100% originalne veličine, ispod nje čet sa poljem za unos */
   @media (max-width: 1023px) {
-    body.playing-focus #chatCard {
-      display: flex !important;
-      flex-direction: column !important;
-      width: 100% !important;
-      margin-top: 6px !important;
-      padding: 8px !important;
+    body.playing-focus #appWrap {
+      display: grid !important; grid-template-columns: 1fr 1fr !important; grid-template-rows: auto auto !important;
+      gap: 6px !important; width: 100% !important; max-width: 560px !important; margin: 0 auto !important; padding-bottom: 10px !important;
     }
-
-    body.playing-focus #chatCard #chatLog {
-      max-height: 92px !important;
-      overflow-y: auto !important;
-      margin-bottom: 6px !important;
+    body.playing-focus #gameCard { grid-column: 1 / 3 !important; grid-row: 1 !important; width: 100% !important; max-width: 100% !important; margin: 0 !important; }
+    body.playing-focus #tournamentCard,
+    body.playing-focus #appWrap > *:not(#gameCard):not(#lobbyCard):not(#watchBoardWrap):not(#adminCard):not(#chatCard):not(:has(#chatInput)) {
+      grid-column: 1 !important; grid-row: 2 !important; display: flex !important; flex-direction: column !important; width: 100% !important;
+      max-width: 100% !important; height: 155px !important; max-height: 155px !important; margin: 0 !important; padding: 6px !important;
+      font-size: 11px !important; overflow-y: auto !important; box-sizing: border-box !important;
     }
+    body.playing-focus #chatCard,
+    body.playing-focus #appWrap :is(div, section, aside):has(> :is(div, form) > input[placeholder*="Poruka" i]) {
+      grid-column: 2 !important; grid-row: 2 !important; display: flex !important; flex-direction: column !important; width: 100% !important;
+      max-width: 100% !important; height: 155px !important; max-height: 155px !important; margin: 0 !important; padding: 6px !important; overflow: hidden !important; box-sizing: border-box !important;
+    }
+    body.playing-focus #chatCard h3 { font-size: 12px !important; margin: 0 0 3px 0 !important; }
+    body.playing-focus #chatCard #chatLog { flex: 1 1 auto !important; min-height: 0 !important; max-height: none !important; font-size: 11px !important; padding: 4px !important; margin-bottom: 4px !important; overflow-y: auto !important; }
+    body.playing-focus #chatCard .controls { flex: 0 0 auto !important; display: flex !important; flex-direction: row !important; gap: 3px !important; margin: 0 !important; }
+    body.playing-focus #chatCard #chatInput { flex: 1 1 auto !important; min-width: 0 !important; padding: 4px 5px !important; font-size: 11px !important; }
+    body.playing-focus #chatCard #chatSendBtn { flex: 0 0 auto !important; padding: 4px 7px !important; font-size: 11px !important; }
+    html body.logged-in:not(.playing-focus) #watchBoardWrap.watch-open {
+      position: fixed !important; inset: 44px 6px 58px 6px !important; width: auto !important; max-width: none !important; height: auto !important;
+      margin: 0 !important; padding: 8px !important; z-index: 9600 !important; background: #0f172a !important; border: 2px solid #d4af37 !important;
+      border-radius: 10px !important; display: flex !important; flex-direction: column !important; justify-content: center !important; overflow-y: auto !important;
+    }
+    html body.logged-in:not(.playing-focus) #watchBoardWrap.watch-open #watchBoard { width: min(90vw, 440px) !important; height: min(90vw, 440px) !important; margin: 4px auto !important; }
+  }
 
-    body.playing-focus #chatCard .controls {
-      display: flex !important;
-      flex-direction: row !important;
-      gap: 6px !important;
+  #liveGamesWrap { display: block !important; margin-top: 8px !important; }
+  .live-watch-bar { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; }
+  .live-watch-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: rgba(15, 23, 42, 0.9); border: 1px solid #d4af37; border-radius: 8px; padding: 6px 10px; font-size: 13px; color: #f8fafc; }
+  .live-watch-btn { background: #1d4ed8 !important; color: #ffffff !important; border: 1px solid #93c5fd !important; border-radius: 6px !important; padding: 4px 10px !important; font-size: 12px !important; font-weight: 700 !important; cursor: pointer !important; white-space: nowrap !important; }
+  #stopWatchBtn, #closeGameBtn { display: inline-block !important; background: #dc2626 !important; color: #ffffff !important; font-weight: 700 !important; padding: 6px 14px !important; border-radius: 6px !important; cursor: pointer !important; }
+</style>
+<script id="master-all-4-fixes-js">
+(() => {
+  if (window.__masterAll4Init) return;
+  window.__masterAll4Init = true;
+
+  function closeWatchClean() {
+    const wrap = document.getElementById('watchBoardWrap');
+    if (wrap) { wrap.classList.remove('watch-open'); wrap.style.display = 'none'; }
+    if (typeof stopWatchOnly === 'function') { try { stopWatchOnly(); } catch (_) {} }
+    else if (typeof socket !== 'undefined' && typeof watchGameId !== 'undefined' && watchGameId) {
+      socket.emit('game:unwatch', { gameId: watchGameId });
+      watchGameId = null;
     }
   }
-</style>
+
+  function openWatchClean() {
+    const wrap = document.getElementById('watchBoardWrap');
+    if (wrap) { wrap.style.display = 'flex'; wrap.classList.add('watch-open'); }
+  }
+
+  function startWatchingGame(g) {
+    if (!g || typeof socket === 'undefined') return;
+    if (typeof watchGameId !== 'undefined' && watchGameId && watchGameId !== g.id) {
+      socket.emit('game:unwatch', { gameId: watchGameId });
+    }
+    watchGameId = g.id;
+    const titleEl = document.getElementById('watchTitle');
+    if (titleEl) titleEl.textContent = `${g.white} – ${g.black}`;
+    socket.emit('game:watch', { gameId: g.id });
+    openWatchClean();
+  }
+
+  function syncLiveWatchList() {
+    const lobby = typeof lastLobby !== 'undefined' ? lastLobby : null;
+    const activeGames = lobby && Array.isArray(lobby.activeGames) ? lobby.activeGames : [];
+    const me = typeof myName !== 'undefined' ? String(myName).trim().toLowerCase() : '';
+    const watchable = activeGames.filter((g) => g && String(g.white).toLowerCase() !== me && String(g.black).toLowerCase() !== me);
+
+    const targets = [document.getElementById('liveGamesWrap'), document.getElementById('tournamentCard')].filter(Boolean);
+    targets.forEach((container) => {
+      let box = container.querySelector('.live-watch-bar');
+      if (!watchable.length) { if (box) box.remove(); return; }
+      if (!box) { box = document.createElement('div'); box.className = 'live-watch-bar'; container.appendChild(box); }
+      const sig = watchable.map((g) => `${g.id}:${g.white}-${g.black}`).join('|');
+      if (box.dataset.sig === sig) return;
+      box.dataset.sig = sig;
+      box.innerHTML = '';
+
+      watchable.forEach((g) => {
+        const item = document.createElement('div');
+        item.className = 'live-watch-item';
+        const lbl = document.createElement('span');
+        lbl.textContent = `♟️ ${g.white} – ${g.black}`;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'live-watch-btn';
+        btn.textContent = '👁 Gledaj uživo';
+        btn.onclick = () => startWatchingGame(g);
+        item.append(lbl, btn);
+        box.appendChild(item);
+      });
+    });
+  }
+
+  function syncStopAndChat() {
+    const stopBtn = document.getElementById('stopWatchBtn');
+    if (stopBtn && !stopBtn.dataset.exitBound) {
+      stopBtn.dataset.exitBound = '1';
+      stopBtn.textContent = 'Izađi iz prenosa';
+      stopBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopImmediatePropagation(); closeWatchClean(); }, true);
+    }
+
+    const log = document.getElementById('chatLog');
+    if (log && log.dataset.lastLen !== String(log.children.length)) {
+      log.dataset.lastLen = String(log.children.length);
+      log.scrollTop = log.scrollHeight;
+    }
+  }
+
+  if (typeof socket !== 'undefined') {
+    socket.on('watch:state', () => openWatchClean());
+    socket.on('tournament:aborted', () => closeWatchClean());
+  }
+
+  setInterval(() => { syncLiveWatchList(); syncStopAndChat(); }, 400);
+})();
+</script>
+
 
 </body>
 </html>
