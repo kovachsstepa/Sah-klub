@@ -1039,6 +1039,15 @@ finishGame(g, '0-0', 'Partija prekinuta pre prvog poteza');
     };
     broadcastLobby();
   });
+  socket.on('admin:cancelTournamentReg', () => {
+    const me = users.get(socketToUser.get(socket.id));
+    if (!me || !me.isAdmin) return;
+    tournamentReg.open = false;
+    tournamentReg.startAt = null;
+    tournamentReg.entries.clear();
+    broadcastLobby();
+  });
+
 
 
     socket.on('admin:startTournament', ({ format, tcId, totalRounds, rrCycles }) => {
