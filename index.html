@@ -3591,6 +3591,322 @@
   setInterval(() => { bindStopBtn(); injectTournamentWatchButtons(); }, 500);
 })();
 </script>
+<style id="master-mobile-fix-css">
+  @media (max-width: 1023px) {
+    body > h1.site-title {
+      display: flex !important;
+      flex-wrap: wrap !important;
+      align-items: center !important;
+      justify-content: flex-start !important;
+      gap: 6px !important;
+      padding-right: 92px !important;
+      font-size: 14px !important;
+      text-align: left !important;
+      width: 100% !important;
+      box-sizing: border-box !important;
+    }
+
+    body.logged-in #autoDisconnectBtn {
+      top: 6px !important;
+      right: 6px !important;
+      padding: 4px 8px !important;
+      font-size: 11px !important;
+      max-width: 84px !important;
+      white-space: nowrap !important;
+      z-index: 9700 !important;
+    }
+
+    body.playing-focus {
+      height: 100dvh !important;
+      max-height: 100dvh !important;
+      overflow: hidden !important;
+      padding: 4px 6px !important;
+      display: flex !important;
+      flex-direction: column !important;
+    }
+
+    body.playing-focus #appWrap {
+      flex: 1 1 auto !important;
+      min-height: 0 !important;
+      width: 100% !important;
+      max-width: 560px !important;
+      margin: 0 auto !important;
+      display: grid !important;
+      grid-template-columns: 1fr 1fr !important;
+      grid-template-rows: auto minmax(0, 1fr) !important;
+      gap: 6px !important;
+      overflow: hidden !important;
+    }
+
+    body.playing-focus #gameCard {
+      grid-column: 1 / 3 !important;
+      grid-row: 1 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      padding: 4px 6px !important;
+      margin: 0 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+    }
+
+    body.playing-focus #gameHeader { font-size: 11px !important; margin: 0 !important; }
+    body.playing-focus #firstMoveNotice { font-size: 11px !important; min-height: 14px !important; margin: 1px 0 !important; }
+    body.playing-focus #gameCard .clocks { width: 100% !important; font-size: 13px !important; margin: 2px 0 !important; }
+
+    body.playing-focus #playBoard {
+      --bs: min(82vw, 43dvh, 330px);
+      width: var(--bs) !important;
+      height: var(--bs) !important;
+      margin: 2px auto !important;
+    }
+
+    body.playing-focus #gameCard .controls {
+      width: 100% !important;
+      justify-content: center !important;
+      gap: 4px !important;
+      margin-top: 3px !important;
+    }
+
+    body.playing-focus #gameCard .controls button {
+      font-size: 11px !important;
+      padding: 4px 7px !important;
+    }
+
+    body.playing-focus #tournamentCard,
+    body.playing-focus #appWrap > *:not(#gameCard):not(#lobbyCard):not(#watchBoardWrap):not(#adminCard):not(#chatCard):not(:has(#chatInput)) {
+      grid-column: 1 !important;
+      grid-row: 2 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      height: 100% !important;
+      min-height: 0 !important;
+      margin: 0 !important;
+      padding: 6px !important;
+      font-size: 11px !important;
+      overflow-y: auto !important;
+      background: #0f172a !important;
+      border: 1px solid #d4af37 !important;
+      border-radius: 8px !important;
+    }
+
+    body.playing-focus #tournamentCard h3 { font-size: 12px !important; margin: 0 0 4px 0 !important; }
+
+    body.playing-focus #chatCard {
+      grid-column: 2 !important;
+      grid-row: 2 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      height: 100% !important;
+      min-height: 0 !important;
+      margin: 0 !important;
+      padding: 6px !important;
+      overflow: hidden !important;
+      background: #0f172a !important;
+      border: 1px solid #334155 !important;
+      border-radius: 8px !important;
+    }
+
+    body.playing-focus #chatCard h3 { font-size: 12px !important; margin: 0 0 3px 0 !important; }
+    body.playing-focus #chatCard #chatLog {
+      flex: 1 1 auto !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      font-size: 11px !important;
+      padding: 4px !important;
+      margin-bottom: 4px !important;
+      overflow-y: auto !important;
+    }
+
+    body.playing-focus #chatCard .controls {
+      flex: 0 0 auto !important;
+      display: flex !important;
+      flex-direction: row !important;
+      gap: 3px !important;
+      margin: 0 !important;
+    }
+
+    body.playing-focus #chatCard #chatInput {
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+      padding: 4px 6px !important;
+      font-size: 12px !important;
+    }
+
+    body.playing-focus #chatCard #chatSendBtn {
+      flex: 0 0 auto !important;
+      padding: 4px 8px !important;
+      font-size: 11px !important;
+    }
+  }
+
+  .nav-pill-btn {
+    background: #1d4ed8 !important;
+    color: #ffffff !important;
+    border: 1px solid #d4af37 !important;
+    border-radius: 6px !important;
+    padding: 4px 9px !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    cursor: pointer !important;
+  }
+
+  .return-game-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: #14532d;
+    border: 1px solid #22c55e;
+    color: #dcfce7;
+    padding: 6px 10px;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+</style>
+<script id="master-mobile-fix-js">
+(() => {
+  if (window.__masterMobileFixApplied) return;
+  window.__masterMobileFixApplied = true;
+
+  function fixRoundPairingsModal() {
+    document.querySelectorAll('div').forEach((el) => {
+      const style = window.getComputedStyle(el);
+      if (style.position !== 'fixed') return;
+      const txt = el.textContent || '';
+      if (!/parovi\s+\d+\.\s*kola|početak\s+kola|počinje\s+za/i.test(txt)) return;
+      if (el.id === 'ksFinBox' || el.id === 'watchBoardWrap') return;
+
+      if (!el.querySelector('.modal-close-x')) {
+        const box = el.firstElementChild || el;
+        if (window.getComputedStyle(box).position === 'static') box.style.position = 'relative';
+        const closeX = document.createElement('button');
+        closeX.type = 'button';
+        closeX.className = 'modal-close-x';
+        closeX.textContent = '✕';
+        closeX.style.cssText = 'position:absolute;top:6px;right:8px;z-index:99999;background:#dc2626;color:#fff;border:none;border-radius:6px;padding:3px 9px;font-size:14px;font-weight:800;cursor:pointer;';
+        closeX.onclick = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          el.style.display = 'none';
+          el.remove();
+        };
+        box.appendChild(closeX);
+      }
+
+      if (/\b0\s*s\b|00:00/i.test(txt)) {
+        el.style.display = 'none';
+        el.remove();
+        return;
+      }
+      if (!el.dataset.openedAt) {
+        el.dataset.openedAt = String(Date.now());
+      } else if (Date.now() - Number(el.dataset.openedAt) > 7500) {
+        el.style.display = 'none';
+        el.remove();
+      }
+    });
+  }
+
+  function ensureGameNavButtons() {
+    const controls = document.querySelector('#gameCard .controls');
+    if (!controls || controls.querySelector('#backToTournamentDuringGameBtn')) return;
+
+    const btnT = document.createElement('button');
+    btnT.id = 'backToTournamentDuringGameBtn';
+    btnT.type = 'button';
+    btnT.className = 'nav-pill-btn';
+    btnT.textContent = '🏆 Turnir / Lobi';
+    btnT.onclick = () => {
+      document.body.classList.remove('playing-focus');
+      const gc = document.getElementById('gameCard');
+      if (gc) gc.style.display = 'none';
+      if (document.body.dataset.mtab) document.body.dataset.mtab = 'tournament';
+    };
+    controls.appendChild(btnT);
+  }
+
+  function enhanceTournamentScreen() {
+    const tCard = document.getElementById('tournamentCard');
+    if (!tCard) return;
+
+    const hasActiveGame = Boolean(typeof currentGame !== 'undefined' && currentGame && currentGame.status === 'active');
+    let retBanner = document.getElementById('returnToActiveGameBanner');
+
+    if (hasActiveGame) {
+      if (!retBanner) {
+        retBanner = document.createElement('div');
+        retBanner.id = 'returnToActiveGameBanner';
+        retBanner.className = 'return-game-banner';
+        retBanner.innerHTML = '<span>♟️ Tvoja partija je u toku!</span>';
+        const goBtn = document.createElement('button');
+        goBtn.type = 'button';
+        goBtn.className = 'nav-pill-btn';
+        goBtn.style.background = '#16a34a';
+        goBtn.textContent = 'Vrati se u partiju';
+        goBtn.onclick = () => {
+          document.body.classList.add('playing-focus');
+          const gc = document.getElementById('gameCard');
+          if (gc) gc.style.display = '';
+        };
+        retBanner.appendChild(goBtn);
+        tCard.prepend(retBanner);
+      }
+    } else if (retBanner) {
+      retBanner.remove();
+    }
+
+    const isUserAdmin = Boolean(typeof isAdmin !== 'undefined' && isAdmin);
+    if (isUserAdmin && !document.getElementById('tournamentQuickAdminBar')) {
+      const admBar = document.createElement('div');
+      admBar.id = 'tournamentQuickAdminBar';
+      admBar.style.cssText = 'margin-top:8px;padding:6px 8px;border:1px dashed #d4af37;border-radius:8px;background:rgba(15,23,42,0.85);display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;font-size:11px;';
+      admBar.innerHTML = '<span style="color:#d4af37;font-weight:700;">⚙️ Admin brze komande:</span>';
+
+      const nextBtn = document.createElement('button');
+      nextBtn.type = 'button';
+      nextBtn.className = 'nav-pill-btn';
+      nextBtn.textContent = 'Sledeće kolo';
+      nextBtn.onclick = () => { if (typeof socket !== 'undefined') socket.emit('admin:nextRound'); };
+
+      const resetBtn = document.createElement('button');
+      resetBtn.type = 'button';
+      resetBtn.className = 'danger';
+      resetBtn.style.cssText = 'padding:4px 8px;font-size:11px;';
+      resetBtn.textContent = 'Prekini / Resetuj turnir';
+      resetBtn.onclick = () => {
+        if (confirm('Prekinuti i resetovati turnir za sve igrače?') && typeof socket !== 'undefined') {
+          socket.emit('admin:abortTournament');
+        }
+      };
+
+      admBar.append(nextBtn, resetBtn);
+      tCard.appendChild(admBar);
+    }
+  }
+
+  function keepChatScrolled() {
+    const log = document.getElementById('chatLog');
+    if (log && log.dataset.lastLen !== String(log.children.length)) {
+      log.dataset.lastLen = String(log.children.length);
+      log.scrollTop = log.scrollHeight;
+    }
+  }
+
+  setInterval(() => {
+    fixRoundPairingsModal();
+    ensureGameNavButtons();
+    enhanceTournamentScreen();
+    keepChatScrolled();
+  }, 350);
+})();
+</script>
 
 </body>
 </html>
