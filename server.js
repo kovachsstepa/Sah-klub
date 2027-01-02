@@ -211,8 +211,7 @@ function broadcastLobby() {
     .map((u) => ({
       name: u.name,
       inGame: Boolean(u.gameId),
-   inTournament: Boolean(tournament && tournament.active && tournament.players && tournament.players[u.name])
-
+      inTournament: Boolean(tournament.players[u.name])
     }))
     .sort((a, b) => a.name.localeCompare(b.name, 'sr'));
 
@@ -962,8 +961,6 @@ finishGame(g, '0-0', 'Partija prekinuta pre prvog poteza');
     if (uniqueNames.length < 2) {
       return 'Potrebna su bar 2 prijavljena igrača.';
     }
-    sessionChat.length = 0;
-    io.emit('chat:history', sessionChat);
 
     for (const g of Array.from(games.values())) {
       if (g && g.status === 'active' && !g.tournament) {
@@ -1149,47 +1146,22 @@ finishGame(g, '0-0', 'Partija prekinuta pre prvog poteza');
 
     if (err) socket.emit('admin:msg', err);
   });
-      socket.on('admin:forceFinishGame', ({ gameId, result } = {}) => {
+  socket.on('admin:abortTournament', () => {
     const me = users.get(socketToUser.get(socket.id));
-    if (!me || !me.isAdmin) return;
-    const g = games.get(gameId);
-    if (!g || g.status !== 'active') return;
-    const res = ['1-0', '0-1', '1/2-1/2', '0-0'].includes(result) ? result : '0-0';
-    finishGame(g, res, 'Završeno od strane administratora');
-  });
-
-socket.on('admin:abortTournament', () => {
-    const me = users.get(socketToUser.get(socket.id));
-    if (!me || !me.isAdmin || !tournament || !tournament.active) return;
-
-    for (const g of Array.from(games.values())) {
-      if (g && g.tournament && g.status === 'active') {
-        finishGame(g, '0-0', 'Turnir je prekinut od strane administratora');
+    if (!me || !me.isAdmin || !tournament) return;
+    const ended = tournament;
+    ended.nextRoundAt = 0;
+    ended.status = 'finished';
+    if (typeof games !== 'undefined' && games && typeof games.values === 'function') {
+      for (const g of games.values()) {
+        if (g && g.tournament && g.status === 'active') g.status = 'aborted';
       }
     }
-
-    for (const u of users.values()) {
-      u.gameId = null;
-      u.mustCloseBoard = false;
-    }
-
-    tournament = {
-      active: false,
-      lockedScreen: false,
-      format: 'swiss',
-      tcId: '5+3',
-      round: 0,
-      totalRounds: 5,
-      players: {},
-      pairings: [],
-      rrSchedule: [],
-      roundHistory: []
-    };
-
-    io.emit('tournament:aborted');
+    const st = typeof getStandings === 'function' ? getStandings(ended) : (ended.standings || []);
+    io.emit('tournament:finished', { tournament: ended, standings: st });
+    tournament = null;
     broadcastLobby();
   });
-
 
   socket.on('admin:kickUser', ({ target }) => {
     const me = users.get(socketToUser.get(socket.id));
