@@ -1259,7 +1259,9 @@ setInterval(() => {
         title: tournamentReg.title,
         format: tournamentReg.format,
         tcId: tournamentReg.tcId,
-        totalRounds: tournamentReg.totalRounds
+        totalRounds: tournamentReg.totalRounds,
+                rrCycles: tournamentReg.rrCycles
+
       });
     } catch (e) {
       err = String((e && e.message) || e || 'Greška pri pokretanju turnira');
