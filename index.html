@@ -3835,6 +3835,178 @@
   setInterval(filterRoundOverlay, 250);
 })();
 </script>
+<style id="equal-columns-player-desktop">
+  @media (min-width: 1024px) {
+    body.logged-in {
+      height: 100dvh !important;
+      max-height: 100dvh !important;
+      overflow: hidden !important;
+      display: flex !important;
+      flex-direction: column !important;
+      padding: 8px 16px 36px 16px !important;
+      box-sizing: border-box !important;
+    }
+
+    body.logged-in > h1.site-title {
+      flex: 0 0 auto !important;
+      margin: 0 0 8px 0 !important;
+      font-size: 19px !important;
+      padding-right: 120px !important;
+    }
+
+    body.logged-in #autoDisconnectBtn {
+      position: fixed !important;
+      top: 10px !important;
+      right: 16px !important;
+      z-index: 9700 !important;
+      padding: 5px 12px !important;
+      font-size: 12px !important;
+      font-weight: 700 !important;
+      background: #991b1b !important;
+      color: #fff !important;
+      border: 1px solid #f87171 !important;
+      border-radius: 6px !important;
+    }
+
+    /* 3 ravnopravne kolone za igrača: 1. Lobi (33%) | 2. Turnir (33%) | 3. Grupni čet (33%) */
+    body.logged-in:not(.playing-focus) #appWrap {
+      flex: 1 1 auto !important;
+      min-height: 0 !important;
+      width: 100% !important;
+      max-width: 1440px !important;
+      margin: 0 auto !important;
+      display: grid !important;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      grid-template-rows: minmax(0, 1fr) !important;
+      gap: 12px !important;
+      align-items: stretch !important;
+      overflow: hidden !important;
+    }
+
+    /* Kada je ulogovan Admin (#adminCard je vidljiv), automatski se deli na 4 ravnopravne kolone */
+    body.logged-in:not(.playing-focus) #appWrap:has(#adminCard[style*="display: block"]),
+    body.logged-in:not(.playing-focus) #appWrap:has(#adminCard:not([style*="display: none"]):not([style*="display:none"])) {
+      grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    }
+
+    /* KOLONA 1 (LEVO): Lobi sa igračima i dugmadima Izazovi uredno unutar svojih redova */
+    body.logged-in:not(.playing-focus) #lobbyCard {
+      grid-column: 1 !important;
+      grid-row: 1 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      height: 100% !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      margin: 0 !important;
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+      box-sizing: border-box !important;
+      border-radius: 12px !important;
+    }
+
+    #lobbyCard #onlinePlayersHeader,
+    #lobbyCard #challengesWrap,
+    #lobbyCard #onlineList,
+    #lobbyCard #liveGamesWrap {
+      width: 100% !important;
+      max-width: 100% !important;
+      box-sizing: border-box !important;
+    }
+
+    #lobbyCard #onlineList .row {
+      width: 100% !important;
+      max-width: 100% !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 6px !important;
+      box-sizing: border-box !important;
+      overflow: hidden !important;
+    }
+
+    #lobbyCard #onlineList .row .player-name {
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      white-space: nowrap !important;
+    }
+
+    #lobbyCard #onlineList .row button {
+      margin-left: auto !important;
+      flex-shrink: 0 !important;
+      position: static !important;
+    }
+
+    /* KOLONA 2 (SREDINA): Klupski turnir pune visine */
+    body.logged-in:not(.playing-focus) #tournamentCard {
+      grid-column: 2 !important;
+      grid-row: 1 !important;
+      display: block !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      height: 100% !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      margin: 0 !important;
+      overflow-y: auto !important;
+      box-sizing: border-box !important;
+      border-radius: 12px !important;
+    }
+
+    /* KOLONA 3 (DESNO): Grupni čet pune visine sa poljem za unos iznad Windows trake */
+    body.logged-in:not(.playing-focus) #chatCard,
+    body.logged-in:not(.playing-focus) #appWrap :is(div, section, aside):has(> :is(div, form) > input[placeholder*="Poruka" i]) {
+      grid-column: 3 !important;
+      grid-row: 1 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      height: 100% !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      margin: 0 !important;
+      padding: 12px !important;
+      background: rgba(15, 23, 42, 0.94) !important;
+      border: 1px solid #334155 !important;
+      border-radius: 12px !important;
+      box-sizing: border-box !important;
+      overflow: hidden !important;
+    }
+
+    body.logged-in:not(.playing-focus) #chatCard #chatLog {
+      flex: 1 1 auto !important;
+      height: auto !important;
+      max-height: none !important;
+      overflow-y: auto !important;
+      margin-bottom: 8px !important;
+    }
+
+    body.logged-in:not(.playing-focus) #chatCard .controls {
+      flex: 0 0 auto !important;
+      display: flex !important;
+      flex-direction: row !important;
+      gap: 6px !important;
+    }
+
+    /* KOLONA 4 (samo za Admina): Admin panel */
+    body.logged-in:not(.playing-focus) #adminCard {
+      grid-column: 4 !important;
+      grid-row: 1 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      height: 100% !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      margin: 0 !important;
+      overflow-y: auto !important;
+      box-sizing: border-box !important;
+      border-radius: 12px !important;
+    }
+  }
+</style>
 
 </body>
 </html>
