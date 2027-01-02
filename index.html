@@ -3792,6 +3792,49 @@
 })();
 </script>
 
+<script id="only-participants-see-round-overlay">
+(() => {
+  if (window.__filterRoundOverlayWired) return;
+  window.__filterRoundOverlayWired = true;
+
+  function filterRoundOverlay() {
+    const me = typeof myName !== 'undefined' ? String(myName).trim().toLowerCase() : '';
+    const lobby = typeof lastLobby !== 'undefined' ? lastLobby : null;
+    const online = lobby && Array.isArray(lobby.online) ? lobby.online : [];
+    const meObj = online.find((x) => x && String(x.name).trim().toLowerCase() === me);
+    const amIParticipant = Boolean(meObj && meObj.inTournament);
+
+    document.querySelectorAll('div').forEach((el) => {
+      const style = window.getComputedStyle(el);
+      if (style.position !== 'fixed') return;
+      const txt = el.textContent || '';
+      if (!/parovi\s+\d+\.\s*kola|turnir\s+počinje\s+za|sledeće\s+kolo\s+počinje/i.test(txt)) return;
+      if (el.id === 'ksFinBox' || el.id === 'watchBoardWrap') return;
+
+      // 1. Ako nisam učesnik turnira, odmah obriši taj prozor (uopšte ne sme da se prikaže)
+      if (!amIParticipant) {
+        el.style.display = 'none';
+        el.remove();
+        return;
+      }
+
+      // 2. Ako jesam učesnik, zatvori ga čim odbrojavanje dođe do 0s ili najkasnije posle 6 sekundi
+      const prevTxt = el.dataset.prevTxt || '';
+      const sameCount = Number(el.dataset.sameCount || 0);
+      if (prevTxt === txt) el.dataset.sameCount = String(sameCount + 1);
+      else { el.dataset.prevTxt = txt; el.dataset.sameCount = '0'; }
+
+      if (!el.dataset.bornAt) el.dataset.bornAt = String(Date.now());
+      if (/\b0\s*s\b/i.test(txt) || Number(el.dataset.sameCount) >= 3 || Date.now() - Number(el.dataset.bornAt) > 6000) {
+        el.style.display = 'none';
+        el.remove();
+      }
+    });
+  }
+
+  setInterval(filterRoundOverlay, 250);
+})();
+</script>
 
 </body>
 </html>
