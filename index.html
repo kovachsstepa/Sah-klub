@@ -3238,6 +3238,77 @@
     }
   }
 </style>
+<style id="playing-focus-turnir-i-cet">
+  @media (min-width: 1024px) {
+    body.playing-focus #appWrap {
+      display: grid !important;
+      grid-template-columns: minmax(0, 1fr) 330px !important;
+      grid-template-rows: auto minmax(0, 1fr) !important;
+      gap: 10px !important;
+      width: 100% !important;
+      max-width: 1280px !important;
+      height: 100% !important;
+      margin: 0 auto !important;
+      align-items: stretch !important;
+    }
+
+    body.playing-focus #gameCard {
+      grid-column: 1 !important;
+      grid-row: 1 / 3 !important;
+      width: 100% !important;
+      max-width: none !important;
+      height: 100% !important;
+      margin: 0 !important;
+    }
+
+    body.playing-focus #appWrap > *:not(#gameCard):not(#lobbyCard):not(#watchBoardWrap):not(#adminCard):not(#chatCard):not(:has(#chatInput)) {
+      grid-column: 2 !important;
+      grid-row: 1 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      margin: 0 !important;
+      max-height: 30dvh !important;
+      overflow-y: auto !important;
+    }
+
+    body.playing-focus #chatCard,
+    body.playing-focus #appWrap :is(div, section, aside):has(> :is(div, form) > input[placeholder*="Poruka" i]) {
+      grid-column: 2 !important;
+      grid-row: 2 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      height: 100% !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      margin: 0 !important;
+      overflow: hidden !important;
+    }
+
+    body.playing-focus #chatLog,
+    body.playing-focus #appWrap :is(div, section, aside):has(> :is(div, form) > input[placeholder*="Poruka" i]) > div:not(:has(input[placeholder*="Poruka" i])) {
+      flex: 1 1 auto !important;
+      height: auto !important;
+      max-height: none !important;
+      overflow-y: auto !important;
+    }
+
+    body.playing-focus #chatCard .controls,
+    body.playing-focus #appWrap :is(div, form):has(> input[placeholder*="Poruka" i]) {
+      flex: 0 0 auto !important;
+      display: flex !important;
+      flex-direction: row !important;
+      gap: 6px !important;
+    }
+
+    body.playing-focus #chatCard .controls button,
+    body.playing-focus #appWrap :is(div, form):has(> input[placeholder*="Poruka" i]) > button {
+      width: auto !important;
+      flex: 0 0 auto !important;
+    }
+  }
+</style>
 
 </body>
 </html>
