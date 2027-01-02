@@ -2305,6 +2305,56 @@
     navigator.serviceWorker.register('./sw.js');
   }
 </script>
- 
+ <style>
+  #adminCard {
+    display: flex;
+    flex-direction: column;
+  }
+  #adminCard > h3:first-of-type {
+    order: -1;
+    margin-top: 0;
+    margin-bottom: 10px;
+  }
+  #adminCard .zlatni-okvir-ceo {
+    border: 2px solid #d4af37 !important;
+    border-radius: 10px !important;
+    padding: 12px !important;
+    background: rgba(15, 23, 42, 0.6) !important;
+  }
+</style>
+<script>
+(() => {
+  function srediAdminOkvir() {
+    const card = document.getElementById('adminCard');
+    if (!card || card.dataset.okvirSredjen) return;
+
+    const naslov = card.querySelector('h3');
+    if (!naslov) return;
+
+    const stariOkvir = Array.from(card.children).find(
+      (el) => el !== naslov && (el.style.border.includes('d4af37') || el.style.borderColor.includes('212, 175, 55') || el.textContent.includes('Prijave za turnir'))
+    );
+
+    if (!stariOkvir) return;
+
+    stariOkvir.style.border = 'none';
+    stariOkvir.style.padding = '0';
+    stariOkvir.style.marginBottom = '12px';
+
+    const velikiOkvir = document.createElement('div');
+    velikiOkvir.className = 'zlatni-okvir-ceo';
+
+    const deca = Array.from(card.children).filter((el) => el !== naslov);
+    deca.forEach((el) => velikiOkvir.appendChild(el));
+
+    card.appendChild(velikiOkvir);
+    card.dataset.okvirSredjen = '1';
+  }
+
+  new MutationObserver(srediAdminOkvir).observe(document.body, { childList: true, subtree: true });
+  setTimeout(srediAdminOkvir, 300);
+})();
+</script>
+
 </body>
 </html>
