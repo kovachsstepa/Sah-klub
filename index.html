@@ -3309,7 +3309,9 @@
     }
   }
 </style>
-<style id="fix-challenge-button-clickable">
+
+
+    <style id="clean-final-css">
   #lobbyCard #onlinePlayersHeader,
   #lobbyCard #challengesWrap,
   #lobbyCard #onlineList,
@@ -3320,278 +3322,7 @@
     z-index: 20 !important;
     pointer-events: auto !important;
   }
-</style>
 
-<script id="fix-challenge-and-silence">
-(() => {
-  const NativeAudioCtx = window.AudioContext || window.webkitAudioContext;
-  if (NativeAudioCtx && !window.__silentBootPatched) {
-    window.__silentBootPatched = true;
-    const origResume = NativeAudioCtx.prototype.resume;
-    NativeAudioCtx.prototype.resume = function () {
-      if (!document.body || !document.body.classList.contains('playing-focus')) {
-        return Promise.resolve();
-      }
-      return origResume.apply(this, arguments);
-    };
-  }
-
-  if (window.__challengeClickFix) return;
-  window.__challengeClickFix = true;
-
-  document.addEventListener('click', (e) => {
-    const btn = e.target && e.target.closest ? e.target.closest('#onlineList button') : null;
-    if (!btn || (btn.textContent || '').trim() !== 'Izazovi') return;
-
-    const row = btn.closest('.row');
-    const nameEl = row ? row.querySelector('.player-name') : null;
-    const rawName = nameEl ? (nameEl.textContent || '').replace(/^♞\s*/, '').trim() : '';
-    const tcEl = document.getElementById('tcSelect');
-    const tcId = tcEl ? tcEl.value : '5+3';
-
-    if (rawName && typeof socket !== 'undefined') {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      socket.emit('challenge:send', { to: rawName, tcId });
-      btn.textContent = 'Poslato ✓';
-      btn.disabled = true;
-      setTimeout(() => {
-        btn.textContent = 'Izazovi';
-        btn.disabled = false;
-      }, 2000);
-    }
-  }, true);
-})();
-</script>
-<script id="stavka-8-trf">
-(() => {
-  if (window.__trfExportWired) return;
-  window.__trfExportWired = true;
-
-  function buildTrfContent(tf) {
-    const tObj = (tf && tf.tournament) || (typeof lastLobby !== 'undefined' && lastLobby && lastLobby.tournament) || {};
-    const title = tObj.title || tObj.name || (tf && tf.name) || 'Sah klub Zivojin Brajic';
-    const standings = Array.isArray(tf && tf.standings) ? tf.standings : (Array.isArray(tObj.standings) ? tObj.standings : []);
-    const rounds = Array.isArray(tObj.roundHistory) ? tObj.roundHistory : [];
-    const totalRounds = Number(tObj.totalRounds || rounds.length || 1);
-
-    const now = new Date();
-    const p2 = (n) => String(n).padStart(2, '0');
-    const dateStr = `${now.getFullYear()}/${p2(now.getMonth() + 1)}/${p2(now.getDate())}`;
-
-    const rankMap = new Map();
-    standings.forEach((p, i) => rankMap.set(p.name, i + 1));
-
-    const lines = [
-      `012 ${title}`,
-      `022 Vojvoda Stepa`,
-      `032 SRB`,
-      `042 ${dateStr}`,
-      `052 ${dateStr}`,
-      `062 ${standings.length}`,
-      `072 0`,
-      `082 0`,
-      `092 ${tObj.format === 'rr' ? 'Individual: Round-Robin' : 'Individual: Swiss-System'}`,
-      `102 Administrator`,
-      `XXR ${totalRounds}`
-    ];
-
-    standings.forEach((p, idx) => {
-      const snr = String(idx + 1).padStart(4, ' ');
-      const nameCol = String(p.name || '').padEnd(33, ' ').slice(0, 33);
-      const pts = Number(p.score || 0).toFixed(1).padStart(4, ' ');
-      const rank = String(idx + 1).padStart(4, ' ');
-
-      let roundCols = '';
-      for (let r = 1; r <= totalRounds; r++) {
-        const rObj = rounds.find((x) => Number(x.round) === r);
-        const game = rObj && Array.isArray(rObj.games)
-          ? rObj.games.find((g) => g.white === p.name || g.black === p.name)
-          : null;
-
-        if (!game) roundCols += '  0000 - Z';
-        else if (game.black === 'SLOBODAN' || String(game.result || '').includes('bye')) roundCols += '  0000 - F';
-        else {
-          const isWhite = game.white === p.name;
-          const oppName = isWhite ? game.black : game.white;
-          const oppSnr = String(rankMap.get(oppName) || 0).padStart(4, '0');
-          const color = isWhite ? 'w' : 'b';
-          let resCode = '=';
-          if (game.result === '1-0') resCode = isWhite ? '1' : '0';
-          else if (game.result === '0-1') resCode = isWhite ? '0' : '1';
-          else if (game.result === '1/2-1/2') resCode = '=';
-          roundCols += `  ${oppSnr} ${color} ${resCode}`;
-        }
-      }
-
-      lines.push(`001 ${snr} m     ${nameCol}    0 SRB            0000/00/00 ${pts} ${rank}${roundCols}`);
-    });
-
-    return lines.join('\r\n');
-  }
-
-  function downloadTrf(tf) {
-    const content = buildTrfContent(tf);
-    const now = new Date();
-    const p2 = (n) => String(n).padStart(2, '0');
-    const fn = `Turnir_SwissManager_${now.getFullYear()}-${p2(now.getMonth() + 1)}-${p2(now.getDate())}_${p2(now.getHours())}-${p2(now.getMinutes())}.trf`;
-    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = fn;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-  }
-
-  if (typeof socket !== 'undefined') {
-    socket.on('tournament:finished', (tf) => {
-      setTimeout(() => {
-        const box = document.getElementById('ksFinBox');
-        if (!box || !(typeof isAdmin !== 'undefined' && isAdmin)) return;
-        box.querySelectorAll('button').forEach((b) => {
-          if (/snimi turnir/i.test(b.textContent || '')) b.remove();
-        });
-        const btnRow = box.querySelector('div > div:last-child');
-        if (btnRow) {
-          const trfBtn = document.createElement('button');
-          trfBtn.type = 'button';
-          trfBtn.textContent = 'Snimi turnir (TRF)';
-          trfBtn.style.cssText = 'display:inline-block;padding:8px 16px;border-radius:8px;border:1px solid #22c55e;background:#14532d;color:#dcfce7;font-weight:700;cursor:pointer;';
-          trfBtn.onclick = () => downloadTrf(tf);
-          btnRow.prepend(trfBtn);
-        }
-      }, 120);
-    });
-  }
-})();
-</script>
-<style id="stavke-9-i-10-css">
-  #lobbyCard #liveGamesWrap,
-  #lobbyCard #liveGamesToggle,
-  #lobbyCard #liveGamesMenu { display: none !important; }
-
-  html body.logged-in:not(.playing-focus) #watchBoardWrap { display: none !important; }
-
-  @media (min-width: 1024px) {
-    html body.logged-in:not(.playing-focus) #watchBoardWrap.watch-open {
-      position: fixed !important; top: 56px !important; left: 380px !important; right: 16px !important; bottom: 34px !important;
-      width: auto !important; max-width: none !important; height: auto !important; margin: 0 !important; padding: 12px 16px !important;
-      z-index: 9450 !important; background: #0f172a !important; border: 2px solid #d4af37 !important; border-radius: 12px !important;
-      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.85) !important; display: flex !important; flex-direction: column !important;
-      justify-content: center !important; align-items: center !important; overflow: hidden !important;
-    }
-    html body.logged-in:not(.playing-focus) #watchBoardWrap.watch-open > .row,
-    html body.logged-in:not(.playing-focus) #watchBoardWrap.watch-open > .clocks,
-    html body.logged-in:not(.playing-focus) #watchBoardWrap.watch-open > #watchChallengeBar {
-      width: 100% !important; max-width: min(68dvh, 560px) !important; margin: 2px auto !important;
-    }
-    html body.logged-in:not(.playing-focus) #watchBoardWrap.watch-open #watchBoard {
-      --ws: min(68dvh, 560px); width: var(--ws) !important; height: var(--ws) !important; margin: 4px auto !important;
-    }
-  }
-
-  @media (max-width: 1023px) {
-    html body.logged-in:not(.playing-focus) #watchBoardWrap.watch-open {
-      position: fixed !important; inset: 44px 6px 58px 6px !important; width: auto !important; max-width: none !important;
-      height: auto !important; margin: 0 !important; padding: 8px !important; z-index: 9450 !important; background: #0f172a !important;
-      border: 2px solid #d4af37 !important; border-radius: 10px !important; display: flex !important; flex-direction: column !important;
-      justify-content: center !important; overflow-y: auto !important;
-    }
-    html body.logged-in:not(.playing-focus) #watchBoardWrap.watch-open #watchBoard {
-      width: min(86vw, 54dvh, 420px) !important; height: min(86vw, 54dvh, 420px) !important; margin: 4px auto !important;
-    }
-  }
-
-  #stopWatchBtn { background: #dc2626 !important; color: #ffffff !important; font-weight: 700 !important; padding: 6px 12px !important; border-radius: 6px !important; }
-  .t-watch-btn { background: #1d4ed8 !important; color: #ffffff !important; border: 1px solid #d4af37 !important; border-radius: 6px !important; padding: 3px 9px !important; font-size: 12px !important; font-weight: 700 !important; cursor: pointer !important; margin-left: 8px !important; white-space: nowrap !important; }
-</style>
-
-<script id="stavke-9-i-10-js">
-(() => {
-  if (window.__watchAllWired) return;
-  window.__watchAllWired = true;
-
-  function closeWatchClean() {
-    const wrap = document.getElementById('watchBoardWrap');
-    if (wrap) { wrap.classList.remove('watch-open'); wrap.style.display = 'none'; }
-    if (typeof stopWatchOnly === 'function') { try { stopWatchOnly(); } catch (_) {} }
-    else if (typeof socket !== 'undefined' && typeof watchGameId !== 'undefined' && watchGameId) {
-      socket.emit('game:unwatch', { gameId: watchGameId });
-      watchGameId = null;
-    }
-  }
-
-  function openWatchClean() {
-    const wrap = document.getElementById('watchBoardWrap');
-    if (wrap) { wrap.style.display = 'flex'; wrap.classList.add('watch-open'); }
-  }
-
-  function bindStopBtn() {
-    const btn = document.getElementById('stopWatchBtn');
-    if (btn && !btn.dataset.exitBound) {
-      btn.dataset.exitBound = '1';
-      btn.textContent = 'Izađi iz prenosa';
-      btn.addEventListener('click', (e) => { e.preventDefault(); e.stopImmediatePropagation(); closeWatchClean(); }, true);
-    }
-  }
-
-  function injectTournamentWatchButtons() {
-    const tCard = document.getElementById('tournamentCard');
-    if (!tCard) return;
-    const lobbyData = typeof lastLobby !== 'undefined' ? lastLobby : null;
-    if (!lobbyData || !lobbyData.tournament || !lobbyData.tournament.active) return;
-
-    const activeGames = Array.isArray(lobbyData.activeGames) ? lobbyData.activeGames : [];
-    const pairings = Array.isArray(lobbyData.tournament.pairings) ? lobbyData.tournament.pairings : [];
-
-    pairings.forEach((p) => {
-      if (!p || p.result || !p.white || !p.black || p.black === 'SLOBODAN') return;
-      const activeG = activeGames.find((g) => g && ((g.white === p.white && g.black === p.black) || (g.white === p.black && g.black === p.white)));
-      if (!activeG) return;
-
-      const me = typeof myName !== 'undefined' ? myName : '';
-      if (me && (activeG.white === me || activeG.black === me)) return;
-      if (tCard.querySelector(`.t-watch-btn[data-gid="${activeG.id}"]`)) return;
-
-      const candidates = Array.from(tCard.querySelectorAll('div, li, tr, p, span')).filter(
-        (el) => el.children.length <= 3 && (el.textContent || '').includes(p.white) && (el.textContent || '').includes(p.black)
-      );
-      const targetRow = candidates.sort((a, b) => a.textContent.length - b.textContent.length)[0];
-      if (!targetRow) return;
-
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 't-watch-btn';
-      btn.dataset.gid = activeG.id;
-      btn.textContent = '👁 Gledaj uživo';
-      btn.onclick = (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        if (typeof socket !== 'undefined') {
-          if (typeof watchGameId !== 'undefined' && watchGameId && watchGameId !== activeG.id) {
-            socket.emit('game:unwatch', { gameId: watchGameId });
-          }
-          watchGameId = activeG.id;
-          const titleEl = document.getElementById('watchTitle');
-          if (titleEl) titleEl.textContent = `${activeG.white} – ${activeG.black}`;
-          socket.emit('game:watch', { gameId: activeG.id });
-          openWatchClean();
-        }
-      };
-      targetRow.appendChild(btn);
-    });
-  }
-
-  if (typeof socket !== 'undefined') {
-    socket.on('watch:state', () => openWatchClean());
-    socket.on('tournament:aborted', () => closeWatchClean());
-  }
-
-  setInterval(() => { bindStopBtn(); injectTournamentWatchButtons(); }, 500);
-})();
-</script>
-<style id="master-mobile-fix-css">
   @media (max-width: 1023px) {
     body > h1.site-title {
       display: flex !important;
@@ -3617,165 +3348,313 @@
     }
 
     body.playing-focus {
-      height: 100dvh !important;
-      max-height: 100dvh !important;
-      overflow: hidden !important;
-      padding: 4px 6px !important;
-      display: flex !important;
-      flex-direction: column !important;
+      height: auto !important;
+      min-height: 100dvh !important;
+      overflow-y: auto !important;
+      padding: 6px !important;
     }
 
     body.playing-focus #appWrap {
-      flex: 1 1 auto !important;
-      min-height: 0 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 8px !important;
       width: 100% !important;
-      max-width: 560px !important;
+      max-width: 540px !important;
       margin: 0 auto !important;
-      display: grid !important;
-      grid-template-columns: 1fr 1fr !important;
-      grid-template-rows: auto minmax(0, 1fr) !important;
-      gap: 6px !important;
-      overflow: hidden !important;
     }
 
-    body.playing-focus #gameCard {
-      grid-column: 1 / 3 !important;
-      grid-row: 1 !important;
-      width: 100% !important;
-      max-width: 100% !important;
-      padding: 4px 6px !important;
-      margin: 0 !important;
-      display: flex !important;
-      flex-direction: column !important;
-      align-items: center !important;
+    body.playing-focus #tournamentCard {
+      display: none !important;
     }
-
-    body.playing-focus #gameHeader { font-size: 11px !important; margin: 0 !important; }
-    body.playing-focus #firstMoveNotice { font-size: 11px !important; min-height: 14px !important; margin: 1px 0 !important; }
-    body.playing-focus #gameCard .clocks { width: 100% !important; font-size: 13px !important; margin: 2px 0 !important; }
-
-    body.playing-focus #playBoard {
-      --bs: min(82vw, 43dvh, 330px);
-      width: var(--bs) !important;
-      height: var(--bs) !important;
-      margin: 2px auto !important;
-    }
-
-    body.playing-focus #gameCard .controls {
-      width: 100% !important;
-      justify-content: center !important;
-      gap: 4px !important;
-      margin-top: 3px !important;
-    }
-
-    body.playing-focus #gameCard .controls button {
-      font-size: 11px !important;
-      padding: 4px 7px !important;
-    }
-
-    body.playing-focus #tournamentCard,
-    body.playing-focus #appWrap > *:not(#gameCard):not(#lobbyCard):not(#watchBoardWrap):not(#adminCard):not(#chatCard):not(:has(#chatInput)) {
-      grid-column: 1 !important;
-      grid-row: 2 !important;
-      display: flex !important;
-      flex-direction: column !important;
-      width: 100% !important;
-      max-width: 100% !important;
-      height: 100% !important;
-      min-height: 0 !important;
-      margin: 0 !important;
-      padding: 6px !important;
-      font-size: 11px !important;
-      overflow-y: auto !important;
-      background: #0f172a !important;
-      border: 1px solid #d4af37 !important;
-      border-radius: 8px !important;
-    }
-
-    body.playing-focus #tournamentCard h3 { font-size: 12px !important; margin: 0 0 4px 0 !important; }
 
     body.playing-focus #chatCard {
-      grid-column: 2 !important;
-      grid-row: 2 !important;
       display: flex !important;
       flex-direction: column !important;
       width: 100% !important;
       max-width: 100% !important;
-      height: 100% !important;
-      min-height: 0 !important;
       margin: 0 !important;
-      padding: 6px !important;
-      overflow: hidden !important;
-      background: #0f172a !important;
-      border: 1px solid #334155 !important;
-      border-radius: 8px !important;
+      padding: 8px !important;
     }
 
-    body.playing-focus #chatCard h3 { font-size: 12px !important; margin: 0 0 3px 0 !important; }
     body.playing-focus #chatCard #chatLog {
-      flex: 1 1 auto !important;
-      min-height: 0 !important;
-      max-height: none !important;
-      font-size: 11px !important;
-      padding: 4px !important;
-      margin-bottom: 4px !important;
+      max-height: 130px !important;
       overflow-y: auto !important;
     }
 
     body.playing-focus #chatCard .controls {
-      flex: 0 0 auto !important;
       display: flex !important;
       flex-direction: row !important;
-      gap: 3px !important;
-      margin: 0 !important;
-    }
-
-    body.playing-focus #chatCard #chatInput {
-      flex: 1 1 auto !important;
-      min-width: 0 !important;
-      padding: 4px 6px !important;
-      font-size: 12px !important;
-    }
-
-    body.playing-focus #chatCard #chatSendBtn {
-      flex: 0 0 auto !important;
-      padding: 4px 8px !important;
-      font-size: 11px !important;
+      gap: 6px !important;
     }
   }
 
-  .nav-pill-btn {
-    background: #1d4ed8 !important;
-    color: #ffffff !important;
-    border: 1px solid #d4af37 !important;
-    border-radius: 6px !important;
-    padding: 4px 9px !important;
-    font-size: 11px !important;
-    font-weight: 700 !important;
-    cursor: pointer !important;
+  #liveGamesWrap {
+    display: block !important;
+    margin-top: 8px !important;
+    position: relative !important;
+    z-index: 25 !important;
   }
 
-  .return-game-banner {
+  .live-watch-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-top: 6px;
+  }
+
+  .live-watch-item {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    background: #14532d;
-    border: 1px solid #22c55e;
-    color: #dcfce7;
-    padding: 6px 10px;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid #d4af37;
     border-radius: 8px;
-    margin-bottom: 8px;
-    font-size: 12px;
-    font-weight: 700;
+    padding: 5px 10px;
+    font-size: 13px;
+    color: #f8fafc;
+  }
+
+  .live-watch-btn {
+    background: #1d4ed8 !important;
+    color: #ffffff !important;
+    border: 1px solid #93c5fd !important;
+    border-radius: 6px !important;
+    padding: 4px 10px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    cursor: pointer !important;
+    white-space: nowrap !important;
+  }
+
+  html body.logged-in:not(.playing-focus) #watchBoardWrap {
+    display: none !important;
+  }
+
+  @media (min-width: 1024px) {
+    html body.logged-in:not(.playing-focus) #watchBoardWrap.watch-open {
+      position: fixed !important;
+      top: 56px !important;
+      left: 380px !important;
+      right: 16px !important;
+      bottom: 34px !important;
+      width: auto !important;
+      max-width: none !important;
+      height: auto !important;
+      margin: 0 !important;
+      padding: 12px 16px !important;
+      z-index: 9500 !important;
+      background: #0f172a !important;
+      border: 2px solid #d4af37 !important;
+      border-radius: 12px !important;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.85) !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: center !important;
+      align-items: center !important;
+    }
+
+    html body.logged-in:not(.playing-focus) #watchBoardWrap.watch-open #watchBoard {
+      --ws: min(68dvh, 560px);
+      width: var(--ws) !important;
+      height: var(--ws) !important;
+      margin: 4px auto !important;
+    }
+  }
+
+  @media (max-width: 1023px) {
+    html body.logged-in:not(.playing-focus) #watchBoardWrap.watch-open {
+      position: fixed !important;
+      inset: 44px 6px 58px 6px !important;
+      width: auto !important;
+      max-width: none !important;
+      height: auto !important;
+      margin: 0 !important;
+      padding: 8px !important;
+      z-index: 9500 !important;
+      background: #0f172a !important;
+      border: 2px solid #d4af37 !important;
+      border-radius: 10px !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: center !important;
+      overflow-y: auto !important;
+    }
+
+    html body.logged-in:not(.playing-focus) #watchBoardWrap.watch-open #watchBoard {
+      width: min(90vw, 440px) !important;
+      height: min(90vw, 440px) !important;
+      margin: 4px auto !important;
+    }
+  }
+
+  #stopWatchBtn {
+    background: #dc2626 !important;
+    color: #ffffff !important;
+    font-weight: 700 !important;
+    padding: 6px 12px !important;
+    border-radius: 6px !important;
   }
 </style>
-<script id="master-mobile-fix-js">
+<script id="clean-final-js">
 (() => {
-  if (window.__masterMobileFixApplied) return;
-  window.__masterMobileFixApplied = true;
+  if (window.__cleanFinalWired) return;
+  window.__cleanFinalWired = true;
 
-  function fixRoundPairingsModal() {
+  const NativeAudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (NativeAudioCtx && !window.__silentBootPatched) {
+    window.__silentBootPatched = true;
+    const origResume = NativeAudioCtx.prototype.resume;
+    NativeAudioCtx.prototype.resume = function () {
+      if (!document.body || !document.body.classList.contains('playing-focus')) {
+        return Promise.resolve();
+      }
+      return origResume.apply(this, arguments);
+    };
+  }
+
+  function closeWatchClean() {
+    const wrap = document.getElementById('watchBoardWrap');
+    if (wrap) {
+      wrap.classList.remove('watch-open');
+      wrap.style.display = 'none';
+    }
+    if (typeof stopWatchOnly === 'function') {
+      try { stopWatchOnly(); } catch (_) {}
+    } else if (typeof socket !== 'undefined' && typeof watchGameId !== 'undefined' && watchGameId) {
+      socket.emit('game:unwatch', { gameId: watchGameId });
+      watchGameId = null;
+    }
+  }
+
+  function openWatchClean() {
+    const wrap = document.getElementById('watchBoardWrap');
+    if (wrap) {
+      wrap.style.display = 'flex';
+      wrap.classList.add('watch-open');
+    }
+  }
+
+  function startWatchingGame(g) {
+    if (!g || typeof socket === 'undefined') return;
+    if (typeof watchGameId !== 'undefined' && watchGameId && watchGameId !== g.id) {
+      socket.emit('game:unwatch', { gameId: watchGameId });
+    }
+    watchGameId = g.id;
+    const titleEl = document.getElementById('watchTitle');
+    if (titleEl) titleEl.textContent = `${g.white} – ${g.black}`;
+    socket.emit('game:watch', { gameId: g.id });
+    openWatchClean();
+  }
+
+  function syncChallengeButtons() {
+    const list = document.getElementById('onlineList');
+    if (!list) return;
+
+    const me = typeof myName !== 'undefined' ? String(myName).trim().toLowerCase() : '';
+    const lobby = typeof lastLobby !== 'undefined' ? lastLobby : null;
+    const online = lobby && Array.isArray(lobby.online) ? lobby.online : [];
+    const tActive = Boolean(lobby && lobby.tournament && lobby.tournament.active);
+    const meObj = online.find((x) => x && String(x.name).trim().toLowerCase() === me);
+    const meInT = Boolean(meObj && meObj.inTournament);
+
+    list.querySelectorAll('.row').forEach((row) => {
+      const nameEl = row.querySelector('.player-name');
+      if (!nameEl) return;
+      const pName = (nameEl.textContent || '').replace(/^♞\s*/, '').trim();
+      if (!pName || pName.toLowerCase() === me) return;
+
+      const uObj = online.find((x) => x && String(x.name).trim().toLowerCase() === pName.toLowerCase());
+      const busy = Boolean(uObj && (uObj.inGame || (tActive && (meInT || uObj.inTournament))));
+
+      let btn = row.querySelector('.auto-challenge-btn');
+      if (busy) {
+        if (btn) btn.remove();
+        return;
+      }
+
+      if (!btn && !row.querySelector('button')) {
+        btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'auto-challenge-btn';
+        btn.textContent = 'Izazovi';
+        btn.style.cssText = 'padding:4px 10px;font-size:12px;font-weight:700;background:#1d4ed8;color:#fff;border:none;border-radius:6px;cursor:pointer;flex-shrink:0;';
+        btn.onclick = () => {
+          const tcEl = document.getElementById('tcSelect');
+          const tcId = tcEl ? tcEl.value : '5+3';
+          if (typeof socket !== 'undefined') {
+            socket.emit('challenge:send', { to: pName, tcId });
+            btn.textContent = 'Poslato ✓';
+            btn.disabled = true;
+            setTimeout(() => {
+              btn.textContent = 'Izazovi';
+              btn.disabled = false;
+            }, 2000);
+          }
+        };
+        row.appendChild(btn);
+      }
+    });
+  }
+
+  function syncLiveWatchList() {
+    const lobby = typeof lastLobby !== 'undefined' ? lastLobby : null;
+    const activeGames = lobby && Array.isArray(lobby.activeGames) ? lobby.activeGames : [];
+    const me = typeof myName !== 'undefined' ? String(myName).trim().toLowerCase() : '';
+    const watchable = activeGames.filter(
+      (g) => g && String(g.white).toLowerCase() !== me && String(g.black).toLowerCase() !== me
+    );
+
+    const targets = [document.getElementById('liveGamesWrap'), document.getElementById('tournamentCard')].filter(Boolean);
+    targets.forEach((container) => {
+      let box = container.querySelector('.live-watch-bar');
+      if (!watchable.length) {
+        if (box) box.remove();
+        return;
+      }
+      if (!box) {
+        box = document.createElement('div');
+        box.className = 'live-watch-bar';
+        container.appendChild(box);
+      }
+      const sig = watchable.map((g) => `${g.id}:${g.white}-${g.black}`).join('|');
+      if (box.dataset.sig === sig) return;
+      box.dataset.sig = sig;
+      box.innerHTML = '';
+
+      watchable.forEach((g) => {
+        const item = document.createElement('div');
+        item.className = 'live-watch-item';
+        const lbl = document.createElement('span');
+        lbl.textContent = `♟️ ${g.white} – ${g.black}`;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'live-watch-btn';
+        btn.textContent = '👁 Gledaj uživo';
+        btn.onclick = () => startWatchingGame(g);
+        item.append(lbl, btn);
+        box.appendChild(item);
+      });
+    });
+  }
+  function syncControlsAndModals() {
+    const stopBtn = document.getElementById('stopWatchBtn');
+    if (stopBtn && !stopBtn.dataset.exitBound) {
+      stopBtn.dataset.exitBound = '1';
+      stopBtn.textContent = 'Izađi iz prenosa';
+      stopBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        closeWatchClean();
+      }, true);
+    }
+
+    const log = document.getElementById('chatLog');
+    if (log && log.dataset.lastLen !== String(log.children.length)) {
+      log.dataset.lastLen = String(log.children.length);
+      log.scrollTop = log.scrollHeight;
+    }
+
     document.querySelectorAll('div').forEach((el) => {
       const style = window.getComputedStyle(el);
       if (style.position !== 'fixed') return;
@@ -3791,12 +3670,7 @@
         closeX.className = 'modal-close-x';
         closeX.textContent = '✕';
         closeX.style.cssText = 'position:absolute;top:6px;right:8px;z-index:99999;background:#dc2626;color:#fff;border:none;border-radius:6px;padding:3px 9px;font-size:14px;font-weight:800;cursor:pointer;';
-        closeX.onclick = (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          el.style.display = 'none';
-          el.remove();
-        };
+        closeX.onclick = () => { el.style.display = 'none'; el.remove(); };
         box.appendChild(closeX);
       }
 
@@ -3805,108 +3679,97 @@
         el.remove();
         return;
       }
-      if (!el.dataset.openedAt) {
-        el.dataset.openedAt = String(Date.now());
-      } else if (Date.now() - Number(el.dataset.openedAt) > 7500) {
+      if (!el.dataset.openedAt) el.dataset.openedAt = String(Date.now());
+      else if (Date.now() - Number(el.dataset.openedAt) > 7500) {
         el.style.display = 'none';
         el.remove();
       }
     });
   }
 
-  function ensureGameNavButtons() {
-    const controls = document.querySelector('#gameCard .controls');
-    if (!controls || controls.querySelector('#backToTournamentDuringGameBtn')) return;
+  function downloadTrf(tf) {
+    const tObj = (tf && tf.tournament) || (typeof lastLobby !== 'undefined' && lastLobby && lastLobby.tournament) || {};
+    const title = tObj.title || tObj.name || (tf && tf.name) || 'Sah klub Zivojin Brajic';
+    const standings = Array.isArray(tf && tf.standings) ? tf.standings : (Array.isArray(tObj.standings) ? tObj.standings : []);
+    const rounds = Array.isArray(tObj.roundHistory) ? tObj.roundHistory : [];
+    const totalRounds = Number(tObj.totalRounds || rounds.length || 1);
+    const now = new Date();
+    const p2 = (n) => String(n).padStart(2, '0');
+    const dateStr = `${now.getFullYear()}/${p2(now.getMonth() + 1)}/${p2(now.getDate())}`;
+    const rankMap = new Map();
+    standings.forEach((p, i) => rankMap.set(p.name, i + 1));
 
-    const btnT = document.createElement('button');
-    btnT.id = 'backToTournamentDuringGameBtn';
-    btnT.type = 'button';
-    btnT.className = 'nav-pill-btn';
-    btnT.textContent = '🏆 Turnir / Lobi';
-    btnT.onclick = () => {
-      document.body.classList.remove('playing-focus');
-      const gc = document.getElementById('gameCard');
-      if (gc) gc.style.display = 'none';
-      if (document.body.dataset.mtab) document.body.dataset.mtab = 'tournament';
-    };
-    controls.appendChild(btnT);
-  }
+    const lines = [
+      `012 ${title}`, `022 Vojvoda Stepa`, `032 SRB`, `042 ${dateStr}`, `052 ${dateStr}`,
+      `062 ${standings.length}`, `072 0`, `082 0`,
+      `092 ${tObj.format === 'rr' ? 'Individual: Round-Robin' : 'Individual: Swiss-System'}`,
+      `102 Administrator`, `XXR ${totalRounds}`
+    ];
 
-  function enhanceTournamentScreen() {
-    const tCard = document.getElementById('tournamentCard');
-    if (!tCard) return;
-
-    const hasActiveGame = Boolean(typeof currentGame !== 'undefined' && currentGame && currentGame.status === 'active');
-    let retBanner = document.getElementById('returnToActiveGameBanner');
-
-    if (hasActiveGame) {
-      if (!retBanner) {
-        retBanner = document.createElement('div');
-        retBanner.id = 'returnToActiveGameBanner';
-        retBanner.className = 'return-game-banner';
-        retBanner.innerHTML = '<span>♟️ Tvoja partija je u toku!</span>';
-        const goBtn = document.createElement('button');
-        goBtn.type = 'button';
-        goBtn.className = 'nav-pill-btn';
-        goBtn.style.background = '#16a34a';
-        goBtn.textContent = 'Vrati se u partiju';
-        goBtn.onclick = () => {
-          document.body.classList.add('playing-focus');
-          const gc = document.getElementById('gameCard');
-          if (gc) gc.style.display = '';
-        };
-        retBanner.appendChild(goBtn);
-        tCard.prepend(retBanner);
-      }
-    } else if (retBanner) {
-      retBanner.remove();
-    }
-
-    const isUserAdmin = Boolean(typeof isAdmin !== 'undefined' && isAdmin);
-    if (isUserAdmin && !document.getElementById('tournamentQuickAdminBar')) {
-      const admBar = document.createElement('div');
-      admBar.id = 'tournamentQuickAdminBar';
-      admBar.style.cssText = 'margin-top:8px;padding:6px 8px;border:1px dashed #d4af37;border-radius:8px;background:rgba(15,23,42,0.85);display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;font-size:11px;';
-      admBar.innerHTML = '<span style="color:#d4af37;font-weight:700;">⚙️ Admin brze komande:</span>';
-
-      const nextBtn = document.createElement('button');
-      nextBtn.type = 'button';
-      nextBtn.className = 'nav-pill-btn';
-      nextBtn.textContent = 'Sledeće kolo';
-      nextBtn.onclick = () => { if (typeof socket !== 'undefined') socket.emit('admin:nextRound'); };
-
-      const resetBtn = document.createElement('button');
-      resetBtn.type = 'button';
-      resetBtn.className = 'danger';
-      resetBtn.style.cssText = 'padding:4px 8px;font-size:11px;';
-      resetBtn.textContent = 'Prekini / Resetuj turnir';
-      resetBtn.onclick = () => {
-        if (confirm('Prekinuti i resetovati turnir za sve igrače?') && typeof socket !== 'undefined') {
-          socket.emit('admin:abortTournament');
+    standings.forEach((p, idx) => {
+      const snr = String(idx + 1).padStart(4, ' ');
+      const nameCol = String(p.name || '').padEnd(33, ' ').slice(0, 33);
+      const pts = Number(p.score || 0).toFixed(1).padStart(4, ' ');
+      const rank = String(idx + 1).padStart(4, ' ');
+      let roundCols = '';
+      for (let r = 1; r <= totalRounds; r++) {
+        const rObj = rounds.find((x) => Number(x.round) === r);
+        const game = rObj && Array.isArray(rObj.games) ? rObj.games.find((g) => g.white === p.name || g.black === p.name) : null;
+        if (!game) roundCols += '  0000 - Z';
+        else if (game.black === 'SLOBODAN' || String(game.result || '').includes('bye')) roundCols += '  0000 - F';
+        else {
+          const isWhite = game.white === p.name;
+          const oppName = isWhite ? game.black : game.white;
+          const oppSnr = String(rankMap.get(oppName) || 0).padStart(4, '0');
+          const color = isWhite ? 'w' : 'b';
+          let resCode = '=';
+          if (game.result === '1-0') resCode = isWhite ? '1' : '0';
+          else if (game.result === '0-1') resCode = isWhite ? '0' : '1';
+          else if (game.result === '1/2-1/2') resCode = '=';
+          roundCols += `  ${oppSnr} ${color} ${resCode}`;
         }
-      };
+      }
+      lines.push(`001 ${snr} m     ${nameCol}    0 SRB            0000/00/00 ${pts} ${rank}${roundCols}`);
+    });
 
-      admBar.append(nextBtn, resetBtn);
-      tCard.appendChild(admBar);
-    }
+    const fn = `Turnir_SwissManager_${now.getFullYear()}-${p2(now.getMonth() + 1)}-${p2(now.getDate())}_${p2(now.getHours())}-${p2(now.getMinutes())}.trf`;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/plain;charset=utf-8' }));
+    a.download = fn;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
   }
 
-  function keepChatScrolled() {
-    const log = document.getElementById('chatLog');
-    if (log && log.dataset.lastLen !== String(log.children.length)) {
-      log.dataset.lastLen = String(log.children.length);
-      log.scrollTop = log.scrollHeight;
-    }
+  if (typeof socket !== 'undefined') {
+    socket.on('watch:state', () => openWatchClean());
+    socket.on('tournament:aborted', () => closeWatchClean());
+    socket.on('tournament:finished', (tf) => {
+      setTimeout(() => {
+        const box = document.getElementById('ksFinBox');
+        if (!box || !(typeof isAdmin !== 'undefined' && isAdmin)) return;
+        box.querySelectorAll('button').forEach((b) => { if (/snimi turnir/i.test(b.textContent || '')) b.remove(); });
+        const btnRow = box.querySelector('div > div:last-child');
+        if (btnRow) {
+          const trfBtn = document.createElement('button');
+          trfBtn.type = 'button';
+          trfBtn.textContent = 'Snimi turnir (TRF)';
+          trfBtn.style.cssText = 'display:inline-block;padding:8px 16px;border-radius:8px;border:1px solid #22c55e;background:#14532d;color:#dcfce7;font-weight:700;cursor:pointer;';
+          trfBtn.onclick = () => downloadTrf(tf);
+          btnRow.prepend(trfBtn);
+        }
+      }, 120);
+    });
   }
 
   setInterval(() => {
-    fixRoundPairingsModal();
-    ensureGameNavButtons();
-    enhanceTournamentScreen();
-    keepChatScrolled();
-  }, 350);
+    syncChallengeButtons();
+    syncLiveWatchList();
+    syncControlsAndModals();
+  }, 400);
 })();
 </script>
+
 
 </body>
 </html>
