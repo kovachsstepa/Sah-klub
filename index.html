@@ -4171,6 +4171,320 @@
   setInterval(refreshAllUnified, 350);
 })();
 </script>
+<style id="tablet-grid-and-smart-challenges-css">
+  /* 1. Sakrij suvišni okvir za izazove iznad liste (sve ide direktno u red igrača) */
+  #challengesWrap {
+    display: none !important;
+  }
+
+  .ch-btn-invited {
+    background: #15803d !important;
+    color: #ffffff !important;
+    border: 1px solid #86efac !important;
+    font-weight: 800 !important;
+  }
+
+  .ch-btn-accept {
+    background: #16a34a !important;
+    color: #ffffff !important;
+    border: 1px solid #bbf7d0 !important;
+    font-weight: 800 !important;
+    padding: 4px 9px !important;
+    border-radius: 6px !important;
+    font-size: 12px !important;
+    cursor: pointer !important;
+  }
+
+  .ch-btn-decline {
+    background: #dc2626 !important;
+    color: #ffffff !important;
+    border: 1px solid #fca5a5 !important;
+    font-weight: 800 !important;
+    padding: 4px 8px !important;
+    border-radius: 6px !important;
+    font-size: 12px !important;
+    cursor: pointer !important;
+    margin-left: 4px !important;
+  }
+
+  /* 2. TABLET (600px - 1023px): Bez donjih tabova, ekran podeljen kao na laptopu! */
+  @media (min-width: 600px) and (max-width: 1023px) {
+    #mobileTabBar,
+    #mobileBottomNav,
+    body > nav:has(button) {
+      display: none !important;
+    }
+
+    html body.logged-in:not(.playing-focus) {
+      height: 100dvh !important;
+      max-height: 100dvh !important;
+      overflow: hidden !important;
+      display: flex !important;
+      flex-direction: column !important;
+      padding: 6px 10px 10px 10px !important;
+      box-sizing: border-box !important;
+    }
+
+    html body.logged-in:not(.playing-focus) #appWrap {
+      flex: 1 1 auto !important;
+      min-height: 0 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      display: grid !important;
+      grid-template-columns: 1fr 1fr !important;
+      grid-template-rows: minmax(0, 1.35fr) minmax(175px, 0.75fr) !important;
+      gap: 8px !important;
+      padding-bottom: 0 !important;
+      overflow: hidden !important;
+      box-sizing: border-box !important;
+    }
+
+    /* Gore levo (50%): Lobi */
+    html body.logged-in:not(.playing-focus) #lobbyCard {
+      grid-column: 1 !important;
+      grid-row: 1 !important;
+      display: block !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      height: 100% !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      margin: 0 !important;
+      overflow-y: auto !important;
+      box-sizing: border-box !important;
+      border-radius: 10px !important;
+    }
+
+    /* Gore desno (50%): Klupski turnir */
+    html body.logged-in:not(.playing-focus) #tournamentCard {
+      grid-column: 2 !important;
+      grid-row: 1 !important;
+      display: block !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      height: 100% !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      margin: 0 !important;
+      overflow-y: auto !important;
+      box-sizing: border-box !important;
+      border-radius: 10px !important;
+    }
+
+    /* Ako je ulogovan Admin na tabletu, Admin panel ide u desnu kolonu ispod Turnira */
+    html body.logged-in:not(.playing-focus) #appWrap:has(#adminCard[style*="display: block"]) #tournamentCard,
+    html body.logged-in:not(.playing-focus) #appWrap:has(#adminCard:not([style*="display: none"]):not([style*="display:none"])) #tournamentCard {
+      height: 48% !important;
+    }
+
+    html body.logged-in:not(.playing-focus) #adminCard[style*="display: block"],
+    html body.logged-in:not(.playing-focus) #adminCard:not([style*="display: none"]):not([style*="display:none"]) {
+      grid-column: 2 !important;
+      grid-row: 1 !important;
+      align-self: end !important;
+      display: block !important;
+      width: 100% !important;
+      height: 50% !important;
+      margin: 0 !important;
+      overflow-y: auto !important;
+      box-sizing: border-box !important;
+      border-radius: 10px !important;
+    }
+
+    /* Dole preko celih 100% širine: Grupni čet */
+    html body.logged-in:not(.playing-focus) #chatCard {
+      grid-column: 1 / 3 !important;
+      grid-row: 2 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      height: 100% !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      margin: 0 !important;
+      padding: 8px 10px !important;
+      background: rgba(15, 23, 42, 0.95) !important;
+      border: 1px solid #334155 !important;
+      border-radius: 10px !important;
+      box-sizing: border-box !important;
+      overflow: hidden !important;
+    }
+
+    html body.logged-in:not(.playing-focus) #chatCard #chatLog {
+      flex: 1 1 auto !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      overflow-y: auto !important;
+      margin-bottom: 5px !important;
+    }
+
+    html body.logged-in:not(.playing-focus) #chatCard .controls {
+      flex: 0 0 auto !important;
+      display: flex !important;
+      flex-direction: row !important;
+      gap: 6px !important;
+      margin: 0 !important;
+    }
+  }
+
+  /* 3. TELEFON (ispod 600px): Grupni čet stalno vidljiv na dnu Lobija (bez taba "Čet") */
+  @media (max-width: 599px) {
+    html body.logged-in:not(.playing-focus)[data-mtab="lobby"] #chatCard,
+    html body.logged-in:not(.playing-focus):not([data-mtab]) #chatCard {
+      display: flex !important;
+      flex-direction: column !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      height: 185px !important;
+      max-height: 185px !important;
+      margin: 8px 0 0 0 !important;
+      padding: 8px !important;
+      background: rgba(15, 23, 42, 0.95) !important;
+      border: 1px solid #334155 !important;
+      border-radius: 10px !important;
+      box-sizing: border-box !important;
+      overflow: hidden !important;
+    }
+  }
+</style>
+<script id="tablet-grid-and-smart-challenges-js">
+(() => {
+  if (window.__smartChallengesAndAnalysisInit) return;
+  window.__smartChallengesAndAnalysisInit = true;
+
+  let mySentChallengeTo = null;
+
+  function syncAnalysisButtons() {
+    const g = typeof currentGame !== 'undefined' ? currentGame : null;
+    const isFinished = Boolean(g && g.status && g.status !== 'active');
+    const gameCard = document.getElementById('gameCard');
+    if (!gameCard) return;
+
+    gameCard.querySelectorAll('button').forEach((btn) => {
+      const txt = (btn.textContent || '').trim();
+      if (/^predaj\s+partiju/i.test(txt) || /^ponudi\s+remi/i.test(txt)) {
+        btn.style.display = isFinished ? 'none' : '';
+      }
+    });
+  }
+
+  function syncInlineChallenges() {
+    const list = document.getElementById('onlineList');
+    if (!list) return;
+
+    const me = typeof myName !== 'undefined' ? String(myName).trim().toLowerCase() : '';
+    const lobby = typeof lastLobby !== 'undefined' ? lastLobby : null;
+    const challenges = lobby && Array.isArray(lobby.challenges) ? lobby.challenges : [];
+
+    // Pronađi dolazne izazove ka meni i odlazne izazove od mene
+    const incomingMap = new Map();
+    let activeOutgoingTo = null;
+
+    challenges.forEach((c) => {
+      if (!c) return;
+      const from = String(c.from || '').trim();
+      const to = String(c.to || '').trim();
+      if (to.toLowerCase() === me && from) {
+        incomingMap.set(from.toLowerCase(), c);
+      }
+      if (from.toLowerCase() === me && to) {
+        activeOutgoingTo = to.toLowerCase();
+      }
+    });
+
+    if (activeOutgoingTo) mySentChallengeTo = activeOutgoingTo;
+    else if (mySentChallengeTo && !challenges.some((c) => c && String(c.from || '').toLowerCase() === me)) {
+      mySentChallengeTo = null;
+    }
+
+    list.querySelectorAll('.row').forEach((row) => {
+      const nameEl = row.querySelector('.player-name');
+      if (!nameEl) return;
+      const pName = (nameEl.textContent || '').replace(/^♞\s*/, '').trim();
+      const pKey = pName.toLowerCase();
+      if (!pKey || pKey === me) return;
+
+      const origBtn = Array.from(row.querySelectorAll('button')).find(
+        (b) => !b.classList.contains('ch-btn-accept') && !b.classList.contains('ch-btn-decline')
+      );
+      let inlineBox = row.querySelector('.inline-incoming-actions');
+
+      // 1. Ako je ovaj igrač izazvao MENE -> prikaži zeleno "✓ Prihvati" i crveno "✕" direktno u redu
+      if (incomingMap.has(pKey)) {
+        const ch = incomingMap.get(pKey);
+        if (origBtn) origBtn.style.display = 'none';
+
+        if (!inlineBox) {
+          inlineBox = document.createElement('span');
+          inlineBox.className = 'inline-incoming-actions';
+          inlineBox.style.cssText = 'display:inline-flex;align-items:center;margin-left:auto;flex-shrink:0;';
+
+          const accBtn = document.createElement('button');
+          accBtn.type = 'button';
+          accBtn.className = 'ch-btn-accept';
+          accBtn.textContent = `✓ Prihvati (${ch.tcId || ''})`;
+          accBtn.onclick = () => {
+            if (typeof socket !== 'undefined') {
+              socket.emit('challenge:accept', { id: ch.id, from: ch.from });
+            }
+          };
+
+          const decBtn = document.createElement('button');
+          decBtn.type = 'button';
+          decBtn.className = 'ch-btn-decline';
+          decBtn.textContent = '✕';
+          decBtn.title = 'Odbij izazov';
+          decBtn.onclick = () => {
+            if (typeof socket !== 'undefined') {
+              socket.emit('challenge:decline', { id: ch.id, from: ch.from });
+            }
+          };
+
+          inlineBox.append(accBtn, decBtn);
+          row.appendChild(inlineBox);
+        }
+        return;
+      }
+
+      // Nema dolaznog izazova od ovog igrača -> skloni inlineBox ako je postojao
+      if (inlineBox) inlineBox.remove();
+
+      if (origBtn) {
+        origBtn.style.display = '';
+        if (!origBtn.dataset.trackSendBound) {
+          origBtn.dataset.trackSendBound = '1';
+          origBtn.addEventListener('click', () => {
+            mySentChallengeTo = pKey;
+          }, true);
+        }
+
+        // 2. Ako sam JA izazvao ovog igrača -> oboji dugme u zeleno i napiši "✓ Izazvan"
+        if (mySentChallengeTo === pKey) {
+          origBtn.classList.add('ch-btn-invited');
+          origBtn.textContent = '✓ Izazvan';
+        } else {
+          origBtn.classList.remove('ch-btn-invited');
+          if (/izazvan/i.test(origBtn.textContent || '')) {
+            origBtn.textContent = 'Izazovi';
+          }
+        }
+      }
+    });
+  }
+
+  if (typeof socket !== 'undefined') {
+    socket.on('game:start', () => { mySentChallengeTo = null; });
+    socket.on('challenge:declined', () => { mySentChallengeTo = null; });
+    socket.on('challenge:canceled', () => { mySentChallengeTo = null; });
+  }
+
+  setInterval(() => {
+    syncAnalysisButtons();
+    syncInlineChallenges();
+  }, 300);
+})();
+</script>
 
 </body>
 </html>
