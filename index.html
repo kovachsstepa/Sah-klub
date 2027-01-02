@@ -2729,6 +2729,183 @@
   }, 300);
 })();
 </script>
-    
+    <style id="desktop-one-screen-layout">
+  @media (min-width: 1024px) {
+    /* 1. Zaključavanje visine na jedan ekran laptopa bez skrolovanja */
+    body.logged-in {
+      height: 100dvh !important;
+      max-height: 100dvh !important;
+      overflow: hidden !important;
+      display: flex !important;
+      flex-direction: column !important;
+      padding: 8px 14px !important;
+      box-sizing: border-box !important;
+    }
+
+    body.logged-in > h1.site-title {
+      flex: 0 0 auto !important;
+      margin: 0 0 6px 0 !important;
+      font-size: 22px !important;
+    }
+
+    body.logged-in #lastGameOutcomeBar {
+      flex: 0 0 auto !important;
+      margin: 0 auto 6px !important;
+      padding: 4px 12px !important;
+    }
+
+    /* 2. Glavni raspored u stilu Lichess / Chess.com (3 kolone za admina, 2 za igrače) */
+    html body.logged-in:not(.playing-focus) #appWrap {
+      flex: 1 1 auto !important;
+      min-height: 0 !important;
+      width: 100% !important;
+      max-width: 1440px !important;
+      margin: 0 auto !important;
+      display: grid !important;
+      grid-template-columns: 360px minmax(340px, 1fr) !important;
+      grid-template-rows: auto minmax(0, 1fr) !important;
+      gap: 10px !important;
+      align-items: stretch !important;
+      overflow: hidden !important;
+    }
+
+    /* Ako je admin prijavljen, otvara se 3. kolona desno za Admin panel */
+    html body.logged-in:not(.playing-focus) #appWrap:has(#adminCard:not([style*="display: none"]):not([style*="display:none"])) {
+      grid-template-columns: 350px minmax(320px, 1fr) 360px !important;
+    }
+
+    /* Resetovanje starih širina na karticama unutar mreže */
+    html body.logged-in:not(.playing-focus) #appWrap > .card,
+    html body.logged-in:not(.playing-focus) #appWrap :is(div, section, aside):has(input[placeholder*="Poruka" i]) {
+      width: 100% !important;
+      max-width: none !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      margin: 0 !important;
+      box-sizing: border-box !important;
+    }
+
+    /* LEVA KOLONA: Lobi sa igračima, tempom i slikom šahovske table */
+    html body.logged-in:not(.playing-focus) #lobbyCard {
+      grid-column: 1 !important;
+      grid-row: 1 / 3 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      height: 100% !important;
+      min-height: 0 !important;
+      padding: 12px 12px 210px 12px !important;
+      background-position: center bottom !important;
+      background-size: cover !important;
+      overflow: hidden !important;
+    }
+
+    html body.logged-in:not(.playing-focus) #onlinePlayersHeader,
+    html body.logged-in:not(.playing-focus) #challengesWrap,
+    html body.logged-in:not(.playing-focus) #onlineList,
+    html body.logged-in:not(.playing-focus) #liveGamesWrap {
+      max-width: 100% !important;
+      width: 100% !important;
+    }
+
+    /* Na laptopu lista igrača je pregledna i ne sabija se */
+    html body.logged-in:not(.playing-focus) #onlineList {
+      display: block !important;
+      flex: 1 1 auto !important;
+      min-height: 70px !important;
+      max-height: none !important;
+      overflow-y: auto !important;
+      margin-bottom: 6px !important;
+    }
+
+    /* SREDNJA KOLONA GORE: Turnir i prijava na turnir */
+    html body.logged-in:not(.playing-focus) #tournamentCard {
+      grid-column: 2 !important;
+      grid-row: 1 !important;
+      max-height: 36dvh !important;
+      overflow-y: auto !important;
+      padding: 10px 12px !important;
+    }
+
+    /* SREDNJA KOLONA DOLE: Grupni čet (uvek vidljiv, bez iskakanja van ekrana) */
+    html body.logged-in:not(.playing-focus) #chatCard,
+    html body.logged-in:not(.playing-focus) #appWrap :is(div, section, aside):has(> :is(div, form) > input[placeholder*="Poruka" i]) {
+      grid-column: 2 !important;
+      grid-row: 2 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      height: 100% !important;
+      min-height: 0 !important;
+      padding: 10px 12px !important;
+      overflow: hidden !important;
+    }
+
+    html body.logged-in:not(.playing-focus) #chatLog,
+    html body.logged-in:not(.playing-focus) #appWrap :is(div, section, aside):has(> :is(div, form) > input[placeholder*="Poruka" i]) > div:not(:has(input[placeholder*="Poruka" i])) {
+      flex: 1 1 auto !important;
+      height: auto !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      overflow-y: auto !important;
+      margin-bottom: 8px !important;
+    }
+
+    html body.logged-in:not(.playing-focus) #chatCard .controls,
+    html body.logged-in:not(.playing-focus) #appWrap :is(div, form):has(> input[placeholder*="Poruka" i]) {
+      flex: 0 0 auto !important;
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      gap: 6px !important;
+      margin-top: 0 !important;
+    }
+
+    html body.logged-in:not(.playing-focus) #chatCard .controls button,
+    html body.logged-in:not(.playing-focus) #appWrap :is(div, form):has(> input[placeholder*="Poruka" i]) > button {
+      width: auto !important;
+      flex: 0 0 auto !important;
+      padding: 8px 14px !important;
+    }
+
+    /* DESNA KOLONA: Admin panel (samo za admina) */
+    html body.logged-in:not(.playing-focus) #adminCard {
+      grid-column: 3 !important;
+      grid-row: 1 / 3 !important;
+      height: 100% !important;
+      min-height: 0 !important;
+      overflow-y: auto !important;
+      padding: 10px 12px !important;
+    }
+
+    html body.logged-in:not(.playing-focus) #alertsLog {
+      max-height: 140px !important;
+      overflow-y: auto !important;
+    }
+
+    /* Ako se otvori tabla (završena partija ili prenos uživo) izvan focus moda */
+    html body.logged-in:not(.playing-focus) #gameCard:not([style*="display: none"]):not([style*="display:none"]),
+    html body.logged-in:not(.playing-focus) #watchBoardWrap:not([style*="display: none"]):not([style*="display:none"]) {
+      grid-column: 2 !important;
+      grid-row: 1 / 3 !important;
+      height: 100% !important;
+      overflow-y: auto !important;
+      z-index: 20 !important;
+    }
+
+    /* Donja traka (Odjavi se + potpis) kompaktno u dnu */
+    body.logged-in #autoDisconnectBtn {
+      flex: 0 0 auto !important;
+      margin: 6px auto 2px !important;
+      padding: 4px 12px !important;
+      font-size: 12px !important;
+    }
+
+    body.logged-in #authorCreditLine {
+      flex: 0 0 auto !important;
+      margin: 0 !important;
+      font-size: 11px !important;
+    }
+  }
+</style>
+
 </body>
 </html>
