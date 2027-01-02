@@ -2906,6 +2906,305 @@
     }
   }
 </style>
+<style id="mobile-tablet-app-tabs">
+  @media (max-width: 1023px) {
+    body.logged-in {
+      height: 100dvh !important;
+      max-height: 100dvh !important;
+      overflow: hidden !important;
+      display: flex !important;
+      flex-direction: column !important;
+      padding: 6px 8px 62px 8px !important;
+      box-sizing: border-box !important;
+    }
+
+    body.logged-in > h1.site-title {
+      flex: 0 0 auto !important;
+      margin: 0 0 4px 0 !important;
+      font-size: 16px !important;
+      line-height: 1.2 !important;
+    }
+
+    body.logged-in .club-crest {
+      width: 28px !important;
+      height: 28px !important;
+    }
+
+    body.logged-in #lastGameOutcomeBar {
+      flex: 0 0 auto !important;
+      margin: 0 auto 4px !important;
+      padding: 4px 8px !important;
+      font-size: 12px !important;
+    }
+
+    html body.logged-in:not(.playing-focus) #appWrap,
+    html body.logged-in:not(.playing-focus) #appWrap:has(#lobbyCard:not([style*="display: none"])) {
+      flex: 1 1 auto !important;
+      min-height: 0 !important;
+      width: 100% !important;
+      max-width: 680px !important;
+      margin: 0 auto !important;
+      display: flex !important;
+      flex-direction: column !important;
+      overflow: hidden !important;
+    }
+
+    html body.logged-in:not(.playing-focus) #lobbyCard,
+    html body.logged-in:not(.playing-focus) #tournamentCard,
+    html body.logged-in:not(.playing-focus) #chatCard,
+    html body.logged-in:not(.playing-focus) #adminCard,
+    html body.logged-in:not(.playing-focus) #appWrap :is(div, section, aside):has(> :is(div, form) > input[placeholder*="Poruka" i]) {
+      flex: 1 1 auto !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      height: 100% !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      margin: 0 !important;
+      overflow-y: auto !important;
+      box-sizing: border-box !important;
+    }
+
+    html body.logged-in:not(.playing-focus)[data-mtab="lobby"] #tournamentCard,
+    html body.logged-in:not(.playing-focus)[data-mtab="lobby"] #chatCard,
+    html body.logged-in:not(.playing-focus)[data-mtab="lobby"] #adminCard,
+    html body.logged-in:not(.playing-focus)[data-mtab="lobby"] #appWrap :is(div, section, aside):has(> :is(div, form) > input[placeholder*="Poruka" i]),
+    html body.logged-in:not(.playing-focus)[data-mtab="tournament"] #lobbyCard,
+    html body.logged-in:not(.playing-focus)[data-mtab="tournament"] #chatCard,
+    html body.logged-in:not(.playing-focus)[data-mtab="tournament"] #adminCard,
+    html body.logged-in:not(.playing-focus)[data-mtab="tournament"] #appWrap :is(div, section, aside):has(> :is(div, form) > input[placeholder*="Poruka" i]),
+    html body.logged-in:not(.playing-focus)[data-mtab="chat"] #lobbyCard,
+    html body.logged-in:not(.playing-focus)[data-mtab="chat"] #tournamentCard,
+    html body.logged-in:not(.playing-focus)[data-mtab="chat"] #adminCard,
+    html body.logged-in:not(.playing-focus)[data-mtab="admin"] #lobbyCard,
+    html body.logged-in:not(.playing-focus)[data-mtab="admin"] #tournamentCard,
+    html body.logged-in:not(.playing-focus)[data-mtab="admin"] #chatCard,
+    html body.logged-in:not(.playing-focus)[data-mtab="admin"] #appWrap :is(div, section, aside):has(> :is(div, form) > input[placeholder*="Poruka" i]) {
+      display: none !important;
+    }
+
+    html body.logged-in:not(.playing-focus)[data-mtab="tournament"] #tournamentCard {
+      display: block !important;
+    }
+
+    html body.logged-in:not(.playing-focus) #lobbyCard {
+      display: flex !important;
+      flex-direction: column !important;
+      padding: 10px 10px 155px 10px !important;
+    }
+
+    html body.logged-in:not(.playing-focus) #onlinePlayersHeader,
+    html body.logged-in:not(.playing-focus) #challengesWrap,
+    html body.logged-in:not(.playing-focus) #onlineList,
+    html body.logged-in:not(.playing-focus) #liveGamesWrap {
+      max-width: 100% !important;
+      width: 100% !important;
+    }
+
+    html body.logged-in:not(.playing-focus) #onlineList {
+      display: block !important;
+      flex: 1 1 auto !important;
+      min-height: 60px !important;
+      max-height: none !important;
+      overflow-y: auto !important;
+    }
+
+    html body.logged-in:not(.playing-focus)[data-mtab="chat"] #chatCard,
+    html body.logged-in:not(.playing-focus)[data-mtab="chat"] #appWrap :is(div, section, aside):has(> :is(div, form) > input[placeholder*="Poruka" i]) {
+      display: flex !important;
+      flex-direction: column !important;
+      overflow: hidden !important;
+    }
+
+    html body.logged-in:not(.playing-focus)[data-mtab="chat"] #chatLog,
+    html body.logged-in:not(.playing-focus)[data-mtab="chat"] #appWrap :is(div, section, aside):has(> :is(div, form) > input[placeholder*="Poruka" i]) > div:not(:has(input[placeholder*="Poruka" i])) {
+      flex: 1 1 auto !important;
+      height: auto !important;
+      max-height: none !important;
+      overflow-y: auto !important;
+    }
+
+    html body.logged-in:not(.playing-focus)[data-mtab="chat"] .controls,
+    html body.logged-in:not(.playing-focus)[data-mtab="chat"] #appWrap :is(div, form):has(> input[placeholder*="Poruka" i]) {
+      flex: 0 0 auto !important;
+      display: flex !important;
+      flex-direction: row !important;
+      gap: 6px !important;
+    }
+
+    html body.logged-in:not(.playing-focus)[data-mtab="chat"] .controls button,
+    html body.logged-in:not(.playing-focus)[data-mtab="chat"] #appWrap :is(div, form):has(> input[placeholder*="Poruka" i]) > button {
+      width: auto !important;
+      flex: 0 0 auto !important;
+    }
+
+    html body.logged-in:not(.playing-focus) #gameCard:not([style*="display: none"]):not([style*="display:none"]),
+    html body.logged-in:not(.playing-focus) #watchBoardWrap:not([style*="display: none"]):not([style*="display:none"]) {
+      position: fixed !important;
+      inset: 6px 6px 58px 6px !important;
+      z-index: 9100 !important;
+      height: auto !important;
+      max-height: none !important;
+      overflow-y: auto !important;
+      margin: 0 !important;
+    }
+
+    #mobileBottomNav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 54px;
+      background: #0f172a;
+      border-top: 2px solid #d4af37;
+      display: flex;
+      align-items: stretch;
+      justify-content: space-around;
+      z-index: 9200;
+      box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.65);
+    }
+
+    body:not(.logged-in) #mobileBottomNav,
+    body.playing-focus #mobileBottomNav {
+      display: none !important;
+    }
+
+    #mobileBottomNav button {
+      flex: 1 1 0;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      color: #94a3b8;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      position: relative;
+    }
+
+    #mobileBottomNav button.active {
+      color: #d4af37;
+      background: rgba(212, 175, 55, 0.12);
+      box-shadow: inset 0 3px 0 #d4af37;
+    }
+
+    #mobileBottomNav .tab-ico { font-size: 17px; line-height: 1; }
+
+    #mobileBottomNav .tab-badge {
+      position: absolute;
+      top: 4px;
+      right: 18%;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ef4444;
+      display: none;
+    }
+
+    #mobileBottomNav button.has-new .tab-badge { display: block; }
+
+    body.logged-in #autoDisconnectBtn,
+    body.logged-in #authorCreditLine {
+      display: none !important;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    #mobileBottomNav { display: none !important; }
+  }
+</style>
+<script id="mobile-tablet-tabs-script">
+(() => {
+  if (window.__mtTabsInit) return;
+  window.__mtTabsInit = true;
+
+  let activeTab = 'lobby';
+  let lastChatCount = 0;
+
+  function buildNav() {
+    if (document.getElementById('mobileBottomNav')) return;
+    document.body.dataset.mtab = activeTab;
+
+    const nav = document.createElement('nav');
+    nav.id = 'mobileBottomNav';
+
+    const tabs = [
+      { id: 'lobby', ico: '♟️', label: 'Lobi' },
+      { id: 'tournament', ico: '🏆', label: 'Turnir' },
+      { id: 'chat', ico: '💬', label: 'Čet' },
+      { id: 'admin', ico: '⚙️', label: 'Admin', adminOnly: true }
+    ];
+
+    tabs.forEach((t) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.tab = t.id;
+      if (t.adminOnly) btn.id = 'mtabAdminBtn';
+      btn.innerHTML = `<span class="tab-ico">${t.ico}</span><span>${t.label}</span><span class="tab-badge"></span>`;
+      btn.addEventListener('click', () => setTab(t.id));
+      nav.appendChild(btn);
+    });
+
+    document.body.appendChild(nav);
+    syncTabs();
+  }
+
+  function setTab(tab) {
+    activeTab = tab;
+    document.body.dataset.mtab = tab;
+    const btn = document.querySelector(`#mobileBottomNav button[data-tab="${tab}"]`);
+    if (btn) btn.classList.remove('has-new');
+    syncTabs();
+    if (tab === 'chat') {
+      const log = document.getElementById('chatLog');
+      if (log) log.scrollTop = log.scrollHeight;
+    }
+  }
+
+  function syncTabs() {
+    document.querySelectorAll('#mobileBottomNav button').forEach((b) => {
+      b.classList.toggle('active', b.dataset.tab === activeTab);
+    });
+
+    const admCard = document.getElementById('adminCard');
+    const admBtn = document.getElementById('mtabAdminBtn');
+    if (admBtn && admCard) {
+      const isAdm = window.getComputedStyle(admCard).display !== 'none' || admCard.style.display === 'block';
+      admBtn.style.display = isAdm ? 'flex' : 'none';
+    }
+
+    const log = document.getElementById('chatLog');
+    if (log) {
+      const count = log.children.length;
+      if (count > lastChatCount && lastChatCount > 0 && activeTab !== 'chat') {
+        const chatBtn = document.querySelector('#mobileBottomNav button[data-tab="chat"]');
+        if (chatBtn) chatBtn.classList.add('has-new');
+      }
+      lastChatCount = count;
+    }
+  }
+
+  const start = () => {
+    buildNav();
+    new MutationObserver(syncTabs).observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['style', 'class']
+    });
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+  } else {
+    start();
+  }
+})();
+</script>
 
 </body>
 </html>
