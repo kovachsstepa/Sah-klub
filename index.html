@@ -3835,26 +3835,27 @@
   setInterval(filterRoundOverlay, 250);
 })();
 </script>
+
 <style id="equal-columns-player-desktop">
   @media (min-width: 1024px) {
-    body.logged-in {
+    html body.logged-in {
       height: 100dvh !important;
       max-height: 100dvh !important;
       overflow: hidden !important;
       display: flex !important;
       flex-direction: column !important;
-      padding: 8px 16px 36px 16px !important;
+      padding: 8px 16px 38px 16px !important;
       box-sizing: border-box !important;
     }
 
-    body.logged-in > h1.site-title {
+    html body.logged-in > h1.site-title {
       flex: 0 0 auto !important;
       margin: 0 0 8px 0 !important;
       font-size: 19px !important;
       padding-right: 120px !important;
     }
 
-    body.logged-in #autoDisconnectBtn {
+    html body.logged-in #autoDisconnectBtn {
       position: fixed !important;
       top: 10px !important;
       right: 16px !important;
@@ -3869,7 +3870,7 @@
     }
 
     /* 3 ravnopravne kolone za igrača: 1. Lobi (33%) | 2. Turnir (33%) | 3. Grupni čet (33%) */
-    body.logged-in:not(.playing-focus) #appWrap {
+    html body.logged-in:not(.playing-focus) #appWrap {
       flex: 1 1 auto !important;
       min-height: 0 !important;
       width: 100% !important;
@@ -3883,14 +3884,20 @@
       overflow: hidden !important;
     }
 
-    /* Kada je ulogovan Admin (#adminCard je vidljiv), automatski se deli na 4 ravnopravne kolone */
-    body.logged-in:not(.playing-focus) #appWrap:has(#adminCard[style*="display: block"]),
-    body.logged-in:not(.playing-focus) #appWrap:has(#adminCard:not([style*="display: none"]):not([style*="display:none"])) {
+    /* Ako su Turnir i Čet upakovani u jedan zajednički omotač, razdvoj ih u zasebne kolone */
+    html body.logged-in:not(.playing-focus) #appWrap > div:has(#tournamentCard):has(#chatCard),
+    html body.logged-in:not(.playing-focus) #appWrap > div:has(#tournamentCard):has(input[placeholder*="Poruka" i]) {
+      display: contents !important;
+    }
+
+    /* Kada je ulogovan Admin (#adminCard je vidljiv), deli se na 4 ravnopravne kolone */
+    html body.logged-in:not(.playing-focus) #appWrap:has(#adminCard[style*="display: block"]),
+    html body.logged-in:not(.playing-focus) #appWrap:has(#adminCard:not([style*="display: none"]):not([style*="display:none"])) {
       grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
     }
 
-    /* KOLONA 1 (LEVO): Lobi sa igračima i dugmadima Izazovi uredno unutar svojih redova */
-    body.logged-in:not(.playing-focus) #lobbyCard {
+    /* KOLONA 1 (LEVO): Lobi */
+    html body.logged-in:not(.playing-focus) #lobbyCard {
       grid-column: 1 !important;
       grid-row: 1 !important;
       width: 100% !important;
@@ -3905,16 +3912,16 @@
       border-radius: 12px !important;
     }
 
-    #lobbyCard #onlinePlayersHeader,
-    #lobbyCard #challengesWrap,
-    #lobbyCard #onlineList,
-    #lobbyCard #liveGamesWrap {
+    html body.logged-in #lobbyCard #onlinePlayersHeader,
+    html body.logged-in #lobbyCard #challengesWrap,
+    html body.logged-in #lobbyCard #onlineList,
+    html body.logged-in #lobbyCard #liveGamesWrap {
       width: 100% !important;
       max-width: 100% !important;
       box-sizing: border-box !important;
     }
 
-    #lobbyCard #onlineList .row {
+    html body.logged-in #lobbyCard #onlineList .row {
       width: 100% !important;
       max-width: 100% !important;
       display: flex !important;
@@ -3925,7 +3932,7 @@
       overflow: hidden !important;
     }
 
-    #lobbyCard #onlineList .row .player-name {
+    html body.logged-in #lobbyCard #onlineList .row .player-name {
       flex: 1 1 auto !important;
       min-width: 0 !important;
       overflow: hidden !important;
@@ -3933,14 +3940,14 @@
       white-space: nowrap !important;
     }
 
-    #lobbyCard #onlineList .row button {
+    html body.logged-in #lobbyCard #onlineList .row button {
       margin-left: auto !important;
       flex-shrink: 0 !important;
       position: static !important;
     }
 
-    /* KOLONA 2 (SREDINA): Klupski turnir pune visine */
-    body.logged-in:not(.playing-focus) #tournamentCard {
+    /* KOLONA 2 (SREDINA): Klupski turnir */
+    html body.logged-in:not(.playing-focus) #tournamentCard {
       grid-column: 2 !important;
       grid-row: 1 !important;
       display: block !important;
@@ -3955,9 +3962,9 @@
       border-radius: 12px !important;
     }
 
-    /* KOLONA 3 (DESNO): Grupni čet pune visine sa poljem za unos iznad Windows trake */
-    body.logged-in:not(.playing-focus) #chatCard,
-    body.logged-in:not(.playing-focus) #appWrap :is(div, section, aside):has(> :is(div, form) > input[placeholder*="Poruka" i]) {
+    /* KOLONA 3 (DESNO): Grupni čet */
+    html body.logged-in:not(.playing-focus) #chatCard,
+    html body.logged-in:not(.playing-focus) #appWrap :is(div, section, aside):has(> :is(div, form) > input[placeholder*="Poruka" i]) {
       grid-column: 3 !important;
       grid-row: 1 !important;
       display: flex !important;
@@ -3976,7 +3983,7 @@
       overflow: hidden !important;
     }
 
-    body.logged-in:not(.playing-focus) #chatCard #chatLog {
+    html body.logged-in:not(.playing-focus) #chatCard #chatLog {
       flex: 1 1 auto !important;
       height: auto !important;
       max-height: none !important;
@@ -3984,7 +3991,7 @@
       margin-bottom: 8px !important;
     }
 
-    body.logged-in:not(.playing-focus) #chatCard .controls {
+    html body.logged-in:not(.playing-focus) #chatCard .controls {
       flex: 0 0 auto !important;
       display: flex !important;
       flex-direction: row !important;
@@ -3992,7 +3999,7 @@
     }
 
     /* KOLONA 4 (samo za Admina): Admin panel */
-    body.logged-in:not(.playing-focus) #adminCard {
+    html body.logged-in:not(.playing-focus) #adminCard {
       grid-column: 4 !important;
       grid-row: 1 !important;
       width: 100% !important;
