@@ -3591,8 +3591,7 @@
   setInterval(() => { bindStopBtn(); injectTournamentWatchButtons(); }, 500);
 })();
 </script>
-<style id="chesscom-desktop-sidebar-css">
-  /* 1. LAPTOP I KOMPJUTER (1024px+): Leva traka kao Chess.com + sredina + desni čet */
+<style id="lichess-clean-layout">
   @media (min-width: 1024px) {
     body.logged-in {
       height: 100dvh !important;
@@ -3600,21 +3599,21 @@
       overflow: hidden !important;
       display: flex !important;
       flex-direction: column !important;
-      padding: 8px 14px 28px 14px !important;
+      padding: 8px 18px 26px 18px !important;
       box-sizing: border-box !important;
     }
 
     body.logged-in > h1.site-title {
       flex: 0 0 auto !important;
-      margin: 0 0 8px 0 !important;
-      font-size: 20px !important;
+      margin: 0 0 6px 0 !important;
+      font-size: 19px !important;
       padding-right: 120px !important;
     }
 
     body.logged-in #autoDisconnectBtn {
       position: fixed !important;
       top: 10px !important;
-      right: 16px !important;
+      right: 18px !important;
       z-index: 9700 !important;
       padding: 5px 12px !important;
       font-size: 12px !important;
@@ -3622,79 +3621,63 @@
       background: #991b1b !important;
       color: #fff !important;
       border: 1px solid #f87171 !important;
-      border-radius: 7px !important;
+      border-radius: 6px !important;
+    }
+
+    #lichessTopTabs {
+      flex: 0 0 auto !important;
+      width: 100% !important;
+      max-width: 1240px !important;
+      margin: 0 auto 10px auto !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 22px !important;
+      border-bottom: 1px solid #334155 !important;
+      padding: 0 4px !important;
+      box-sizing: border-box !important;
+    }
+
+    body:not(.logged-in) #lichessTopTabs,
+    body.playing-focus #lichessTopTabs {
+      display: none !important;
+    }
+
+    #lichessTopTabs button {
+      background: transparent !important;
+      border: none !important;
+      border-bottom: 3px solid transparent !important;
+      border-radius: 0 !important;
+      color: #94a3b8 !important;
+      font-size: 14px !important;
+      font-weight: 700 !important;
+      letter-spacing: 0.04em !important;
+      text-transform: uppercase !important;
+      padding: 8px 4px !important;
+      cursor: pointer !important;
+    }
+
+    #lichessTopTabs button.active {
+      color: #facc15 !important;
+      border-bottom-color: #d4af37 !important;
     }
 
     body.logged-in:not(.playing-focus) #appWrap {
       flex: 1 1 auto !important;
       min-height: 0 !important;
       width: 100% !important;
-      max-width: 1380px !important;
+      max-width: 1240px !important;
       margin: 0 auto !important;
       display: grid !important;
-      grid-template-columns: 185px minmax(0, 1fr) 330px !important;
-      gap: 12px !important;
+      grid-template-columns: minmax(0, 1fr) 330px !important;
+      gap: 14px !important;
       align-items: stretch !important;
       overflow: hidden !important;
     }
 
-    /* Leva bočna navigacija (kao Chess.com sidebar) */
-    #desktopSideNav {
-      grid-column: 1 !important;
-      background: #0b1220 !important;
-      border: 1px solid #334155 !important;
-      border-radius: 12px !important;
-      padding: 10px 8px !important;
-      display: flex !important;
-      flex-direction: column !important;
-      gap: 6px !important;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45) !important;
-    }
-
-    #desktopSideNav .dnav-brand {
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: #94a3b8;
-      padding: 4px 10px 6px;
-      border-bottom: 1px solid #1e293b;
-      margin-bottom: 4px;
-      font-weight: 700;
-    }
-
-    #desktopSideNav button {
-      width: 100% !important;
-      background: transparent !important;
-      border: 1px solid transparent !important;
-      border-radius: 8px !important;
-      color: #cbd5e1 !important;
-      padding: 10px 12px !important;
-      font-size: 14px !important;
-      font-weight: 700 !important;
-      display: flex !important;
-      align-items: center !important;
-      gap: 10px !important;
-      cursor: pointer !important;
-      text-align: left !important;
-      transition: all 0.15s ease !important;
-    }
-
-    #desktopSideNav button:hover {
-      background: rgba(255, 255, 255, 0.06) !important;
-      color: #ffffff !important;
-    }
-
-    #desktopSideNav button.active {
-      background: rgba(212, 175, 55, 0.16) !important;
-      border-color: #d4af37 !important;
-      color: #fde047 !important;
-    }
-
-    /* Sredina ekrana: aktivna sekcija (Lobi / Turnir / Admin) */
     body.logged-in:not(.playing-focus) #lobbyCard,
     body.logged-in:not(.playing-focus) #tournamentCard,
     body.logged-in:not(.playing-focus) #adminCard {
-      grid-column: 2 !important;
+      grid-column: 1 !important;
       grid-row: 1 !important;
       width: 100% !important;
       max-width: 100% !important;
@@ -3704,23 +3687,21 @@
       margin: 0 !important;
       overflow-y: auto !important;
       box-sizing: border-box !important;
-      border-radius: 12px !important;
     }
 
-    body.logged-in:not(.playing-focus)[data-dtab="lobby"] #tournamentCard,
-    body.logged-in:not(.playing-focus)[data-dtab="lobby"] #adminCard,
-    body.logged-in:not(.playing-focus)[data-dtab="tournament"] #lobbyCard,
-    body.logged-in:not(.playing-focus)[data-dtab="tournament"] #adminCard,
-    body.logged-in:not(.playing-focus)[data-dtab="admin"] #lobbyCard,
-    body.logged-in:not(.playing-focus)[data-dtab="admin"] #tournamentCard {
+    body.logged-in:not(.playing-focus)[data-ltab="lobby"] #tournamentCard,
+    body.logged-in:not(.playing-focus)[data-ltab="lobby"] #adminCard,
+    body.logged-in:not(.playing-focus)[data-ltab="tournament"] #lobbyCard,
+    body.logged-in:not(.playing-focus)[data-ltab="tournament"] #adminCard,
+    body.logged-in:not(.playing-focus)[data-ltab="admin"] #lobbyCard,
+    body.logged-in:not(.playing-focus)[data-ltab="admin"] #tournamentCard {
       display: none !important;
     }
 
-    body.logged-in:not(.playing-focus)[data-dtab="tournament"] #tournamentCard {
+    body.logged-in:not(.playing-focus)[data-ltab="tournament"] #tournamentCard {
       display: block !important;
     }
 
-    /* Dugmad "Izazovi" uredno unutar reda igrača */
     #lobbyCard #onlinePlayersHeader,
     #lobbyCard #challengesWrap,
     #lobbyCard #onlineList,
@@ -3745,10 +3726,9 @@
       position: static !important;
     }
 
-    /* Desni stubac: Grupni čet u jasnom okviru sa razmakom od dna */
     body.logged-in:not(.playing-focus) #chatCard,
     body.logged-in:not(.playing-focus) #appWrap :is(div, section, aside):has(> :is(div, form) > input[placeholder*="Poruka" i]) {
-      grid-column: 3 !important;
+      grid-column: 2 !important;
       grid-row: 1 !important;
       display: flex !important;
       flex-direction: column !important;
@@ -3759,9 +3739,9 @@
       max-height: none !important;
       margin: 0 !important;
       padding: 12px !important;
-      background: #0b1220 !important;
+      background: rgba(15, 23, 42, 0.94) !important;
       border: 1px solid #334155 !important;
-      border-radius: 12px !important;
+      border-radius: 10px !important;
       box-sizing: border-box !important;
       overflow: hidden !important;
     }
@@ -3788,18 +3768,11 @@
       width: auto !important;
       flex: 0 0 auto !important;
     }
-
-    body.playing-focus #desktopSideNav {
-      display: none !important;
-    }
   }
 
   @media (max-width: 1023px) {
-    #desktopSideNav {
-      display: none !important;
-    }
+    #lichessTopTabs { display: none !important; }
 
-    /* Telefon tokom partije: tabla originalne veličine, čet ispod nje ima polje za kucanje */
     body.playing-focus #chatCard {
       display: flex !important;
       flex-direction: column !important;
@@ -3821,61 +3794,56 @@
     }
   }
 </style>
-<script id="chesscom-desktop-sidebar-js">
+<script id="lichess-clean-tabs-js">
 (() => {
-  if (window.__desktopSidebarInit) return;
-  window.__desktopSidebarInit = true;
+  if (window.__lichessTabsInit) return;
+  window.__lichessTabsInit = true;
 
-  let activeDTab = 'lobby';
+  let activeLTab = 'lobby';
 
-  function buildDesktopSidebar() {
+  function buildLichessTopTabs() {
     const wrap = document.getElementById('appWrap');
-    if (!wrap || document.getElementById('desktopSideNav')) return;
+    if (!wrap || document.getElementById('lichessTopTabs')) return;
 
-    document.body.dataset.dtab = activeDTab;
+    document.body.dataset.ltab = activeLTab;
 
-    const nav = document.createElement('aside');
-    nav.id = 'desktopSideNav';
+    const bar = document.createElement('nav');
+    bar.id = 'lichessTopTabs';
 
-    const brand = document.createElement('div');
-    brand.className = 'dnav-brand';
-    brand.textContent = 'Šah klub meni';
-    nav.appendChild(brand);
-
-    const items = [
-      { id: 'lobby', ico: '♟️', label: 'Igraj (Lobi)' },
-      { id: 'tournament', ico: '🏆', label: 'Turnir' },
-      { id: 'admin', ico: '⚙️', label: 'Admin panel', adminOnly: true }
+    const tabs = [
+      { id: 'lobby', label: 'Igraj' },
+      { id: 'tournament', label: 'Turnir' },
+      { id: 'admin', label: 'Admin', adminOnly: true }
     ];
 
-    items.forEach((it) => {
+    tabs.forEach((t) => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.dataset.dtab = it.id;
-      if (it.adminOnly) btn.id = 'dnavAdminBtn';
-      btn.innerHTML = `<span>${it.ico}</span><span>${it.label}</span>`;
+      btn.dataset.ltab = t.id;
+      if (t.adminOnly) btn.id = 'ltabAdminBtn';
+      btn.textContent = t.label;
       btn.onclick = () => {
-        activeDTab = it.id;
-        document.body.dataset.dtab = it.id;
-        syncDesktopSidebar();
+        activeLTab = t.id;
+        document.body.dataset.ltab = t.id;
+        syncLichessTabs();
       };
-      nav.appendChild(btn);
+      bar.appendChild(btn);
     });
 
-    wrap.prepend(nav);
-    syncDesktopSidebar();
+    wrap.parentNode.insertBefore(bar, wrap);
+    syncLichessTabs();
   }
 
-  function syncDesktopSidebar() {
-    document.querySelectorAll('#desktopSideNav button').forEach((b) => {
-      b.classList.toggle('active', b.dataset.dtab === activeDTab);
+  function syncLichessTabs() {
+    document.querySelectorAll('#lichessTopTabs button').forEach((b) => {
+      b.classList.toggle('active', b.dataset.ltab === activeLTab);
     });
 
     const admCard = document.getElementById('adminCard');
-    const admBtn = document.getElementById('dnavAdminBtn');
+    const admBtn = document.getElementById('ltabAdminBtn');
     if (admBtn && admCard) {
       const isAdm = window.getComputedStyle(admCard).display !== 'none' || admCard.style.display === 'block';
-      admBtn.style.display = isAdm ? 'flex' : 'none';
+      admBtn.style.display = isAdm ? 'inline-block' : 'none';
     }
 
     const log = document.getElementById('chatLog');
@@ -3886,11 +3854,13 @@
   }
 
   setInterval(() => {
-    buildDesktopSidebar();
-    syncDesktopSidebar();
+    buildLichessTopTabs();
+    syncLichessTabs();
   }, 350);
 })();
 </script>
+
+  
 
 </body>
 </html>
